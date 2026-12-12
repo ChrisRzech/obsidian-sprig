@@ -1,0 +1,8 @@
+{
+  "name": "sprig",
+  "version": "0.1.0",
+  "description": "A thought graph workspace for Obsidian",
+  "main": "main.js",
+  "scripts": { "build": "tsc --noEmit -skipLibCheck && node esbuild.config.mjs production" },
+  "devDependencies": { "@types/node": "^22.10.0", "builtin-modules": "^3.3.0", "esbuild": "^0.24.2", "obsidian": "latest", "typescript": "^5.7.2" }
+}

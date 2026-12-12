@@ -1,0 +1,9 @@
+{
+  "id": "sprig",
+  "name": "Sprig",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Capture thoughts and explore their connections on an infinite canvas.",
+  "author": "Sprig",
+  "isDesktopOnly": false
+}
