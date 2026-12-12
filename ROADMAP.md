@@ -1,0 +1,112 @@
+# Sprig Roadmap
+
+This document is the authoritative record of Sprig milestones, current priorities, design decisions, and deferred work. Items are marked complete only after implementation and verification.
+
+## Product direction
+
+Sprig is an Obsidian plugin for capturing, connecting, and revisiting thoughts. A thought is an individual node; parent-child links preserve the reasoning and context behind it. The graph is the workspace, not merely a visualization.
+
+Core principle: **think first, organize later**. Capturing a thought should be immediate and should not require manually managing graph structure, files, or titles.
+
+## Confirmed product and interaction decisions
+
+- The graph workspace is strictly 2D and uses a dedicated Obsidian workspace view.
+- Opening a graph starts at its root thought, centered in the viewport.
+- A thought node has content, not a separate title field. Content may be a sentence, question, fragment, or longer Markdown.
+- Thought content is real selectable and editable text, not a rasterized image.
+- Clicking thought content enters inline editing.
+- Creating a child from a node-local plus button places it to the right of its parent, spaces siblings, and immediately enters editing mode.
+- Nodes grow to accommodate content within reasonable layout limits.
+- Nodes can be freely repositioned; positions persist.
+- A dedicated node drag bar separates node movement from text selection and editing.
+- Node action buttons remain visible. The plus button creates a child; the ellipsis menu contains secondary actions.
+- Pan mode pans by dragging empty canvas; the wheel controls zoom.
+- A Select mode is planned for marquee selection. Node-local controls must remain usable in either mode.
+- Editing, text selection, node dragging, and canvas panning must have deliberate interaction boundaries. Do not globally disable text selection.
+- Deleting a non-root node reconnects its children to its parent. For multiple children, each is reparented to the deleted node's parent.
+- Root deletion requires separate behavior and is not part of the current prototype.
+- A future “move under another thought” action may change a node's parent.
+- Each Sprig is an ordinary Markdown file identified by YAML frontmatter. The proposed marker is `sprig-plugin: graph`.
+- Multiple Sprig files may exist anywhere in a vault; no special folder or extension is required.
+- Each file independently stores one graph, including thought content, relationships, and node positions. The Markdown file is the source of truth; Graph and Text views operate on the same file without duplicate content.
+- Renaming or moving a Sprig file should not break its graph identity.
+- Initial graph structure has exactly one root and one parent per non-root thought. Multiple-parent thoughts are deferred research.
+
+## Milestones
+
+### Milestone 1 — Core functionality stabilization
+**Status: In progress; reported issues remain unresolved.**
+
+- [ ] Preserve the exact viewport transform when nodes are deleted or graph data is otherwise mutated.
+- [ ] Keep node dimensions and content layout consistent between display and inline-edit modes, including long thoughts.
+- [ ] Isolate text selection to the individual node being interacted with; prevent selection from flowing across adjacent nodes.
+- [ ] Ensure text editing, text selection, node dragging, and canvas panning do not interfere with one another.
+- [ ] Verify graph integrity after create, edit, delete, and reparent operations.
+- [ ] Verify graph and node-position persistence after closing and reopening the workspace.
+- [ ] Re-test existing working behavior: graph rendering, child creation, sibling spacing, inline editing, deletion, and child reconnection.
+
+### Milestone 2 — Descendant management
+**Status: Planned.**
+
+- [ ] Add “Delete All Children” to the node ellipsis menu.
+- [ ] Delete every descendant at every depth while preserving the selected node.
+- [ ] Preserve valid graph structure and Markdown serialization.
+- [ ] Add a safeguard/confirmation when deleting a substantial subtree.
+
+### Milestone 3 — Multiple Sprigs
+**Status: Planned.**
+
+- [ ] Recognize Sprig files using YAML frontmatter metadata (proposed marker: `sprig-plugin: graph`).
+- [ ] Allow any Markdown file in the vault to be designated as a Sprig; no dedicated folder or extension.
+- [ ] Support multiple independent Sprig files in one vault.
+- [ ] Store each graph's content, parent-child relationships, and node positions in its own Markdown file.
+- [ ] Keep Graph and Text views synchronized through the same underlying file, without duplicate files or content.
+- [ ] Preserve graph identity and data when a file is renamed or moved.
+- [ ] When designating an empty file as a Sprig, initialize one empty root thought ready for typing.
+- [ ] Leave ordinary Markdown files unaffected unless they carry the Sprig marker.
+
+### Milestone 4 — Workspace interaction modes
+**Status: Planned.**
+
+- [ ] Add a visible toolbar with Pan and Select modes.
+- [ ] In Pan mode, dragging empty canvas pans the workspace.
+- [ ] In Select mode, dragging empty canvas draws a rectangular marquee.
+- [ ] Make the active mode visually obvious.
+- [ ] Define click behavior in each mode.
+- [ ] Keep node-local controls functional in both modes.
+- [ ] Keyboard modifiers may supplement, but must not replace, discoverable toolbar controls.
+
+### Milestone 5 — Group movement
+**Status: Planned.**
+
+- [ ] Move selected nodes as a unit with identical displacement.
+- [ ] Preserve relative positions and parent-child relationships.
+- [ ] Keep connection lines attached during and after movement.
+- [ ] Persist all moved positions.
+- [ ] Test groups containing nodes connected to nodes outside the selection.
+
+### Milestone 6 — Automatic graph layout
+**Status: Planned.**
+
+- [ ] Add an “Organize Graph” action in the toolbar or menu.
+- [ ] Reorganize nodes into a readable left-to-right layout while preserving parent-child relationships.
+- [ ] Reduce overlaps and edge crossings where practical.
+- [ ] Show an explicit confirmation before applying because manual node positions will be replaced.
+- [ ] Consider undo support for layout changes as a future safeguard.
+
+## Deferred backlog
+
+- **Multi-node deletion — Low priority / nice-to-have.** Explicitly deferred until core interactions and higher-priority graph features mature.
+- **Move thought under another thought — Medium / unprioritized.** A future action to change a node's parent.
+- **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
+- **Undo/redo for graph operations — Future consideration.** Not yet committed to an active milestone.
+- **Additional graph navigation and management improvements — Unprioritized.**
+- **Keyboard selection shortcuts — Low priority / supplementary.** Toolbar interactions remain the discoverable primary method.
+
+## Development and verification policy
+
+- Preserve the existing Git repository and history when applying updates.
+- Source deliveries must include this `ROADMAP.md` whenever status, priorities, or design decisions change.
+- Every source-code delivery must include the complete Ubuntu terminal commands needed to update the existing project, install dependencies, build, and package a deployable Obsidian plugin ZIP.
+- The deployable ZIP must contain a top-level `sprig/` directory with `manifest.json`, `main.js`, and `styles.css`, ready to extract into `.obsidian/plugins/`.
+- Do not mark work complete or claim tests/builds passed unless they were actually run and verified.
