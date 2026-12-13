@@ -109,7 +109,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 ### Milestone 6 — Automatic graph layout
 **Status: Implemented in PR #13; awaiting user build and Obsidian verification.**
 
-- [x] Add an “Organize current Garden” command in the Obsidian Command Palette without reintroducing a persistent toolbar.
+- [x] Add an unobtrusive “Organize Garden” button in the upper-right of the Garden viewport; retain the Command Palette command as a secondary access path.
 - [x] Reorganize nodes into a left-to-right tree layout while preserving all parent-child relationships.
 - [x] Measure rendered thought heights and allocate non-overlapping vertical subtree space; preserve existing sibling order to reduce unnecessary edge crossings and layout surprises.
 - [x] Show an explicit confirmation that manual node positions will be replaced while thought content and relationships remain unchanged.
