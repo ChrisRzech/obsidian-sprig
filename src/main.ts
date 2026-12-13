@@ -133,7 +133,7 @@ class SprigView extends ItemView {
   getDisplayText(): string { return this.file?.basename ?? 'Sprig'; }
   getIcon(): string { return 'git-branch'; }
 
-  getState(): unknown {
+  getState(): Record<string, unknown> {
     return { file: this.file?.path ?? null };
   }
 
