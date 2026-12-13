@@ -1,11 +1,36 @@
 import type { Graph } from './Graph';
 import type { Thought } from './Thought';
+
 export function getRootThought(graph: Graph): Thought | undefined {
   return [...graph.nodes.values()].find(t => t.parentId === null);
 }
+
 export function getChildren(graph: Graph, parentId: string): Thought[] {
   return [...graph.nodes.values()].filter(t => t.parentId === parentId);
 }
+
+export function getDescendants(graph: Graph, parentId: string): Thought[] {
+  const descendants: Thought[] = [];
+  const visited = new Set<string>([parentId]);
+  const pending = [...getChildren(graph, parentId)];
+
+  while (pending.length > 0) {
+    const thought = pending.pop()!;
+    if (visited.has(thought.id)) continue;
+    visited.add(thought.id);
+    descendants.push(thought);
+    pending.push(...getChildren(graph, thought.id));
+  }
+
+  return descendants;
+}
+
+export function deleteAllChildren(graph: Graph, parentId: string): number {
+  const descendants = getDescendants(graph, parentId);
+  for (const thought of descendants) graph.nodes.delete(thought.id);
+  return descendants.length;
+}
+
 export function validateGraph(graph: Graph): string[] {
   const errors: string[] = [];
   const roots = [...graph.nodes.values()].filter(t => t.parentId === null);
@@ -24,6 +49,7 @@ export function validateGraph(graph: Graph): string[] {
   }
   return [...new Set(errors)];
 }
+
 export function createChild(graph: Graph, parent: Thought): Thought {
   const siblings = getChildren(graph, parent.id);
   const id = crypto.randomUUID();
@@ -34,6 +60,7 @@ export function createChild(graph: Graph, parent: Thought): Thought {
   };
   graph.nodes.set(id, child); return child;
 }
+
 export function deleteThought(graph: Graph, thought: Thought): void {
   for (const child of getChildren(graph, thought.id)) child.parentId = thought.parentId;
   graph.nodes.delete(thought.id);
