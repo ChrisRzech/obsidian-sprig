@@ -55,13 +55,13 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add a safeguard/confirmation when deleting a substantial subtree (user-verified).
 
 ### Milestone 3 — Multiple Gardens
-**Status: Revised implementation on the current feature branch; build and Obsidian verification are pending. Frontmatter routing now follows the current Kanban plugin's synchronous MetadataCache pattern so Obsidian's original view transition is never blocked by an asynchronous file read.**
+**Status: Reworked on the current feature branch to use Obsidian's TextFileView lifecycle and deferred MetadataCache routing; build and Obsidian verification are pending.**
 
 - [ ] Recognize garden files using YAML frontmatter metadata (`sprig-plugin: graph`).
 - [ ] Make the sole command, `Sprig: Create new garden`, create a uniquely named standalone Markdown file at the vault root (`untitled-sprig-garden.md`, then numbered suffixes), open it immediately, and support unlimited independent gardens in one vault.
 - [ ] Store each graph's content, parent-child relationships, and node positions in its own Markdown file.
-- [ ] Automatically open marked garden files in the graphical workspace before Markdown view creation; leave ordinary Markdown notes in the normal Markdown view. Detection uses Obsidian's parsed MetadataCache synchronously, matching the current Kanban plugin's routing approach; if metadata is not yet available, Sprig does not delay or interfere with the native Markdown transition.
-- [ ] Use Obsidian's `FileView` lifecycle for file association, load, unload, and rename handling.
+- [ ] Automatically route marked files to the graphical view using cached frontmatter; if cache data is not ready at click time, reroute after MetadataCache reports the file's parsed metadata. Also inspect already-open leaves after workspace layout restoration.
+- [ ] Use `TextFileView` so Obsidian owns file association, loading, saving, save debounce, and unload behavior; Sprig supplies graph serialization through `getViewData`, `setViewData`, and `clear`.
 - [ ] Preserve graph identity and data when a file is renamed or moved.
 - [ ] Initialize each new garden with one empty root thought and put it immediately into editing mode.
 - [ ] Keep the raw serialized Markdown hidden from the normal workflow; a text-view toggle is deferred.
