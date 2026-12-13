@@ -679,9 +679,11 @@ export class GraphRenderer {
       if (this.viewport) event.preventDefault();
       return;
     }
-    if (event.key === 'Escape' && this.selectedThoughtIds.size > 0) {
-      this.selectedThoughtIds.clear();
-      this.updateSelectedNodes();
+    if (event.key === 'Escape') {
+      if (this.selectedThoughtIds.size > 0) {
+        this.selectedThoughtIds.clear();
+        this.updateSelectedNodes();
+      }
       if (this.interaction?.kind === 'marquee') {
         this.finishMarquee();
         this.interaction = null;
