@@ -426,6 +426,7 @@ export class GraphRenderer {
   private renderModeToolbar(container: HTMLElement): void {
     const toolbar = container.createDiv({ cls: 'sprig-mode-toolbar', attr: { 'aria-label': 'Canvas interaction mode' } });
     this.modeToolbar = toolbar;
+    container.toggleClass('is-select-mode', this.mode === 'select');
     const pan = toolbar.createEl('button', {
       cls: 'sprig-mode-button',
       text: 'Pan',
