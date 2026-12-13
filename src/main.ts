@@ -1,4 +1,4 @@
-import { Plugin, WorkspaceLeaf, FileView, Notice, TFile, ViewState } from 'obsidian';
+import { Plugin, WorkspaceLeaf, TextFileView, Notice, TFile, ViewState } from 'obsidian';
 import { around } from 'monkey-around';
 import { GraphRenderer } from './workspace/GraphRenderer';
 import { GraphManager } from './persistence/GraphManager';
@@ -6,19 +6,19 @@ import { GraphManager } from './persistence/GraphManager';
 export const SPRIG_VIEW_TYPE = 'sprig-workspace';
 
 export default class SprigPlugin extends Plugin {
+  private loaded = false;
+
   async onload(): Promise<void> {
     this.registerView(SPRIG_VIEW_TYPE, leaf => new SprigView(leaf, this));
 
-    // Garden creation is the only user-facing Sprig command.
     this.addCommand({
       id: 'create-new-garden',
       name: 'Create new garden',
       callback: () => { void this.createNewGraph(); }
     });
 
-    // Route marked Markdown files using Obsidian's already-parsed metadata.
-    // Keep this interception synchronous: delaying the original view transition
-    // while reading the file can prevent File Explorer opens from completing.
+    // Match Kanban's routing pattern: inspect parsed frontmatter synchronously
+    // before allowing Obsidian to construct the native Markdown view.
     const app = this.app;
     const plugin = this;
     this.register(around(WorkspaceLeaf.prototype, {
@@ -28,12 +28,13 @@ export default class SprigPlugin extends Plugin {
           state: ViewState,
           eState?: Record<string, unknown>
         ): Promise<void> {
+          if (!plugin.loaded) return next.call(this, state, eState);
+
           const filePath = state.type === 'markdown' && state.state?.file;
           if (typeof filePath === 'string') {
             const frontmatter = app.metadataCache.getCache(filePath)?.frontmatter;
             if (frontmatter?.['sprig-plugin'] === 'graph') {
-              const sprigState: ViewState = { ...state, type: SPRIG_VIEW_TYPE };
-              return next.call(this, sprigState, eState);
+              return next.call(this, { ...state, type: SPRIG_VIEW_TYPE }, eState);
             }
           }
 
@@ -41,10 +42,53 @@ export default class SprigPlugin extends Plugin {
         };
       }
     }));
+
+    // If MetadataCache has not parsed the file when it is first clicked,
+    // let the native transition finish, then route the still-open leaf.
+    this.registerEvent(this.app.metadataCache.on('changed', file => {
+      if (this.loaded && this.isGarden(file.path)) this.routeOpenLeavesFor(file.path);
+    }));
+
+    // Workspace restoration may have opened notes before this plugin loaded.
+    this.app.workspace.onLayoutReady(() => this.routeOpenGardenLeaves());
+    this.loaded = true;
   }
 
   onunload(): void {
+    this.loaded = false;
     this.app.workspace.detachLeavesOfType(SPRIG_VIEW_TYPE);
+  }
+
+  private isGarden(path: string): boolean {
+    return this.app.metadataCache.getCache(path)?.frontmatter?.['sprig-plugin'] === 'graph';
+  }
+
+  private routeOpenGardenLeaves(): void {
+    this.app.workspace.iterateAllLeaves(leaf => {
+      const state = leaf.getViewState();
+      const filePath = state.type === 'markdown' && state.state?.file;
+      if (typeof filePath === 'string' && this.isGarden(filePath)) {
+        this.routeLeaf(leaf, filePath);
+      }
+    });
+  }
+
+  private routeOpenLeavesFor(filePath: string): void {
+    this.app.workspace.iterateAllLeaves(leaf => {
+      const state = leaf.getViewState();
+      if (state.type === 'markdown' && state.state?.file === filePath) {
+        this.routeLeaf(leaf, filePath);
+      }
+    });
+  }
+
+  private routeLeaf(leaf: WorkspaceLeaf, filePath: string): void {
+    // Obsidian drops nested setViewState calls while a leaf is transitioning.
+    window.setTimeout(() => {
+      const current = leaf.getViewState();
+      if (current.type !== 'markdown' || current.state?.file !== filePath || !this.isGarden(filePath)) return;
+      void leaf.setViewState({ ...current, type: SPRIG_VIEW_TYPE });
+    }, 0);
   }
 
   private async createNewGraph(): Promise<void> {
@@ -66,7 +110,7 @@ export default class SprigPlugin extends Plugin {
       return;
     }
 
-    const leaf: WorkspaceLeaf = this.app.workspace.getLeaf(true);
+    const leaf = this.app.workspace.getLeaf(true);
     await leaf.setViewState({
       type: SPRIG_VIEW_TYPE,
       state: { file: file.path },
@@ -76,7 +120,7 @@ export default class SprigPlugin extends Plugin {
   }
 }
 
-class SprigView extends FileView {
+class SprigView extends TextFileView {
   private manager: GraphManager;
   private renderer: GraphRenderer | null = null;
   private workspaceEl: HTMLDivElement | null = null;
@@ -93,10 +137,6 @@ class SprigView extends FileView {
   getDisplayText(): string { return this.file?.basename ?? 'Sprig'; }
   getIcon(): string { return 'git-branch'; }
 
-  getState(): Record<string, unknown> {
-    return { file: this.file?.path ?? null };
-  }
-
   async onOpen(): Promise<void> {
     this.contentEl.empty();
     this.contentEl.addClass('sprig-view');
@@ -108,88 +148,59 @@ class SprigView extends FileView {
       text: 'Explore the connections between your thoughts.'
     });
     this.workspaceEl = this.contentEl.createDiv({ cls: 'sprig-workspace' });
-
-    this.registerEvent(this.app.vault.on('modify', file => {
-      if (file === this.file && !this.manager.isWriting) void this.reloadExternalChanges();
-    }));
-    this.registerEvent(this.app.vault.on('rename', file => {
-      if (file === this.file) this.updateHeader();
-    }));
-    this.registerEvent(this.app.vault.on('delete', file => {
-      if (file === this.file) {
-        this.renderer?.unload();
-        this.renderer = null;
-        this.manager.clear();
-        this.showError('This Sprig file was deleted.');
-      }
-    }));
-
-    // FileView may deliver the file before or after onOpen, depending on the
-    // workspace restoration path. onLoadFile also renders when the view exists.
-    if (this.file) await this.loadFile(this.file);
-  }
-
-  async onLoadFile(file: TFile): Promise<void> {
-    await this.loadFile(file);
-  }
-
-  async onUnloadFile(file: TFile): Promise<void> {
-    if (this.file !== file) return;
-    try {
-      await this.manager.save();
-    } catch (error) {
-      new Notice(`Sprig could not save: ${String(error)}`);
-    }
-    this.renderer?.unload();
-    this.renderer = null;
-    this.manager.clear();
-  }
-
-  async onRename(file: TFile): Promise<void> {
-    if (this.file === file) this.updateHeader();
-  }
-
-  async onClose(): Promise<void> {
-    try {
-      await this.manager.save();
-    } catch (error) {
-      new Notice(`Sprig could not save: ${String(error)}`);
-    }
-    this.renderer?.unload();
-    this.renderer = null;
-    this.workspaceEl = null;
-    this.contentEl.empty();
-  }
-
-  private async loadFile(file: TFile): Promise<void> {
     this.updateHeader();
-    if (!this.workspaceEl) return;
+
+    if (this.manager.graph) await this.renderGraph();
+  }
+
+  getViewData(): string {
+    return this.manager.getData();
+  }
+
+  setViewData(data: string, clear: boolean): void {
+    if (clear) this.clear();
 
     try {
-      const graph = await this.manager.load(file);
-      this.renderer?.unload();
-      this.renderer = new GraphRenderer(this.plugin, () => this.manager.scheduleSave());
-      await this.renderer.render(this.workspaceEl, graph);
+      this.manager.setData(data);
+      void this.renderGraph(this.renderer !== null);
     } catch (error) {
       this.renderer?.unload();
       this.renderer = null;
       this.showError(String(error));
     }
+
+    this.updateHeader();
   }
 
-  private async reloadExternalChanges(): Promise<void> {
-    if (!this.file || !this.workspaceEl) return;
+  clear(): void {
+    this.renderer?.unload();
+    this.renderer = null;
+    this.manager.clear();
+    this.workspaceEl?.empty();
+  }
+
+  async onClose(): Promise<void> {
+    this.clear();
+    this.workspaceEl = null;
+    this.contentEl.empty();
+  }
+
+  private async renderGraph(preserveViewport = false): Promise<void> {
+    if (!this.workspaceEl || !this.manager.graph) return;
+
     try {
-      const graph = await this.manager.reload();
-      if (this.renderer) await this.renderer.render(this.workspaceEl, graph, true);
+      if (!this.renderer) {
+        this.renderer = new GraphRenderer(this.plugin, () => this.requestSave());
+      }
+      await this.renderer.render(this.workspaceEl, this.manager.graph, preserveViewport);
     } catch (error) {
-      this.showError(`The garden file could not be read: ${String(error)}`);
+      this.showError(String(error));
     }
   }
 
   private updateHeader(): void {
     if (this.titleEl) this.titleEl.setText(this.file?.basename ?? 'Sprig');
-    if (this.subtitleEl) this.subtitleEl.setText(this.file?.path ?? 'No graph selected');
+    if (this.subtitleEl) this.subtitleEl.setText(this.file?.path ?? 'No garden selected');
   }
 
   private showError(message: string): void {
