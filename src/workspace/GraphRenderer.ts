@@ -28,7 +28,6 @@ export class GraphRenderer {
   private translateY = 0;
   private zoom = 1;
   private interaction: Interaction = null;
-  private saveQueued = false;
   private pendingCenterObserver: ResizeObserver | null = null;
 
   constructor(private plugin: SprigPlugin, private onChange: () => void) { this.component.load(); }
@@ -335,7 +334,7 @@ export class GraphRenderer {
     controls.edit.hidden = false;
     controls.save.hidden = true;
     controls.cancel.hidden = true;
-    this.queueSave();
+    this.requestSave();
     await this.renderContent(content, thought);
   }
 
@@ -354,7 +353,7 @@ export class GraphRenderer {
     if (!layer) return;
     await this.renderNode(layer, child);
     this.updateEdges();
-    this.queueSave();
+    this.requestSave();
 
     // Creating a child is itself an explicit capture action, so open its editor
     // immediately even though ordinary node content requires the Edit button.
@@ -377,7 +376,7 @@ export class GraphRenderer {
       if (!this.graph || !this.graph.nodes.has(thought.id)) return;
       const deletedCount = deleteAllChildren(this.graph, thought.id);
       if (deletedCount === 0) return;
-      this.queueSave();
+      this.requestSave();
       void this.refresh();
       new Notice(`Deleted ${deletedCount} ${deletedCount === 1 ? 'descendant' : 'descendants'}.`);
     }).open();
@@ -393,7 +392,7 @@ export class GraphRenderer {
       return;
     }
     deleteThought(this.graph, thought);
-    this.queueSave();
+    this.requestSave();
     void this.refresh();
   }
 
@@ -404,13 +403,10 @@ export class GraphRenderer {
     }
   }
 
-  private queueSave(): void {
-    if (this.saveQueued) return;
-    this.saveQueued = true;
-    window.setTimeout(() => {
-      this.saveQueued = false;
-      this.onChange();
-    }, 300);
+  private requestSave(): void {
+    // TextFileView owns save scheduling. Request the save immediately so a
+    // pending renderer timer cannot be lost (or fire after the view is closed).
+    this.onChange();
   }
 
   private updateTransform(): void {
@@ -511,7 +507,7 @@ export class GraphRenderer {
 
   private onPointerUp = (event: PointerEvent): void => {
     if (!this.interaction || event.pointerId !== this.interaction.pointerId) return;
-    if (this.interaction.kind === 'node') this.queueSave();
+    if (this.interaction.kind === 'node') this.requestSave();
     this.interaction = null;
     this.viewport?.removeClass('is-panning');
   };
