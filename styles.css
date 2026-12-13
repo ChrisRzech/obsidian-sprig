@@ -308,6 +308,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  cursor: default;
   max-height: min(50vh, 420px);
   margin-top: 6px;
   padding: 6px;
