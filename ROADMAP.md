@@ -68,7 +68,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add a safeguard/confirmation when deleting a substantial subtree (user-verified).
 
 ### Milestone 3 — Multiple Gardens
-**Status: Implemented and user-tested. PR #5 is merged into `trunk`; the earlier `.sprig` fallback PR #4 was closed as superseded. The user built and tested the Markdown Garden implementation, including the canonical metadata update, and reported no observed issues. Legacy and less-common edge cases remain unverified.**
+**Status: Implemented and user-tested. PR #5 is merged into `trunk`; the earlier `.sprig` fallback PR #4 was closed as superseded. The user verified Garden creation and persistence, renaming, and continued recognition when the canonical discriminator is removed. Moving files, restart behavior for historical Garden files, and unsupported-version error handling remain unverified.**
 
 - [x] Register Sprig's TextFileView with Obsidian's registerView().
 - [x] Keep graph data in Markdown frontmatter and thought-boundary blocks.
@@ -80,8 +80,10 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Upgrade legacy Garden metadata to the canonical discriminator on the next save.
 - [x] Reject unsupported declared data-format versions with a clear load error.
 - [x] User-built and tested the updated branch in Obsidian; no issues were observed with the tested Garden creation, Markdown routing, metadata, and persistence workflow.
-- [ ] Verify legacy Gardens without the explicit discriminator still open graphically after an Obsidian restart.
-- [ ] Verify renaming/moving a Garden preserves its graph identity.
+- [x] Verify a Garden continues to open when `sprig-plugin: garden` is removed from its frontmatter (user-tested; legacy detection fallback works for the tested file).
+- [x] Verify renaming a Garden preserves its graph identity (user-tested).
+- [ ] Verify moving a Garden preserves its graph identity.
+- [ ] Verify a historical Garden without the canonical discriminator opens after an Obsidian restart; removing the marker from a current test file does not establish this older-file/restart case.
 - [ ] Exercise unsupported future data-format versions in Obsidian and confirm the load error behavior.
 
 ### Milestone 4 — Workspace interactions
