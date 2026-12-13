@@ -621,7 +621,7 @@ export class GraphRenderer {
     }
 
     const additive = event.shiftKey || event.ctrlKey || event.metaKey;
-    const shouldMarquee = !this.spacePanActive && (this.mode === 'select' || additive);
+    const shouldMarquee = !this.spacePanActive && (this.mode === 'select' || event.shiftKey);
     if (shouldMarquee) {
       this.startMarquee(event, additive);
       return;
@@ -674,6 +674,9 @@ export class GraphRenderer {
 
   private onKeyDown = (event: KeyboardEvent): void => {
     if (this.isEditableTarget(event.target)) return;
+    const workspaceActive = Boolean(this.viewport?.matches(':hover')
+      || (event.target instanceof Node && this.viewport?.contains(event.target)));
+    if (!workspaceActive) return;
     if (event.code === 'Space' || event.key === ' ') {
       this.spacePanActive = true;
       if (this.viewport) event.preventDefault();
