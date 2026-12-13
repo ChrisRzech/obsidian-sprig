@@ -58,7 +58,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add a safeguard/confirmation when deleting a substantial subtree (user-verified).
 
 ### Milestone 3 — Multiple Gardens
-**Status: Markdown Garden routing and canonical metadata implementation are on PR #5. The user has confirmed that Markdown files are recognized and rendered as Gardens. Remaining routing, compatibility, persistence, and version-validation checks are pending. PR #4 retains the earlier .sprig implementation as a fallback until PR #5 is accepted.**
+**Status: Implemented and user-tested. PR #5 is merged into `trunk`; the earlier `.sprig` fallback PR #4 was closed as superseded. The user built and tested the Markdown Garden implementation, including the canonical metadata update, and reported no observed issues. Legacy and less-common edge cases remain unverified.**
 
 - [x] Register Sprig's TextFileView with Obsidian's registerView().
 - [x] Keep graph data in Markdown frontmatter and thought-boundary blocks.
@@ -69,12 +69,10 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Centralize canonical and legacy Garden recognition in the graph-file persistence layer.
 - [x] Upgrade legacy Garden metadata to the canonical discriminator on the next save.
 - [x] Reject unsupported declared data-format versions with a clear load error.
+- [x] User-built and tested the updated branch in Obsidian; no issues were observed with the tested Garden creation, Markdown routing, metadata, and persistence workflow.
 - [ ] Verify legacy Gardens without the explicit discriminator still open graphically after an Obsidian restart.
-- [ ] Verify ordinary .md notes continue opening normally.
-- [ ] Verify multiple Gardens can be open independently.
-- [ ] Verify graph edits and node positions persist after closing and reopening.
 - [ ] Verify renaming/moving a Garden preserves its graph identity.
-- [ ] Build and test the updated routing and metadata implementation in Obsidian.
+- [ ] Exercise unsupported future data-format versions in Obsidian and confirm the load error behavior.
 
 ### Milestone 4 — Workspace interaction modes
 **Status: Planned.**
