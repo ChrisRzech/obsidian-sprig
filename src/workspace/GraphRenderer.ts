@@ -165,8 +165,11 @@ export class GraphRenderer {
       }
 
       this.requestSave();
-      void this.refresh();
-      new Notice(`Organized ${positions.size} thoughts.`);
+      const container = this.viewport;
+      void this.refresh().then(() => {
+        if (container) this.fitGardenToViewportWhenReady(container);
+        new Notice(`Organized ${positions.size} thoughts.`);
+      });
     }).open();
   }
 
@@ -228,14 +231,74 @@ export class GraphRenderer {
 
   private getBounds() {
     const nodes = [...(this.graph?.nodes.values() ?? [])];
+    const getHeight = (id: string): number => {
+      const element = this.world?.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(id)}"]`);
+      return element?.offsetHeight || 180;
+    };
     return nodes.length
       ? {
           minX: Math.min(...nodes.map(n => n.position.x)),
           minY: Math.min(...nodes.map(n => n.position.y)),
           maxX: Math.max(...nodes.map(n => n.position.x + NODE_WIDTH)),
-          maxY: Math.max(...nodes.map(n => n.position.y + 180))
+          maxY: Math.max(...nodes.map(n => n.position.y + getHeight(n.id)))
         }
       : { minX: 0, minY: 0, maxX: NODE_WIDTH, maxY: 180 };
+  }
+
+  private fitGardenToViewportWhenReady(container: HTMLElement): void {
+    const fit = (): boolean => {
+      if (this.viewport !== container || !this.world || !this.graph) return false;
+
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (width <= 0 || height <= 0) return false;
+
+      let minX = Number.POSITIVE_INFINITY;
+      let minY = Number.POSITIVE_INFINITY;
+      let maxX = Number.NEGATIVE_INFINITY;
+      let maxY = Number.NEGATIVE_INFINITY;
+
+      for (const thought of this.graph.nodes.values()) {
+        const node = this.world.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(thought.id)}"]`);
+        const nodeHeight = node?.offsetHeight || 180;
+        minX = Math.min(minX, thought.position.x);
+        minY = Math.min(minY, thought.position.y);
+        maxX = Math.max(maxX, thought.position.x + NODE_WIDTH);
+        maxY = Math.max(maxY, thought.position.y + nodeHeight);
+      }
+
+      const padding = 48;
+      const availableWidth = Math.max(1, width - padding * 2);
+      const availableHeight = Math.max(1, height - padding * 2);
+      const gardenWidth = Math.max(1, maxX - minX);
+      const gardenHeight = Math.max(1, maxY - minY);
+      this.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM,
+        availableWidth / gardenWidth,
+        availableHeight / gardenHeight
+      ));
+      this.translateX = width / 2 - ((minX + maxX) / 2 + this.offsetX) * this.zoom;
+      this.translateY = height / 2 - ((minY + maxY) / 2 + this.offsetY) * this.zoom;
+      this.updateTransform();
+      return true;
+    };
+
+    if (fit()) return;
+
+    const observer = new ResizeObserver(() => {
+      if (fit()) {
+        observer.disconnect();
+        if (this.pendingCenterObserver === observer) this.pendingCenterObserver = null;
+      }
+    });
+    this.pendingCenterObserver = observer;
+    observer.observe(container);
+
+    requestAnimationFrame(() => {
+      if (fit()) {
+        observer.disconnect();
+        if (this.pendingCenterObserver === observer) this.pendingCenterObserver = null;
+      }
+    });
   }
 
   private async renderNode(layer: HTMLElement, thought: Thought): Promise<void> {
@@ -755,7 +818,7 @@ class OrganizeGardenModal extends Modal {
     contentEl.empty();
     contentEl.createEl('h2', { text: 'Organize this Garden?' });
     contentEl.createEl('p', {
-      text: `This will automatically arrange all ${this.thoughtCount} thoughts into a left-to-right layout. Your current manual node positions will be replaced; thought content and parent-child relationships will remain unchanged.`
+      text: `This will arrange all ${this.thoughtCount} thoughts into a left-to-right layout, with the root thought anchored at coordinate (0, 0). Your current manual node positions will be replaced; thought content and parent-child relationships will remain unchanged.`
     });
 
     const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
