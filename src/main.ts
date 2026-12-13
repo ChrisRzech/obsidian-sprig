@@ -2,7 +2,7 @@ import { Plugin, WorkspaceLeaf, TextFileView, Notice, TFile } from 'obsidian';
 import { around } from 'monkey-around';
 import { GraphRenderer } from './workspace/GraphRenderer';
 import { GraphManager } from './persistence/GraphManager';
-import { hasLegacySprigMetadata, isSprigGardenFrontmatter } from './persistence/GraphFile';
+import { hasLegacySprigMetadata, isSprigGardenFrontmatter, isSprigFile } from './persistence/GraphFile';
 
 export const SPRIG_VIEW_TYPE = 'sprig-workspace';
 
@@ -47,9 +47,7 @@ export default class SprigPlugin extends Plugin {
               // keeps ordinary Markdown notes on Obsidian's normal path.
               if (!isGarden && (!cache || hasLegacySprigMetadata(frontmatter))) {
                 try {
-                  const content = await app.vault.cachedRead(abstractFile);
-                  const manager = new GraphManager(app);
-                  isGarden = manager.isGardenContent(content);
+                  isGarden = isSprigFile(await app.vault.cachedRead(abstractFile));
                 } catch {
                   // A failed read must not prevent Obsidian opening the note.
                 }
