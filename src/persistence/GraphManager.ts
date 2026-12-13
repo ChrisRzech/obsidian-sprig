@@ -1,4 +1,4 @@
-import { TFile, normalizePath, type App, Notice } from 'obsidian';
+import { TFile, normalizePath, type App } from 'obsidian';
 import type { Graph } from '../graph/Graph';
 import type { Thought } from '../graph/Thought';
 import {
@@ -9,22 +9,18 @@ import {
   type SprigFrontmatter
 } from './GraphFile';
 
+/**
+ * Owns the in-memory graph model and its Markdown serialization.
+ * TextFileView owns file reads, writes, save scheduling, and unload behavior.
+ */
 export class GraphManager {
-  file: TFile | null = null;
   graph: Graph | null = null;
   private frontmatter: SprigFrontmatter = {};
-  private lastSavedContent = '';
-  private saveTimer: number | null = null;
-  private writing = false;
 
   constructor(private app: App) {}
 
   static isGraphContent(content: string): boolean {
     return isSprigFile(content);
-  }
-
-  get isWriting(): boolean {
-    return this.writing;
   }
 
   async createNew(): Promise<TFile> {
@@ -44,69 +40,22 @@ export class GraphManager {
     return this.app.vault.create(path, serializeGraph(graph));
   }
 
-  async load(file: TFile): Promise<Graph> {
-    const content = await this.app.vault.cachedRead(file);
+  setData(content: string): void {
     if (!isSprigFile(content)) {
       throw new Error('This file is not a Sprig garden.');
     }
 
-    this.file = file;
     this.frontmatter = getGraphFrontmatter(content);
     this.graph = parseGraph(content);
-    this.lastSavedContent = content;
-    return this.graph;
   }
 
-  async reload(): Promise<Graph> {
-    if (!this.file) throw new Error('No garden file is currently open.');
-    return this.load(this.file);
+  getData(): string {
+    if (!this.graph) return '';
+    return serializeGraph(this.graph, this.frontmatter);
   }
 
   clear(): void {
-    if (this.saveTimer !== null) {
-      window.clearTimeout(this.saveTimer);
-      this.saveTimer = null;
-    }
-    this.file = null;
     this.graph = null;
     this.frontmatter = {};
-    this.lastSavedContent = '';
-  }
-
-  scheduleSave(): void {
-    if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
-    this.saveTimer = window.setTimeout(() => {
-      this.saveTimer = null;
-      void this.save().catch(error => {
-        new Notice(`Sprig could not save this graph: ${String(error)}`);
-      });
-    }, 450);
-  }
-
-  async save(): Promise<void> {
-    if (!this.file || !this.graph) return;
-    if (this.saveTimer !== null) {
-      window.clearTimeout(this.saveTimer);
-      this.saveTimer = null;
-    }
-
-    const current = await this.app.vault.cachedRead(this.file);
-    if (current !== this.lastSavedContent) {
-      this.frontmatter = getGraphFrontmatter(current);
-      this.graph = parseGraph(current);
-      this.lastSavedContent = current;
-      throw new Error('The Markdown file changed outside the graph view. Its latest content was reloaded; please retry your graph change.');
-    }
-
-    const serialized = serializeGraph(this.graph, this.frontmatter);
-    if (serialized === current) return;
-
-    this.writing = true;
-    try {
-      await this.app.vault.modify(this.file, serialized);
-      this.lastSavedContent = serialized;
-    } finally {
-      this.writing = false;
-    }
   }
 }
