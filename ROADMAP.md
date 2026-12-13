@@ -116,6 +116,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Measure rendered thought heights and preserve existing sibling order to reduce unnecessary edge crossings and layout surprises.
 - [x] After organizing, recenter the viewport on the Garden and scale the layout to fit the available viewport space, subject to the workspace zoom limits.
 - [x] Show an explicit confirmation that manual node positions will be replaced while thought content and relationships remain unchanged.
+- [x] Add “Organize children” to each thought’s ellipsis menu; lay out only that thought’s descendants, preserve the selected thought’s position, and leave all other branches untouched.
 - [ ] User verification: build the plugin and test organization on a Garden with multiple branches and variable-length thought content; confirm the root is at `(0, 0)`, the layout has no overlaps, and the viewport recenters/fits as expected.
 - [ ] Once undo/redo is implemented, ensure layout changes can be reversed.
 
