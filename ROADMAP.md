@@ -122,7 +122,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Ensure layout changes can be reversed through undo/redo (PR #17; user-verified).
 
 ### Milestone 7 — Distraction-free workspace, navigation, and search
-**Status: In progress; workspace cleanup and viewport navigation are user-verified and merged through PR #14. Local text search is the current implementation step.**
+**Status: In progress; workspace cleanup and viewport navigation are user-verified and merged through PR #14. Local substring search is user-verified; typo-tolerant fuzzy matching is in implementation and awaiting user testing.**
 
 - [x] Remove the Garden filename banner so the Garden and its thought nodes occupy the workspace without unnecessary interface chrome (PR #14; user-verified).
 - [x] Provide a visible control and pane-menu action to fit the entire Garden within the current viewport (PR #14; user-verified).
