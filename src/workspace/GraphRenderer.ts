@@ -329,10 +329,37 @@ export class GraphRenderer {
     const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
     if (terms.length === 0 || !this.graph) { results.hidden = true; return; }
     results.hidden = false;
-    const matches = [...this.graph.nodes.values()].filter(thought => {
-      const content = thought.content.toLocaleLowerCase();
-      return terms.every(term => content.includes(term));
-    });
+
+    // Exact substring matches retain priority. If a term is not present
+    // verbatim, allow a small edit distance against individual words so
+    // common typing errors do not hide an otherwise relevant thought.
+    const matches = [...this.graph.nodes.values()]
+      .map((thought, index) => {
+        const content = thought.content.toLocaleLowerCase();
+        const words = content.match(/[\p{L}\p{N}]+/gu) ?? [];
+        let fuzzyScore = 0;
+
+        for (const term of terms) {
+          if (content.includes(term)) continue;
+          const maxDistance = term.length >= 7 ? 2 : term.length >= 4 ? 1 : 0;
+          if (maxDistance === 0) return null;
+
+          let bestDistance = maxDistance + 1;
+          for (const word of words) {
+            if (Math.abs(word.length - term.length) > maxDistance) continue;
+            const distance = this.getEditDistance(term, word, maxDistance);
+            if (distance < bestDistance) bestDistance = distance;
+            if (bestDistance === 0) break;
+          }
+          if (bestDistance > maxDistance) return null;
+          fuzzyScore += bestDistance;
+        }
+
+        return { thought, index, fuzzyScore };
+      })
+      .filter((match): match is { thought: Thought; index: number; fuzzyScore: number } => match !== null)
+      .sort((a, b) => a.fuzzyScore - b.fuzzyScore || a.index - b.index);
+
     results.createDiv({
       cls: 'sprig-search-count',
       text: matches.length === 1 ? '1 matching thought' : `${matches.length} matching thoughts`
@@ -341,7 +368,7 @@ export class GraphRenderer {
       results.createDiv({ cls: 'sprig-search-empty', text: 'No matching thoughts' });
       return;
     }
-    for (const thought of matches) {
+    for (const { thought } of matches) {
       const result = results.createEl('button', {
         cls: 'sprig-search-result',
         attr: { type: 'button', 'aria-label': 'Go to matching thought' }
@@ -352,10 +379,39 @@ export class GraphRenderer {
         if (!viewport) return;
         this.selectThought(thought.id, false);
         this.centerOnThoughtWhenReady(viewport, thought);
-        const results = viewport.querySelector<HTMLElement>('.sprig-search-results');
-        if (results) results.hidden = true;
+        const resultList = viewport.querySelector<HTMLElement>('.sprig-search-results');
+        if (resultList) resultList.hidden = true;
       });
     }
+  }
+
+  private getEditDistance(a: string, b: string, limit: number): number {
+    const rows = a.length + 1;
+    const columns = b.length + 1;
+    const distance: number[][] = Array.from({ length: rows }, () => Array(columns).fill(0));
+
+    for (let i = 0; i < rows; i++) distance[i][0] = i;
+    for (let j = 0; j < columns; j++) distance[0][j] = j;
+
+    for (let i = 1; i < rows; i++) {
+      let rowMinimum = Number.POSITIVE_INFINITY;
+      for (let j = 1; j < columns; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        let value = Math.min(
+          distance[i - 1][j] + 1,
+          distance[i][j - 1] + 1,
+          distance[i - 1][j - 1] + cost
+        );
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          value = Math.min(value, distance[i - 2][j - 2] + 1);
+        }
+        distance[i][j] = value;
+        rowMinimum = Math.min(rowMinimum, value);
+      }
+      if (rowMinimum > limit) return limit + 1;
+    }
+
+    return distance[a.length][b.length];
   }
 
   private getSearchSnippet(content: string, terms: string[]): string {
