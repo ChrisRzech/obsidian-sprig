@@ -134,13 +134,14 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Evaluate the initial search approach for local/offline operation, privacy, and responsiveness: substring matching runs in memory against the open Garden, with no external service or indexing dependency. Fuzzy and semantic search remain separate investigations.
 
 ### Milestone 8 — Undo and redo
-**Status: In progress; snapshot-based per-Garden history is being implemented. The history is retained while the plugin remains loaded, including Garden close/reopen within the same Obsidian session; a plugin/Obsidian restart begins a fresh history.**
+**Status: Implemented; user verified the core undo/redo behavior. Snapshot-based per-Garden history is retained while the plugin remains loaded, including Garden close/reopen within the same Obsidian session; a plugin/Obsidian restart begins a fresh history. Standard Garden-scoped keyboard shortcuts are included; shortcut behavior awaits user verification in Obsidian.**
 
-- [ ] Provide undo and redo for thought-content edits.
-- [ ] Extend undo and redo to graph operations, including thought creation, deletion, and node movement (including group movement).
-- [ ] Make whole-Garden and subtree automatic layout operations undoable.
-- [ ] Preserve parent-child relationships, node positions, and serialized Garden data when operations are undone or redone.
-- [ ] Retain per-Garden history across saves and Garden close/reopen within the same Obsidian session; history resets when the plugin or Obsidian restarts.
+- [x] Provide undo and redo for thought-content edits.
+- [x] Extend undo and redo to graph operations, including thought creation, deletion, and node movement (including group movement).
+- [x] Make whole-Garden and subtree automatic layout operations undoable.
+- [x] Preserve parent-child relationships, node positions, and serialized Garden data when operations are undone or redone.
+- [x] Retain per-Garden history across saves and Garden close/reopen within the same Obsidian session; history resets when the plugin or Obsidian restarts.
+- [x] Add Garden-scoped keyboard shortcuts: Ctrl/Cmd+Z for undo, Ctrl/Cmd+Y and Ctrl/Cmd+Shift+Z for redo. Shortcuts do not intercept input while editing thought text or typing in search.
 
 ## Deferred backlog
 
