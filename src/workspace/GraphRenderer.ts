@@ -795,7 +795,7 @@ export class GraphRenderer {
     if (!this.viewport || event.button !== 0 || this.interaction) return;
     const target = event.target as HTMLElement;
     // Let editors and rendered Markdown retain native text selection and input behavior.
-    if (target.closest('textarea, input, select, [contenteditable="true"], .cm-content')) return;
+    if (target.closest('.sprig-search, .sprig-workspace-actions, textarea, input, select, [contenteditable="true"], .cm-content')) return;
 
     const node = target.closest<HTMLElement>('.sprig-thought-node');
     if (node) {
