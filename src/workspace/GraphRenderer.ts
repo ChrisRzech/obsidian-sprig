@@ -12,8 +12,6 @@ type Interaction =
   | { kind: 'pan' | 'node'; pointerId: number; x: number; y: number; startX: number; startY: number; thought?: Thought }
   | { kind: 'marquee'; pointerId: number; x: number; y: number; additive: boolean; initialSelection: Set<string> }
   | null;
-type InteractionMode = 'pan' | 'select';
-
 interface NodeEditControls {
   edit: HTMLButtonElement;
   save: HTMLButtonElement;
@@ -32,12 +30,7 @@ export class GraphRenderer {
   private translateY = 0;
   private zoom = 1;
   private interaction: Interaction = null;
-  private mode: InteractionMode = 'pan';
-  private spacePanActive = false;
-  private shiftSelectActive = false;
-  private deselectButton: HTMLButtonElement | null = null;
   private selectedThoughtIds = new Set<string>();
-  private modeToolbar: HTMLDivElement | null = null;
   private marqueeElement: HTMLDivElement | null = null;
   private pendingCenterObserver: ResizeObserver | null = null;
 
@@ -59,7 +52,6 @@ export class GraphRenderer {
     container.empty();
     container.addClass('sprig-graph-viewport');
     this.viewport = container as HTMLDivElement;
-    this.renderModeToolbar(container);
 
     const errors = validateGraph(graph);
     if (errors.length) {
@@ -140,7 +132,6 @@ export class GraphRenderer {
     this.world = null;
     this.svg = null;
     this.graph = null;
-    this.modeToolbar = null;
     this.marqueeElement?.remove();
     this.marqueeElement = null;
     this.selectedThoughtIds.clear();
@@ -426,70 +417,10 @@ export class GraphRenderer {
     this.onChange();
   }
 
-  private renderModeToolbar(container: HTMLElement): void {
-    const toolbar = container.createDiv({ cls: 'sprig-mode-toolbar', attr: { 'aria-label': 'Canvas interaction mode' } });
-    this.modeToolbar = toolbar;
-    container.toggleClass('is-select-mode', this.mode === 'select');
-    const pan = toolbar.createEl('button', {
-      cls: 'sprig-mode-button',
-      text: 'Pan',
-      attr: { type: 'button', title: 'Pan the canvas by dragging empty space', 'aria-pressed': 'true' }
-    });
-    const select = toolbar.createEl('button', {
-      cls: 'sprig-mode-button',
-      text: 'Select',
-      attr: { type: 'button', title: 'Select thoughts with clicks or a marquee', 'aria-pressed': 'false' }
-    });
-    const deselect = toolbar.createEl('button', {
-      cls: 'sprig-mode-button sprig-deselect-button',
-      text: 'Deselect all',
-      attr: { type: 'button', title: 'Clear the current thought selection' }
-    });
-    this.deselectButton = deselect;
-    deselect.hidden = true;
-    for (const button of [pan, select, deselect]) {
-      button.addEventListener('pointerdown', event => event.stopPropagation());
-    }
-    pan.addEventListener('click', event => { event.stopPropagation(); this.setMode('pan'); });
-    select.addEventListener('click', event => { event.stopPropagation(); this.setMode('select'); });
-    deselect.addEventListener('click', event => { event.stopPropagation(); this.clearSelection(); });
-    this.updateModeToolbar();
-  }
-
-  private setMode(mode: InteractionMode): void {
-    if (this.mode === mode) return;
-    if (this.interaction?.kind === 'marquee') this.finishMarquee();
-    this.mode = mode;
-    this.viewport?.removeClass('is-panning');
-    this.interaction = null;
-    this.updateModeToolbar();
-    this.viewport?.toggleClass('is-select-mode', mode === 'select');
-  }
-
-  private getEffectiveMode(): InteractionMode {
-    if (this.spacePanActive) return 'pan';
-    if (this.shiftSelectActive) return 'select';
-    return this.mode;
-  }
-
-  private updateModeToolbar(): void {
-    if (!this.modeToolbar) return;
-    const effectiveMode = this.getEffectiveMode();
-    this.viewport?.toggleClass('is-select-mode', effectiveMode === 'select');
-    const buttons = this.modeToolbar.querySelectorAll<HTMLButtonElement>('.sprig-mode-button:not(.sprig-deselect-button)');
-    buttons.forEach(button => {
-      const active = button.textContent?.toLowerCase() === effectiveMode;
-      button.toggleClass('is-active', active);
-      button.setAttribute('aria-pressed', String(active));
-    });
-    if (this.deselectButton) this.deselectButton.hidden = this.selectedThoughtIds.size === 0;
-  }
-
   private clearSelection(): void {
     if (this.selectedThoughtIds.size === 0) return;
     this.selectedThoughtIds.clear();
     this.updateSelectedNodes();
-    this.updateModeToolbar();
   }
 
   private selectThought(thoughtId: string, additive: boolean): void {
@@ -502,14 +433,12 @@ export class GraphRenderer {
       this.selectedThoughtIds.add(thoughtId);
     }
     this.updateSelectedNodes();
-    this.updateModeToolbar();
   }
 
   private updateSelectedNodes(): void {
     this.world?.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach(node => {
       node.toggleClass('is-selected', this.selectedThoughtIds.has(node.dataset.thoughtId ?? ''));
     });
-    this.updateModeToolbar();
   }
 
   private startMarquee(event: PointerEvent, additive: boolean): void {
@@ -615,7 +544,6 @@ export class GraphRenderer {
     document.addEventListener('pointerup', this.onPointerUp, true);
     document.addEventListener('pointercancel', this.onPointerUp, true);
     window.addEventListener('keydown', this.onKeyDown, true);
-    window.addEventListener('keyup', this.onKeyUp, true);
     window.addEventListener('blur', this.onWindowBlur);
     this.viewport.addEventListener('wheel', this.onWheel, { passive: false, capture: true });
   }
@@ -626,18 +554,13 @@ export class GraphRenderer {
     document.removeEventListener('pointerup', this.onPointerUp, true);
     document.removeEventListener('pointercancel', this.onPointerUp, true);
     window.removeEventListener('keydown', this.onKeyDown, true);
-    window.removeEventListener('keyup', this.onKeyUp, true);
     window.removeEventListener('blur', this.onWindowBlur);
-    this.spacePanActive = false;
-    this.shiftSelectActive = false;
-    this.deselectButton = null;
     this.viewport?.removeEventListener('wheel', this.onWheel, true);
   }
 
   private onPointerDown = (event: PointerEvent): void => {
     if (!this.viewport || event.button !== 0 || this.interaction) return;
     const target = event.target as HTMLElement;
-    if (target.closest('.sprig-mode-toolbar')) return;
     // Let editors and rendered Markdown retain native text selection and input behavior.
     if (target.closest('textarea, input, select, [contenteditable="true"], .cm-content')) return;
 
@@ -651,7 +574,7 @@ export class GraphRenderer {
     }
 
     const additive = event.shiftKey || event.ctrlKey || event.metaKey;
-    const shouldMarquee = !this.spacePanActive && (this.mode === 'select' || this.shiftSelectActive || event.shiftKey);
+    const shouldMarquee = event.shiftKey;
     if (shouldMarquee) {
       this.startMarquee(event, additive);
       return;
@@ -704,45 +627,7 @@ export class GraphRenderer {
       && Boolean(target.closest('textarea, input, select, [contenteditable="true"], .cm-content'));
   }
 
-  private onKeyDown = (event: KeyboardEvent): void => {
-    if (this.isEditableTarget(event.target)) return;
-    const workspaceActive = Boolean(this.viewport?.matches(':hover')
-      || (event.target instanceof Node && this.viewport?.contains(event.target)));
-    if (!workspaceActive) return;
-    if (event.code === 'Space' || event.key === ' ') {
-      this.spacePanActive = true;
-      if (this.viewport) event.preventDefault();
-      return;
-    }
-    if (event.key === 'Shift') {
-      this.shiftSelectActive = true;
-      this.updateModeToolbar();
-      return;
-    }
-    if (event.key === 'Escape') {
-      this.clearSelection();
-      if (this.interaction?.kind === 'marquee') {
-        this.finishMarquee();
-        this.interaction = null;
-      }
-    }
-  };
-
-  private onKeyUp = (event: KeyboardEvent): void => {
-    if (event.code === 'Space' || event.key === ' ') {
-      this.spacePanActive = false;
-      this.updateModeToolbar();
-    }
-    if (event.key === 'Shift') {
-      this.shiftSelectActive = false;
-      this.updateModeToolbar();
-    }
-  };
-
   private onWindowBlur = (): void => {
-    this.spacePanActive = false;
-    this.shiftSelectActive = false;
-    this.updateModeToolbar();
     if (this.interaction?.kind === 'marquee') this.finishMarquee();
     this.interaction = null;
     this.viewport?.removeClass('is-panning');
