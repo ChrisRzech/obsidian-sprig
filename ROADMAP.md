@@ -27,12 +27,12 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Deleting a non-root node reconnects its children to its parent. For multiple children, each is reparented to the deleted node's parent.
 - Root deletion requires separate behavior and is not part of the current prototype.
 - A future “move under another thought” action may change a node's parent.
-- A Garden is an independent thought graph stored in its own readable Markdown .md file. Sprig selectively routes files marked with sprig-plugin: graph frontmatter to its custom TextFileView.
+- A Garden is an independent thought graph stored in its own readable Markdown .md file. Sprig selectively routes files marked with sprig-plugin: garden frontmatter to its custom TextFileView.
 - Users create Gardens from Obsidian's Command Palette with the sole Sprig command Sprig: Create new garden. Each invocation creates a new, uniquely named .md file at the vault root; multiple Gardens may coexist.
 - Each file independently stores one graph, including thought content, relationships, and node positions. The file is the source of truth.
 - Garden files open in the graphical workspace automatically when selected in Obsidian's File Explorer; ordinary .md notes remain unaffected.
 - Renaming or moving a Garden file should not break its graph identity.
-- Garden metadata is standardized: `sprig-plugin: graph` is the canonical file discriminator; `sprig.version` is the data-format version; `sprig.id` is the stable Garden identifier. Legacy files without the discriminator remain supported only when they contain the historical Sprig metadata and thought-block markers, and are upgraded to the canonical discriminator when Sprig saves them.
+- Garden metadata is standardized: `sprig-plugin: garden` is the canonical file discriminator; `sprig.version` is the data-format version; `sprig.id` is the stable Garden identifier. Legacy files without the discriminator remain supported only when they contain the historical Sprig metadata and thought-block markers, and are upgraded to the canonical discriminator when Sprig saves them.
 - New Garden files use data-format version 1. Unsupported future versions are rejected with a clear error instead of being parsed as version 1.
 - Initial graph structure has exactly one root and one parent per non-root thought. Multiple-parent thoughts are deferred.
 
