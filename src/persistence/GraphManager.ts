@@ -29,15 +29,10 @@ export class GraphManager {
   }
 
   async createNew(): Promise<TFile> {
-    const folder = 'Sprig';
-    if (!this.app.vault.getAbstractFileByPath(folder)) {
-      await this.app.vault.createFolder(folder);
-    }
-
-    let path = normalizePath('Sprig/Garden.md');
+    let path = normalizePath('untitled-sprig-garden.md');
     let suffix = 2;
     while (this.app.vault.getAbstractFileByPath(path)) {
-      path = normalizePath(`Sprig/Garden ${suffix++}.md`);
+      path = normalizePath(`untitled-sprig-garden-${suffix++}.md`);
     }
 
     const root: Thought = {
@@ -47,8 +42,7 @@ export class GraphManager {
       content: ''
     };
     const graph: Graph = { id: crypto.randomUUID(), nodes: new Map([[root.id, root]]) };
-    const file = await this.app.vault.create(path, serializeGraph(graph));
-    return file;
+    return this.app.vault.create(path, serializeGraph(graph));
   }
 
   async convert(file: TFile): Promise<Graph> {
