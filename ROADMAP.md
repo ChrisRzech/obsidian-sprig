@@ -55,12 +55,12 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add a safeguard/confirmation when deleting a substantial subtree (user-verified).
 
 ### Milestone 3 — Multiple Gardens
-**Status: Implementation in progress on the current feature branch; pending build and Obsidian verification.**
+**Status: Implementation in progress on the current feature branch; custom-view interception now follows the established Kanban integration pattern, pending build and Obsidian verification.**
 
 - [ ] Recognize garden files using YAML frontmatter metadata (`sprig-plugin: graph`).
 - [ ] Make the sole command, `Sprig: Create new garden`, create a uniquely named standalone Markdown file at the vault root (`untitled-sprig-garden.md`, then numbered suffixes), open it immediately, and support unlimited independent gardens in one vault.
 - [ ] Store each graph's content, parent-child relationships, and node positions in its own Markdown file.
-- [ ] Automatically open marked garden files in the graphical workspace when selected in the File Explorer; leave ordinary Markdown notes in the normal Markdown view.
+- [ ] Automatically open marked garden files in the graphical workspace by intercepting Obsidian's view selection before Markdown view creation; leave ordinary Markdown notes in the normal Markdown view.
 - [ ] Preserve graph identity and data when a file is renamed or moved.
 - [ ] Initialize each new garden with one empty root thought and put it immediately into editing mode.
 - [ ] Keep the raw serialized Markdown hidden from the normal workflow; a text-view toggle is deferred.
