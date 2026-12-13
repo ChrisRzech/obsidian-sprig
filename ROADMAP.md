@@ -47,12 +47,12 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [ ] Re-test existing working behavior: graph rendering, child creation, sibling spacing, inline editing, deletion, and child reconnection.
 
 ### Milestone 2 — Descendant management
-**Status: In progress; recursive descendant deletion and its confirmation flow are implemented in the current feature branch, pending verification in Obsidian.**
+**Status: Implemented and user-verified in Obsidian.**
 
-- [ ] Add “Delete All Children” to the node ellipsis menu.
-- [ ] Delete every descendant at every depth while preserving the selected node.
-- [ ] Preserve valid graph structure and Markdown serialization.
-- [ ] Add a safeguard/confirmation when deleting a substantial subtree.
+- [x] Add “Delete All Children” to the node ellipsis menu (user-verified).
+- [x] Delete every descendant at every depth while preserving the selected node (user-verified).
+- [x] Preserve valid graph structure and Markdown serialization (user-verified through the tested cases).
+- [x] Add a safeguard/confirmation when deleting a substantial subtree (user-verified).
 
 ### Milestone 3 — Multiple Sprigs
 **Status: Planned.**
