@@ -530,7 +530,9 @@ export class GraphRenderer {
   }
 
   private startNodeDrag(event: PointerEvent, thought: Thought): void {
-    if (event.button !== 0) return;
+    // Shift-clicking a selected node toggles it out of the selection; do not
+    // immediately begin dragging that now-deselected node.
+    if (event.button !== 0 || !this.selectedThoughtIds.has(thought.id)) return;
     const selectedThoughts = [...(this.graph?.nodes.values() ?? [])]
       .filter(candidate => this.selectedThoughtIds.has(candidate.id))
       .map(candidate => ({
