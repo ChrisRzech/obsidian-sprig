@@ -9,7 +9,14 @@ const WORLD_PADDING = 220;
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 2;
 type Interaction =
-  | { kind: 'pan' | 'node'; pointerId: number; x: number; y: number; startX: number; startY: number; thought?: Thought }
+  | { kind: 'pan'; pointerId: number; x: number; y: number; startX: number; startY: number }
+  | {
+      kind: 'node';
+      pointerId: number;
+      x: number;
+      y: number;
+      thoughts: Array<{ thought: Thought; startX: number; startY: number }>;
+    }
   | { kind: 'marquee'; pointerId: number; x: number; y: number; additive: boolean; initialSelection: Set<string> }
   | null;
 interface NodeEditControls {
@@ -524,14 +531,23 @@ export class GraphRenderer {
 
   private startNodeDrag(event: PointerEvent, thought: Thought): void {
     if (event.button !== 0) return;
+    const selectedThoughts = [...(this.graph?.nodes.values() ?? [])]
+      .filter(candidate => this.selectedThoughtIds.has(candidate.id))
+      .map(candidate => ({
+        thought: candidate,
+        startX: candidate.position.x,
+        startY: candidate.position.y
+      }));
+    // Defensive fallback: a drag should always include its initiating thought.
+    if (!selectedThoughts.some(item => item.thought.id === thought.id)) {
+      selectedThoughts.push({ thought, startX: thought.position.x, startY: thought.position.y });
+    }
     this.interaction = {
       kind: 'node',
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
-      startX: thought.position.x,
-      startY: thought.position.y,
-      thought
+      thoughts: selectedThoughts
     };
     event.preventDefault();
     event.stopPropagation();
@@ -566,7 +582,12 @@ export class GraphRenderer {
     if (node) {
       // The dedicated node bar remains the only node-movement handle.
       // Its own pointer handler starts a node drag after this capture handler returns.
-      this.selectThought(node.dataset.thoughtId ?? '', event.shiftKey || event.ctrlKey || event.metaKey);
+      const thoughtId = node.dataset.thoughtId ?? '';
+      const additive = event.shiftKey || event.ctrlKey || event.metaKey;
+      // Preserve an existing multi-selection when pressing an already-selected
+      // thought so its drag bar can move the whole group.
+      if (additive) this.selectThought(thoughtId, true);
+      else if (!this.selectedThoughtIds.has(thoughtId)) this.selectThought(thoughtId, false);
       // The dedicated node bar starts movement in its bubbling pointer handler.
       return;
     }
@@ -595,13 +616,17 @@ export class GraphRenderer {
 
     if (interaction.kind === 'marquee') {
       this.updateMarquee(event.clientX, event.clientY);
-    } else if (interaction.kind === 'node' && interaction.thought) {
-      interaction.thought.position.x = interaction.startX + (event.clientX - interaction.x) / this.zoom;
-      interaction.thought.position.y = interaction.startY + (event.clientY - interaction.y) / this.zoom;
-      const element = this.world.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(interaction.thought.id)}"]`);
-      if (element) {
-        element.style.left = `${interaction.thought.position.x + this.offsetX}px`;
-        element.style.top = `${interaction.thought.position.y + this.offsetY}px`;
+    } else if (interaction.kind === 'node') {
+      const deltaX = (event.clientX - interaction.x) / this.zoom;
+      const deltaY = (event.clientY - interaction.y) / this.zoom;
+      for (const item of interaction.thoughts) {
+        item.thought.position.x = item.startX + deltaX;
+        item.thought.position.y = item.startY + deltaY;
+        const element = this.world.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(item.thought.id)}"]`);
+        if (element) {
+          element.style.left = `${item.thought.position.x + this.offsetX}px`;
+          element.style.top = `${item.thought.position.y + this.offsetY}px`;
+        }
       }
       this.updateEdges();
     } else {
