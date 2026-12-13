@@ -19,7 +19,8 @@ export default class SprigPlugin extends Plugin {
     // automatically open in the graph workspace when selected in Obsidian.
     this.registerEvent(this.app.workspace.on('file-open', file => {
       if (!file || file.extension !== 'md') return;
-      void this.openGardenInActiveLeaf(file);
+      const leaf = this.app.workspace.activeLeaf;
+      if (leaf) void this.openGardenInLeaf(file, leaf);
     }));
   }
 
@@ -37,13 +38,12 @@ export default class SprigPlugin extends Plugin {
     }
   }
 
-  private async openGardenInActiveLeaf(file: TFile): Promise<void> {
+  private async openGardenInLeaf(file: TFile, targetLeaf: WorkspaceLeaf): Promise<void> {
     try {
       const content = await this.app.vault.cachedRead(file);
       if (!GraphManager.isGraphContent(content)) return;
 
-      const targetLeaf = this.app.workspace.activeLeaf;
-      if (!targetLeaf) return;
+      const originalView = targetLeaf.view;
 
       const existing = this.app.workspace.getLeavesOfType(SPRIG_VIEW_TYPE)
         .find(leaf => leaf.view instanceof SprigView && leaf.view.file?.path === file.path);
@@ -53,7 +53,7 @@ export default class SprigPlugin extends Plugin {
         return;
       }
 
-      if (targetLeaf.view.getViewType() === SPRIG_VIEW_TYPE) return;
+      if (targetLeaf.view !== originalView || targetLeaf.view.getViewType() === SPRIG_VIEW_TYPE) return;
 
       await targetLeaf.setViewState({
         type: SPRIG_VIEW_TYPE,
