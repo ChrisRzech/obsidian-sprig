@@ -4,7 +4,8 @@
   "description": "A thought graph workspace for Obsidian",
   "main": "main.js",
   "scripts": {
-    "build": "tsc --noEmit -skipLibCheck && node esbuild.config.mjs production"
+    "build": "tsc --noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "package": "bash scripts/package.sh"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
