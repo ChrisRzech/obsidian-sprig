@@ -20,12 +20,13 @@ export default class SprigPlugin extends Plugin {
     // This is the same integration point used by Obsidian's Kanban plugin:
     // marked garden files open directly in Sprig, while ordinary notes remain
     // in the built-in Markdown view.
+    const app = this.app;
     this.register(around(WorkspaceLeaf.prototype, {
       setViewState(next) {
         return function (this: WorkspaceLeaf, state: ViewState, ...rest: any[]) {
           const filePath = state.type === 'markdown' && state.state?.file;
           if (typeof filePath === 'string') {
-            const frontmatter = this.app.metadataCache.getCache(filePath)?.frontmatter;
+            const frontmatter = app.metadataCache.getCache(filePath)?.frontmatter;
             if (frontmatter?.['sprig-plugin'] === 'graph') {
               const sprigState: ViewState = {
                 ...state,
