@@ -1,4 +1,5 @@
 import { Plugin, WorkspaceLeaf, TextFileView, Notice, TFile } from 'obsidian';
+import { around } from 'monkey-around';
 import { GraphRenderer } from './workspace/GraphRenderer';
 import { GraphManager } from './persistence/GraphManager';
 
@@ -7,8 +8,7 @@ export const SPRIG_VIEW_TYPE = 'sprig-workspace';
 export default class SprigPlugin extends Plugin {
   async onload(): Promise<void> {
     this.registerView(SPRIG_VIEW_TYPE, leaf => new SprigView(leaf, this));
-    // Let Obsidian select the custom view natively for every .sprig file.
-    this.registerExtensions(['sprig'], SPRIG_VIEW_TYPE);
+    this.registerMarkdownGardenRouting();
 
     this.addCommand({
       id: 'create-new-garden',
@@ -21,13 +21,58 @@ export default class SprigPlugin extends Plugin {
     this.app.workspace.detachLeavesOfType(SPRIG_VIEW_TYPE);
   }
 
+  /**
+   * Markdown files normally open in Obsidian's built-in Markdown view.
+   * Follow Kanban's approach: intercept the leaf's view selection, inspect
+   * the target file's frontmatter, and substitute Sprig's TextFileView only
+   * when the file is explicitly marked as a Sprig graph.
+   *
+   * The patch is registered with the Plugin component so it is removed when
+   * Sprig unloads. All unrelated view changes pass through unchanged.
+   */
+  private registerMarkdownGardenRouting(): void {
+    this.register(around(WorkspaceLeaf.prototype as any, {
+      setViewState: (next: (...args: any[]) => Promise<void>) =>
+        async function (this: WorkspaceLeaf, state: any, ...args: any[]): Promise<void> {
+          if (state?.type === 'markdown') {
+            const filePath = state.state?.file;
+            const abstractFile = typeof filePath === 'string'
+              ? this.view.app.vault.getAbstractFileByPath(filePath)
+              : null;
+
+            if (abstractFile instanceof TFile) {
+              const cache = this.view.app.metadataCache.getFileCache(abstractFile);
+              let isGarden = GraphManager.isGraphFrontmatter(cache?.frontmatter);
+
+              // Metadata may not have been indexed yet during vault startup.
+              if (!cache) {
+                try {
+                  isGarden = GraphManager.isGraphContent(
+                    await this.view.app.vault.cachedRead(abstractFile)
+                  );
+                } catch {
+                  // A failed read must not prevent Obsidian opening the note.
+                }
+              }
+
+              if (isGarden) {
+                state = { ...state, type: SPRIG_VIEW_TYPE };
+              }
+            }
+          }
+
+          return next.call(this, state, ...args);
+        }
+    }));
+  }
+
   private async createNewGraph(): Promise<void> {
     try {
       const manager = new GraphManager(this.app);
       const file = await manager.createNew();
       await this.openGraph(file);
     } catch (error) {
-      new Notice(`Sprig could not create a garden: ${String(error)}`);
+      new Notice('Sprig could not create a garden: ' + String(error));
     }
   }
 
@@ -38,9 +83,14 @@ export default class SprigPlugin extends Plugin {
       this.app.workspace.revealLeaf(existing);
       return;
     }
+
     const leaf = this.app.workspace.getLeaf(true);
-    // openFile delegates extension-based view selection to Obsidian.
-    await leaf.openFile(file);
+    // New files are opened directly in Sprig. Later File Explorer opens are
+    // routed by registerMarkdownGardenRouting() using the frontmatter marker.
+    await leaf.setViewState({
+      type: SPRIG_VIEW_TYPE,
+      state: { file: file.path }
+    });
     this.app.workspace.revealLeaf(leaf);
   }
 }
@@ -64,8 +114,6 @@ class SprigView extends TextFileView {
   getIcon(): string { return 'git-branch'; }
 
   async onOpen(): Promise<void> {
-    // If setViewData ran first, its render is already mounted. Avoid starting
-    // a second asynchronous GraphRenderer render over the same container.
     if (!this.workspaceEl) this.renderView();
   }
 
@@ -83,8 +131,6 @@ class SprigView extends TextFileView {
       this.renderer?.unload();
       this.renderer = null;
     }
-    // Parse and render directly from TextFileView's data callback, following
-    // the same lifecycle pattern as Kanban's custom file view.
     this.renderView();
   }
 
