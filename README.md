@@ -23,23 +23,20 @@ Copy `manifest.json`, `main.js`, and `styles.css` into:
 
 Enable Sprig in Obsidian's Community Plugins settings.
 
-## Working with gardens
+## Creating and opening gardens
 
-A garden is an ordinary Markdown file with this YAML property:
+Sprig has one command: **Sprig: Create new garden**. Run it from Obsidian's Command Palette (`Ctrl + P`) whenever you want a new, independent thinking space.
 
-```yaml
----
-sprig-plugin: graph
----
-```
+Each invocation creates a standalone Markdown file at the vault root:
 
-Use **Sprig: Create new garden** in Obsidian's Command Palette (`Ctrl + P`) to create a new garden in the `Sprig/` folder, or open any Markdown note and run **Sprig: Convert current note to garden**. Conversion keeps the note's existing frontmatter properties and uses its current Markdown body as the root thought.
+- `untitled-sprig-garden.md`
+- `untitled-sprig-garden-2.md`
+- `untitled-sprig-garden-3.md`
+- and so on.
 
-Use **Sprig: Open current note as garden** to open an already-designated graph in the graph workspace. The **Open Sprig workspace** command opens the active note if it is a Sprig graph; otherwise, it creates a new graph.
+The new garden opens immediately in its graphical workspace. Opening an existing garden file from Obsidian's File Explorer also opens its graphical workspace automatically. Ordinary Markdown notes continue to open normally.
 
-Each garden is stored in its own Markdown file. Repeating the creation command creates another independent garden (for example, `Garden.md`, `Garden 2.md`, and so on). Its YAML frontmatter stores the graph identity, and JSON thought-boundary comments store node IDs, parent relationships, and positions. The graph workspace and Obsidian's Markdown view operate on that same file.
-
-Older Sprig garden files created before the `sprig-plugin: graph` property was introduced remain supported. The next save adds the explicit marker.
+Each garden file stores the complete graph: its identity, thought content, parent relationships, and node positions. The Markdown file is the source of truth, but users do not need to work with its serialized contents. A dedicated text-view toggle may be considered separately in the future.
 
 ## Garden interactions
 
@@ -50,4 +47,4 @@ Older Sprig garden files created before the `sprig-plugin: graph` property was i
 - Use **Delete All Children** in a node's ellipsis menu to remove its entire descendant subtree after confirmation.
 - Graph changes and node positions are saved to the same Markdown file.
 
-This is an early implementation. External edits made in the Markdown view are reloaded into an open graph view when Obsidian reports the file modification. Concurrent edits from both views are guarded against overwriting newer file content.
+This is an early implementation. External edits to a garden's Markdown serialization are not intended as a normal workflow.
