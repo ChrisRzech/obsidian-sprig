@@ -87,8 +87,10 @@ export function calculateTreeLayout(
   const root = rootId ? graph.nodes.get(rootId) : getRootThought(graph);
   const positions = new Map<string, { x: number; y: number }>();
   if (!root) return positions;
-  const originX = root.position.x;
-  const originY = root.position.y;
+  // Whole-Garden organization always anchors the true root at (0, 0).
+  // Subtree organization instead preserves the selected thought's position.
+  const originX = rootId ? root.position.x : 0;
+  const originY = rootId ? root.position.y : 0;
 
   const children = new Map<string, Thought[]>();
   for (const thought of graph.nodes.values()) {
