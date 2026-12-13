@@ -347,7 +347,7 @@ export class GraphRenderer {
           let bestDistance = maxDistance + 1;
           for (const word of words) {
             if (Math.abs(word.length - term.length) > maxDistance) continue;
-            const distance = this.getEditDistance(term, word, maxDistance);
+            const distance = this.getEditDistance(term, word);
             if (distance < bestDistance) bestDistance = distance;
             if (bestDistance === 0) break;
           }
@@ -385,7 +385,7 @@ export class GraphRenderer {
     }
   }
 
-  private getEditDistance(a: string, b: string, limit: number): number {
+  private getEditDistance(a: string, b: string): number {
     const rows = a.length + 1;
     const columns = b.length + 1;
     const distance: number[][] = Array.from({ length: rows }, () => Array(columns).fill(0));
