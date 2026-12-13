@@ -70,6 +70,20 @@ export class GraphRenderer {
       return;
     }
 
+    const organizeButton = container.createEl('button', {
+      cls: 'sprig-organize-button',
+      text: 'Organize Garden',
+      attr: {
+        'aria-label': 'Organize Garden',
+        title: 'Arrange thoughts into a left-to-right layout'
+      }
+    });
+    organizeButton.addEventListener('pointerdown', event => event.stopPropagation());
+    organizeButton.addEventListener('click', event => {
+      event.stopPropagation();
+      this.organizeGraph();
+    });
+
     const bounds = this.getBounds();
     const worldWidth = Math.max(1100, bounds.maxX - bounds.minX + WORLD_PADDING * 2);
     const worldHeight = Math.max(700, bounds.maxY - bounds.minY + WORLD_PADDING * 2);
