@@ -22,11 +22,12 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - A dedicated node drag bar separates node movement from text selection and editing.
 - Node action buttons remain visible. The plus button creates a child; the ellipsis menu contains secondary actions.
 - Pan is the default interaction: dragging empty canvas pans the workspace, and the wheel controls zoom.
-- Clicking a thought selects it; dragging its dedicated top bar moves it.
-- Holding Shift while dragging empty canvas temporarily invokes marquee selection; Shift-click adds or toggles a thought in the selection.
+- Clicking a thought or its dedicated top bar selects it; dragging the top bar also moves the thought.
+- Holding Shift while dragging empty canvas temporarily invokes marquee selection and visibly switches the toolbar to Select; releasing Shift restores the prior mode. Shift-click adds or toggles a thought in the selection.
+- Clicking empty background clears the selection; the toolbar also exposes Deselect all while any thoughts are selected.
 - The Select toolbar mode explicitly enables marquee selection without holding Shift; Pan remains the default mode.
 - Holding Space while dragging empty canvas temporarily pans, including while Select mode is active.
-- Escape clears the current selection. Keyboard shortcuts must not interfere with text editors or native text selection.
+- Holding Space temporarily switches the toolbar indication to Pan; releasing Space restores the prior mode. Escape and the Deselect all toolbar action clear the current selection. Keyboard shortcuts must not interfere with text editors or native text selection.
 - Editing, text selection, node dragging, and canvas panning must have deliberate interaction boundaries. Do not globally disable text selection.
 - Deleting a non-root node reconnects its children to its parent. For multiple children, each is reparented to the deleted node's parent.
 - Root deletion requires separate behavior and is not part of the current prototype.
@@ -85,9 +86,10 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add a visible toolbar with Pan and Select modes.
 - [x] Make Pan the default mode; dragging empty canvas pans the workspace.
 - [x] Keep an explicit Select toolbar mode that enables marquee selection without a modifier.
-- [x] Support Shift+drag marquee selection from the default Pan mode and Shift-click additive/toggle selection.
-- [x] Support Space+drag temporary panning from either toolbar mode.
-- [x] Select thoughts by clicking them; reserve the dedicated node bar for moving individual thoughts.
+- [x] Support Shift+drag marquee selection from the default Pan mode and Shift-click additive/toggle selection; reflect the temporary Select state in the toolbar.
+- [x] Support Space+drag temporary panning from either toolbar mode and reflect the temporary Pan state in the toolbar.
+- [x] Select thoughts by clicking their content or top bar; dragging the top bar also moves the thought.
+- [x] Clear selection by clicking empty background, using Deselect all in the toolbar, or pressing Escape.
 - [x] Keep node-local controls functional in both modes and preserve native text editing/selection.
 - [x] Escape clears selection; keyboard handlers ignore editable text targets.
 - [ ] Verify both modes and their interaction boundaries in Obsidian.
