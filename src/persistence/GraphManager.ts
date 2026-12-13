@@ -34,10 +34,10 @@ export class GraphManager {
       await this.app.vault.createFolder(folder);
     }
 
-    let path = normalizePath('Sprig/Thoughts.md');
+    let path = normalizePath('Sprig/Garden.md');
     let suffix = 2;
     while (this.app.vault.getAbstractFileByPath(path)) {
-      path = normalizePath(`Sprig/Thoughts ${suffix++}.md`);
+      path = normalizePath(`Sprig/Garden ${suffix++}.md`);
     }
 
     const root: Thought = {
@@ -86,7 +86,7 @@ export class GraphManager {
   async load(file: TFile): Promise<Graph> {
     const content = await this.app.vault.cachedRead(file);
     if (!isSprigFile(content)) {
-      throw new Error('This note is not marked as a Sprig graph. Convert it first using the Sprig command.');
+      throw new Error('This note is not marked as a garden. Convert it first using the Sprig command.');
     }
 
     this.file = file;
@@ -97,7 +97,7 @@ export class GraphManager {
   }
 
   async reload(): Promise<Graph> {
-    if (!this.file) throw new Error('No Sprig file is currently open.');
+    if (!this.file) throw new Error('No garden file is currently open.');
     return this.load(this.file);
   }
 
