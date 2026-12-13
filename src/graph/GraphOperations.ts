@@ -65,3 +65,77 @@ export function deleteThought(graph: Graph, thought: Thought): void {
   for (const child of getChildren(graph, thought.id)) child.parentId = thought.parentId;
   graph.nodes.delete(thought.id);
 }
+
+
+/**
+ * Calculate a deterministic, left-to-right tree layout.
+ *
+ * Node heights are supplied by the renderer so the layout accounts for
+ * variable-length Markdown content. Existing vertical order determines
+ * sibling order, keeping the result predictable and minimizing reordering.
+ */
+export function calculateTreeLayout(
+  graph: Graph,
+  nodeHeights: ReadonlyMap<string, number>,
+  horizontalGap = 180,
+  verticalGap = 36
+): Map<string, { x: number; y: number }> {
+  const root = getRootThought(graph);
+  const positions = new Map<string, { x: number; y: number }>();
+  if (!root) return positions;
+
+  const children = new Map<string, Thought[]>();
+  for (const thought of graph.nodes.values()) {
+    if (thought.parentId === null) continue;
+    const siblings = children.get(thought.parentId) ?? [];
+    siblings.push(thought);
+    children.set(thought.parentId, siblings);
+  }
+
+  for (const siblings of children.values()) {
+    siblings.sort((a, b) =>
+      a.position.y - b.position.y ||
+      a.position.x - b.position.x ||
+      a.id.localeCompare(b.id)
+    );
+  }
+
+  const heights = new Map<string, number>();
+  const subtreeHeights = new Map<string, number>();
+
+  const measure = (thought: Thought): number => {
+    const height = Math.max(120, nodeHeights.get(thought.id) ?? 180);
+    heights.set(thought.id, height);
+    const descendants = children.get(thought.id) ?? [];
+    const childHeight = descendants.reduce((total, child) => total + measure(child), 0)
+      + Math.max(0, descendants.length - 1) * verticalGap;
+    const totalHeight = Math.max(height, childHeight);
+    subtreeHeights.set(thought.id, totalHeight);
+    return totalHeight;
+  };
+
+  measure(root);
+
+  const place = (thought: Thought, depth: number, top: number): void => {
+    const height = heights.get(thought.id) ?? 180;
+    const subtreeHeight = subtreeHeights.get(thought.id) ?? height;
+    positions.set(thought.id, {
+      x: depth * (300 + horizontalGap),
+      y: top + (subtreeHeight - height) / 2
+    });
+
+    const descendants = children.get(thought.id) ?? [];
+    const childrenHeight = descendants.reduce(
+      (total, child) => total + (subtreeHeights.get(child.id) ?? 180), 0
+    ) + Math.max(0, descendants.length - 1) * verticalGap;
+    let childTop = top + (subtreeHeight - childrenHeight) / 2;
+    for (const child of descendants) {
+      const childHeight = subtreeHeights.get(child.id) ?? 180;
+      place(child, depth + 1, childTop);
+      childTop += childHeight + verticalGap;
+    }
+  };
+
+  place(root, 0, 0);
+  return positions;
+}
