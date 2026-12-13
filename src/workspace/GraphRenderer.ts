@@ -72,17 +72,50 @@ export class GraphRenderer {
 
     // Search is always visible and searches only the currently open Garden.
     const search = container.createDiv({ cls: 'sprig-search' });
-    const searchInput = search.createEl('input', {
+    const searchBar = search.createDiv({ cls: 'sprig-search-bar' });
+    const searchInput = searchBar.createEl('input', {
       cls: 'sprig-search-input',
       attr: { type: 'search', placeholder: 'Search thoughts…', 'aria-label': 'Search thoughts in this Garden' }
     });
+    const toggleResults = searchBar.createEl('button', {
+      cls: 'sprig-search-toggle',
+      text: 'Hide',
+      attr: { type: 'button', 'aria-label': 'Hide search results', title: 'Hide search results' }
+    });
+    toggleResults.hidden = true;
+    let resultsCollapsed = false;
     const searchResults = search.createDiv({ cls: 'sprig-search-results' });
     searchResults.hidden = true;
-    searchInput.addEventListener('input', () => this.updateSearchResults(searchInput.value, searchResults));
+    searchInput.addEventListener('input', () => {
+      const hasQuery = searchInput.value.trim().length > 0;
+      toggleResults.hidden = !hasQuery;
+      if (!hasQuery) {
+        resultsCollapsed = false;
+        toggleResults.textContent = 'Hide';
+        toggleResults.setAttribute('aria-label', 'Hide search results');
+        toggleResults.title = 'Hide search results';
+      }
+      if (!resultsCollapsed) this.updateSearchResults(searchInput.value, searchResults);
+    });
+    toggleResults.addEventListener('pointerdown', event => event.stopPropagation());
+    toggleResults.addEventListener('click', event => {
+      event.stopPropagation();
+      resultsCollapsed = !resultsCollapsed;
+      searchResults.hidden = resultsCollapsed || !searchInput.value.trim();
+      toggleResults.textContent = resultsCollapsed ? 'Show' : 'Hide';
+      toggleResults.setAttribute('aria-label', resultsCollapsed ? 'Show search results' : 'Hide search results');
+      toggleResults.title = resultsCollapsed ? 'Show search results' : 'Hide search results';
+      if (!resultsCollapsed) this.updateSearchResults(searchInput.value, searchResults);
+    });
     searchInput.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
         event.preventDefault();
         searchInput.value = '';
+        resultsCollapsed = false;
+        toggleResults.hidden = true;
+        toggleResults.textContent = 'Hide';
+        toggleResults.setAttribute('aria-label', 'Hide search results');
+        toggleResults.title = 'Hide search results';
         this.updateSearchResults('', searchResults);
       } else if (event.key === 'ArrowDown') {
         const firstResult = searchResults.querySelector<HTMLButtonElement>('.sprig-search-result');
@@ -878,6 +911,9 @@ export class GraphRenderer {
 
   private onWheel = (event: WheelEvent): void => {
     if (!this.viewport) return;
+    // Search results are their own scrollable surface; let the browser scroll
+    // that list instead of intercepting the wheel gesture as canvas zoom.
+    if ((event.target as HTMLElement).closest('.sprig-search-results')) return;
     event.preventDefault();
     const rect = this.viewport.getBoundingClientRect();
     const px = event.clientX - rect.left;
