@@ -1,11 +1,38 @@
+import { getFrontMatterInfo, parseYaml, stringifyYaml } from 'obsidian';
 import type { Graph } from '../graph/Graph';
 import type { Thought } from '../graph/Thought';
 
 const BEGIN = '<!-- {"sprig:thought:begin":';
 const END = '<!-- {"sprig:thought:end":{}} -->';
 
-export function serializeGraph(graph: Graph): string {
-  const lines = ['---', 'sprig:', '  version: 1', `  id: "${graph.id}"`, '---', ''];
+export type SprigFrontmatter = Record<string, unknown>;
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+export function getGraphFrontmatter(markdown: string): SprigFrontmatter {
+  const info = getFrontMatterInfo(markdown);
+  if (!info.exists) return {};
+  try {
+    return asRecord(parseYaml(info.frontmatter));
+  } catch {
+    throw new Error('The note contains invalid YAML frontmatter.');
+  }
+}
+
+export function serializeGraph(graph: Graph, existingFrontmatter: SprigFrontmatter = {}): string {
+  const existingSprig = asRecord(existingFrontmatter.sprig);
+  const frontmatter: SprigFrontmatter = {
+    ...existingFrontmatter,
+    'sprig-plugin': 'graph',
+    sprig: { ...existingSprig, version: 1, id: graph.id }
+  };
+  const yaml = stringifyYaml(frontmatter).trimEnd();
+  const lines = ['---', yaml, '---', ''];
+
   for (const thought of graph.nodes.values()) {
     const metadata = { id: thought.id, parent: thought.parentId, position: thought.position };
     lines.push(`${BEGIN}${JSON.stringify(metadata)}} -->`, '', thought.content, '', END, '');
@@ -14,33 +41,72 @@ export function serializeGraph(graph: Graph): string {
 }
 
 export function parseGraph(markdown: string): Graph {
-  const idMatch = markdown.match(/^sprig:\s*\n(?:[ \t]+.*\n)*?[ \t]+id:\s*["']?([^"'\n]+)["']?/m);
-  const graphId = idMatch?.[1]?.trim();
+  const frontmatter = getGraphFrontmatter(markdown);
+  const sprig = asRecord(frontmatter.sprig);
+  const graphId = typeof sprig.id === 'string' ? sprig.id.trim() : '';
   if (!graphId) throw new Error('This file does not contain valid Sprig graph metadata.');
+
   const lines = markdown.split(/\r?\n/);
   const nodes = new Map<string, Thought>();
-  let current: { id: string; parentId: string | null; position: {x:number;y:number}; contentLines: string[] } | null = null;
+  let current: {
+    id: string;
+    parentId: string | null;
+    position: { x: number; y: number };
+    contentLines: string[];
+  } | null = null;
   let inFence = false;
+
   for (const line of lines) {
     if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
     if (!inFence && line.startsWith(BEGIN)) {
       if (current) throw new Error('Nested thought blocks are not supported.');
       const payload = line.slice(BEGIN.length).replace(/\} -->\s*$/, '');
-      const meta = JSON.parse(payload) as {id:string;parent:string|null;position:{x:number;y:number}};
-      if (!meta.id || !meta.position || !Number.isFinite(meta.position.x) || !Number.isFinite(meta.position.y)) throw new Error('Invalid thought metadata.');
-      current = { id: meta.id, parentId: meta.parent, position: meta.position, contentLines: [] };
+      const meta = JSON.parse(payload) as {
+        id: string;
+        parent: string | null;
+        position: { x: number; y: number };
+      };
+      if (!meta.id || !meta.position || !Number.isFinite(meta.position.x) || !Number.isFinite(meta.position.y)) {
+        throw new Error('Invalid thought metadata.');
+      }
+      current = {
+        id: meta.id,
+        parentId: meta.parent,
+        position: meta.position,
+        contentLines: []
+      };
       continue;
     }
     if (!inFence && line.trim() === END) {
       if (!current) throw new Error('Found a thought end marker without a beginning.');
       if (nodes.has(current.id)) throw new Error(`Duplicate thought ID: ${current.id}`);
-      nodes.set(current.id, { id: current.id, parentId: current.parentId, position: current.position, content: current.contentLines.join('\n').replace(/^\n+|\n+$/g, '') });
-      current = null; continue;
+      nodes.set(current.id, {
+        id: current.id,
+        parentId: current.parentId,
+        position: current.position,
+        content: current.contentLines.join('\n').replace(/^\n+|\n+$/g, '')
+      });
+      current = null;
+      continue;
     }
     if (current) current.contentLines.push(line);
   }
+
   if (current) throw new Error('A thought block is missing its end marker.');
   return { id: graphId, nodes };
 }
 
-export function isSprigFile(content: string): boolean { return /^sprig:\s*$/m.test(content) && content.includes('sprig:thought:begin'); }
+export function isSprigFile(content: string): boolean {
+  const frontmatter = getGraphFrontmatter(content);
+  if (frontmatter['sprig-plugin'] === 'graph') return true;
+
+  // Backward compatibility with graph files created before the explicit marker
+  // was introduced.
+  const sprig = asRecord(frontmatter.sprig);
+  return typeof sprig.id === 'string' && content.includes('sprig:thought:begin');
+}
+
+export function getNoteBody(markdown: string): string {
+  const info = getFrontMatterInfo(markdown);
+  return markdown.slice(info.contentStart).replace(/^\n+|\n+$/g, '');
+}

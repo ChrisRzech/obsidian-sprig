@@ -27,7 +27,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Deleting a non-root node reconnects its children to its parent. For multiple children, each is reparented to the deleted node's parent.
 - Root deletion requires separate behavior and is not part of the current prototype.
 - A future “move under another thought” action may change a node's parent.
-- Each Sprig is an ordinary Markdown file identified by YAML frontmatter. The proposed marker is `sprig-plugin: graph`.
+- A Sprig graph is an ordinary Markdown file identified by YAML frontmatter containing `sprig-plugin: graph`.
 - Multiple Sprig files may exist anywhere in a vault; no special folder or extension is required.
 - Each file independently stores one graph, including thought content, relationships, and node positions. The Markdown file is the source of truth; Graph and Text views operate on the same file without duplicate content.
 - Renaming or moving a Sprig file should not break its graph identity.
@@ -55,9 +55,9 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add a safeguard/confirmation when deleting a substantial subtree (user-verified).
 
 ### Milestone 3 — Multiple Sprigs
-**Status: Planned.**
+**Status: Implementation in progress on the current feature branch; pending build and Obsidian verification.**
 
-- [ ] Recognize Sprig files using YAML frontmatter metadata (proposed marker: `sprig-plugin: graph`).
+- [ ] Recognize Sprig files using YAML frontmatter metadata (`sprig-plugin: graph`).
 - [ ] Allow any Markdown file in the vault to be designated as a Sprig; no dedicated folder or extension.
 - [ ] Support multiple independent Sprig files in one vault.
 - [ ] Store each graph's content, parent-child relationships, and node positions in its own Markdown file.
@@ -65,6 +65,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [ ] Preserve graph identity and data when a file is renamed or moved.
 - [ ] When designating an empty file as a Sprig, initialize one empty root thought ready for typing.
 - [ ] Leave ordinary Markdown files unaffected unless they carry the Sprig marker.
+- [ ] Preserve compatibility with graph files created before the explicit frontmatter marker was introduced.
 
 ### Milestone 4 — Workspace interaction modes
 **Status: Planned.**
