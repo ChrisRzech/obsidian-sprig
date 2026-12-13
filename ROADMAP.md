@@ -66,6 +66,8 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Delete every descendant at every depth while preserving the selected node (user-verified).
 - [x] Preserve valid graph structure and Markdown serialization (user-verified through the tested cases).
 - [x] Add a safeguard/confirmation when deleting a substantial subtree (user-verified).
+- [x] Confirm before deleting an individual non-root thought; explain that its direct children are reconnected to its parent and descendants are preserved (PR #20; user-tested).
+- [x] Keep individual thought deletion undoable through the existing per-Garden history system (PR #20; user-tested).
 
 ### Milestone 3 — Multiple Gardens
 **Status: Implemented and user-tested. PR #5 is merged into `trunk`; the earlier `.sprig` fallback PR #4 was closed as superseded. The user verified Garden creation and persistence, renaming, and continued recognition when the canonical discriminator is removed. Moving files, restart behavior for historical Garden files, and unsupported-version error handling remain unverified.**
@@ -153,7 +155,6 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - **Multi-node deletion — Low priority / nice-to-have.** Explicitly deferred until core interactions and higher-priority graph features mature.
 - **Horizontal node resizing — Low priority / usability issue.** Nodes currently have a fixed width; long unwrapped content such as fenced code blocks can overflow the right edge. Allowing users to resize node width is useful but does not block current functionality.
 - **Top-to-bottom automatic layout — Deferred / future enhancement.** Add an alternative vertical tree orientation so users can organize and explore a Garden from top to bottom instead of the default left-to-right layout. Keep left-to-right as the initial/default orientation; revisit this after the current automatic layout is verified.
-- **Delete confirmation — Planned usability safeguard.** Subtree deletion now has a confirmation dialog that states the number and scope of descendants and preserves the selected thought. A confirmation safeguard for the separate single-node deletion action remains to be implemented.
 - **Move thought under another thought — Medium / unprioritized.** A future action to change a node's parent.
 - **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
 
