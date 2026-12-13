@@ -95,13 +95,16 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] User verified selection, panning, click-versus-drag distinction, and interaction boundaries in Obsidian.
 
 ### Milestone 5 — Group movement
-**Status: Planned.**
+**Status: Implemented in PR #12; awaiting user build and verification.**
 
-- [ ] Move selected nodes as a unit with identical displacement.
-- [ ] Preserve relative positions and parent-child relationships.
-- [ ] Keep connection lines attached during and after movement.
-- [ ] Persist all moved positions.
-- [ ] Test groups containing nodes connected to nodes outside the selection.
+- [x] Dragging the top bar of any selected thought moves the entire current selection as a unit.
+- [x] Apply one shared displacement to every selected thought, preserving relative positions and parent-child relationships.
+- [x] Keep connection lines attached and update them during movement.
+- [x] Preserve a multi-selection when pressing an already-selected thought; clicking an unselected thought still replaces the selection.
+- [x] Request persistence for all moved positions when the drag ends.
+- [ ] User-build and verify group movement with multiple selected thoughts.
+- [ ] Verify groups containing nodes connected to thoughts outside the selection.
+- [ ] Verify selection toggling, single-node dragging, canvas panning, and marquee selection remain unaffected.
 
 ### Milestone 6 — Automatic graph layout
 **Status: Planned.**
