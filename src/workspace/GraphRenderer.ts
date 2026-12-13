@@ -543,7 +543,6 @@ export class GraphRenderer {
     document.addEventListener('pointermove', this.onPointerMove, true);
     document.addEventListener('pointerup', this.onPointerUp, true);
     document.addEventListener('pointercancel', this.onPointerUp, true);
-    window.addEventListener('keydown', this.onKeyDown, true);
     window.addEventListener('blur', this.onWindowBlur);
     this.viewport.addEventListener('wheel', this.onWheel, { passive: false, capture: true });
   }
@@ -553,7 +552,6 @@ export class GraphRenderer {
     document.removeEventListener('pointermove', this.onPointerMove, true);
     document.removeEventListener('pointerup', this.onPointerUp, true);
     document.removeEventListener('pointercancel', this.onPointerUp, true);
-    window.removeEventListener('keydown', this.onKeyDown, true);
     window.removeEventListener('blur', this.onWindowBlur);
     this.viewport?.removeEventListener('wheel', this.onWheel, true);
   }
@@ -620,23 +618,6 @@ export class GraphRenderer {
     if (this.interaction.kind === 'marquee') this.finishMarquee();
     this.interaction = null;
     this.viewport?.removeClass('is-panning');
-  };
-
-  private isEditableTarget(target: EventTarget | null): boolean {
-    return target instanceof HTMLElement
-      && Boolean(target.closest('textarea, input, select, [contenteditable="true"], .cm-content'));
-  }
-
-  private onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || this.isEditableTarget(event.target)) return;
-    const workspaceActive = Boolean(this.viewport?.matches(':hover')
-      || (event.target instanceof Node && this.viewport?.contains(event.target)));
-    if (!workspaceActive) return;
-    this.clearSelection();
-    if (this.interaction?.kind === 'marquee') {
-      this.finishMarquee();
-      this.interaction = null;
-    }
   };
 
   private onWindowBlur = (): void => {
