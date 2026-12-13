@@ -126,6 +126,7 @@ class SprigView extends TextFileView {
   private workspaceEl: HTMLDivElement | null = null;
   private titleEl: HTMLDivElement | null = null;
   private subtitleEl: HTMLDivElement | null = null;
+  private pendingLoadError: string | null = null;
 
   constructor(leaf: WorkspaceLeaf, private plugin: SprigPlugin) {
     super(leaf);
@@ -150,7 +151,13 @@ class SprigView extends TextFileView {
     this.workspaceEl = this.contentEl.createDiv({ cls: 'sprig-workspace' });
     this.updateHeader();
 
-    if (this.manager.graph) await this.renderGraph();
+    // TextFileView can deliver file data before or after onOpen. Keep parse
+    // errors until the graphical container exists so they are never invisible.
+    if (this.pendingLoadError) {
+      this.showError(this.pendingLoadError);
+    } else if (this.manager.graph) {
+      await this.renderGraph();
+    }
   }
 
   getViewData(): string {
@@ -162,11 +169,13 @@ class SprigView extends TextFileView {
 
     try {
       this.manager.setData(data);
-      void this.renderGraph(this.renderer !== null);
+      this.pendingLoadError = null;
+      if (this.workspaceEl) void this.renderGraph(this.renderer !== null);
     } catch (error) {
+      this.pendingLoadError = error instanceof Error ? error.message : String(error);
       this.renderer?.unload();
       this.renderer = null;
-      this.showError(String(error));
+      this.showError(this.pendingLoadError);
     }
 
     this.updateHeader();
@@ -176,6 +185,7 @@ class SprigView extends TextFileView {
     this.renderer?.unload();
     this.renderer = null;
     this.manager.clear();
+    this.pendingLoadError = null;
     this.workspaceEl?.empty();
   }
 
@@ -204,6 +214,7 @@ class SprigView extends TextFileView {
   }
 
   private showError(message: string): void {
+    this.pendingLoadError = message;
     if (!this.workspaceEl) return;
     this.workspaceEl.empty();
     this.workspaceEl.createEl('p', { cls: 'sprig-graph-error', text: message });
