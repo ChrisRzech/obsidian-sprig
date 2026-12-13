@@ -19,20 +19,20 @@ export default class SprigPlugin extends Plugin {
     });
 
     this.addCommand({
-      id: 'create-sprig-graph',
-      name: 'Create new Sprig graph',
+      id: 'create-new-garden',
+      name: 'Create new garden',
       callback: () => { void this.createNewGraph(); }
     });
 
     this.addCommand({
-      id: 'convert-current-note-to-sprig',
-      name: 'Convert current note to Sprig graph',
+      id: 'convert-current-note-to-garden',
+      name: 'Convert current note to garden',
       callback: () => { void this.convertCurrentNote(); }
     });
 
     this.addCommand({
-      id: 'open-current-sprig-graph',
-      name: 'Open current note as Sprig graph',
+      id: 'open-current-garden',
+      name: 'Open current note as garden',
       callback: () => { void this.openCurrentGraph(); }
     });
   }
@@ -59,7 +59,7 @@ export default class SprigPlugin extends Plugin {
       const file = await manager.createNew();
       await this.openGraph(file);
     } catch (error) {
-      new Notice(`Sprig could not create a graph: ${String(error)}`);
+      new Notice(`Sprig could not create a garden: ${String(error)}`);
     }
   }
 
@@ -74,7 +74,7 @@ export default class SprigPlugin extends Plugin {
       const manager = new GraphManager(this.app);
       await manager.convert(file);
       await this.openGraph(file);
-      new Notice(`Converted "${file.basename}" into a Sprig graph.`);
+      new Notice(`Converted "${file.basename}" into a garden.`);
     } catch (error) {
       new Notice(`Sprig could not convert this note: ${String(error)}`);
     }
@@ -83,13 +83,13 @@ export default class SprigPlugin extends Plugin {
   private async openCurrentGraph(): Promise<void> {
     const file = this.app.workspace.getActiveFile();
     if (!file || file.extension !== 'md') {
-      new Notice('Open a Sprig Markdown file first.');
+      new Notice('Open a garden file first.');
       return;
     }
 
     const content = await this.app.vault.cachedRead(file);
     if (!GraphManager.isGraphContent(content)) {
-      new Notice('The current note is not marked as a Sprig graph. Use "Convert current note to Sprig graph" first.');
+      new Notice('The current note is not a garden. Use "Convert current note to garden" first.');
       return;
     }
 
