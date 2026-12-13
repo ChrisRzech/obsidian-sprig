@@ -173,6 +173,16 @@ export class GraphRenderer {
     }).open();
   }
 
+  fitGarden(): void {
+    if (this.viewport) this.fitGardenToViewportWhenReady(this.viewport);
+  }
+
+  goToRoot(): void {
+    if (!this.viewport || !this.graph) return;
+    const root = [...this.graph.nodes.values()].find(thought => thought.parentId === null);
+    if (root) this.centerOnRootWhenReady(this.viewport, root);
+  }
+
   unload(): void {
     this.detachInteractions();
     this.pendingCenterObserver?.disconnect();
