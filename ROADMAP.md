@@ -107,13 +107,15 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] User verified selection toggling, single-node dragging, canvas panning, and marquee selection remain unaffected.
 
 ### Milestone 6 — Automatic graph layout
-**Status: Implemented in PR #13; awaiting user build and Obsidian verification.**
+**Status: Implementation in PR #13; awaiting user build and Obsidian verification.**
 
 - [x] Add an unobtrusive “Organize Garden” button in the upper-right of the Garden viewport; retain the Command Palette command as a secondary access path.
 - [x] Reorganize nodes into a left-to-right tree layout while preserving all parent-child relationships.
+- [x] Anchor the root thought at coordinate `(0, 0)`; calculate descendant positions relative to that fixed origin.
 - [x] Measure rendered thought heights and allocate non-overlapping vertical subtree space; preserve existing sibling order to reduce unnecessary edge crossings and layout surprises.
+- [x] After organizing, recenter the viewport on the Garden and scale the layout to fit the available viewport space, subject to the workspace zoom limits.
 - [x] Show an explicit confirmation that manual node positions will be replaced while thought content and relationships remain unchanged.
-- [ ] User verification: build the plugin and test organization on a Garden with multiple branches and variable-length thought content.
+- [ ] User verification: build the plugin and test organization on a Garden with multiple branches and variable-length thought content; confirm the root is at `(0, 0)`, the layout has no overlaps, and the viewport recenters/fits as expected.
 - [ ] Once undo/redo is implemented, ensure layout changes can be reversed.
 
 ### Milestone 7 — Distraction-free workspace, navigation, and search
@@ -140,6 +142,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - **Cross-node text selection — Deferred; tracked by [Issue #2](https://github.com/ChrisRzech/sprig/issues/2).** Drag-selecting text from one thought into another can select text in the second node. The attempted boundary-handling implementation was removed from the active code because it did not resolve the issue. Preserve normal text selection within a thought when revisiting this bug.
 - **Multi-node deletion — Low priority / nice-to-have.** Explicitly deferred until core interactions and higher-priority graph features mature.
 - **Horizontal node resizing — Low priority / usability issue.** Nodes currently have a fixed width; long unwrapped content such as fenced code blocks can overflow the right edge. Allowing users to resize node width is useful but does not block current functionality.
+- **Top-to-bottom automatic layout — Deferred / future enhancement.** Add an alternative vertical tree orientation so users can organize and explore a Garden from top to bottom instead of the default left-to-right layout. Keep left-to-right as the initial/default orientation; revisit this after the current automatic layout is verified.
 - **Delete confirmation — Planned usability safeguard.** Subtree deletion now has a confirmation dialog that states the number and scope of descendants and preserves the selected thought. A confirmation safeguard for the separate single-node deletion action remains to be implemented.
 - **Move thought under another thought — Medium / unprioritized.** A future action to change a node's parent.
 - **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
