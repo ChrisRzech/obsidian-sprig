@@ -22,8 +22,12 @@ export default class SprigPlugin extends Plugin {
     // in the built-in Markdown view.
     const app = this.app;
     this.register(around(WorkspaceLeaf.prototype, {
-      setViewState(next) {
-        return function (this: WorkspaceLeaf, state: ViewState, ...rest: any[]) {
+      setViewState(next: (this: WorkspaceLeaf, state: ViewState, eState?: Record<string, unknown>) => Promise<void>) {
+        return function (
+          this: WorkspaceLeaf,
+          state: ViewState,
+          eState?: Record<string, unknown>
+        ): Promise<void> {
           const filePath = state.type === 'markdown' && state.state?.file;
           if (typeof filePath === 'string') {
             const frontmatter = app.metadataCache.getCache(filePath)?.frontmatter;
@@ -32,11 +36,11 @@ export default class SprigPlugin extends Plugin {
                 ...state,
                 type: SPRIG_VIEW_TYPE
               };
-              return next.apply(this, [sprigState, ...rest]);
+              return next.call(this, sprigState, eState);
             }
           }
 
-          return next.apply(this, [state, ...rest]);
+          return next.call(this, state, eState);
         };
       }
     }));
