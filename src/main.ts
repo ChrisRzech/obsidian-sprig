@@ -66,7 +66,7 @@ export default class SprigPlugin extends Plugin {
   private async convertCurrentNote(): Promise<void> {
     const file = this.app.workspace.getActiveFile();
     if (!file || file.extension !== 'md') {
-      new Notice('Open a Markdown note before converting it to a Sprig graph.');
+      new Notice('Open a Markdown note before converting it to a garden.');
       return;
     }
 
@@ -218,7 +218,7 @@ class SprigView extends ItemView {
       const graph = await this.manager.reload();
       if (this.renderer) await this.renderer.render(this.workspaceEl, graph, true);
     } catch (error) {
-      this.showError(`The Markdown file could not be read as a Sprig graph: ${String(error)}`);
+      this.showError(`The garden file could not be read: ${String(error)}`);
     }
   }
 
