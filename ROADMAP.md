@@ -39,14 +39,17 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 ## Milestones
 
 ### Milestone 1 — Core functionality stabilization
-**Status: In progress; viewport stability, node sizing, and the explicit editing workflow have been confirmed in Obsidian. Graph integrity and save/reopen persistence remain to be verified.**
+**Status: In progress; viewport stability, node sizing, explicit editing, and immediate save/reopen persistence for edits, child creation, deletion, and node movement have been confirmed by the user in Obsidian. Broader graph-integrity and interaction-boundary verification remains.**
 
 - [x] Preserve the viewport when nodes are deleted (user-tested).
 - [x] Keep node dimensions from shrinking when editing long content (user-tested).
 - [x] Require explicit Edit, Save, and Cancel actions for editing existing thought content (user-tested).
 - [ ] Ensure text editing, text selection, node dragging, and canvas panning do not interfere with one another.
 - [ ] Verify graph integrity after create, edit, delete, and reparent operations.
-- [ ] Verify graph and node-position persistence after closing and reopening the workspace.
+- [x] Remove the redundant renderer-side save timer and hand save requests immediately to Obsidian's TextFileView lifecycle (PR #7, user-tested).
+- [x] Verify that edits, child creation, deletion, and node movement persist when the Garden is closed immediately after the operation and reopened (user-tested).
+- [ ] Verify graph integrity after create, edit, delete, and reparent operations across a broader set of cases.
+- [ ] Ensure text editing, text selection, node dragging, and canvas panning do not interfere with one another.
 - [ ] Re-test existing working behavior: graph rendering, child creation, sibling spacing, inline editing, deletion, and child reconnection.
 
 ### Milestone 2 — Descendant management
