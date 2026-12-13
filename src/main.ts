@@ -16,45 +16,27 @@ export default class SprigPlugin extends Plugin {
       callback: () => { void this.createNewGraph(); }
     });
 
-    // Obsidian does not expose a frontmatter-conditional view registration API.
-    // Route marked Markdown files before the Markdown view is constructed.
-    // MetadataCache is a fast positive lookup; read the file when it has no
-    // confirmed marker so startup/cache timing cannot silently bypass Sprig.
+    // Route marked Markdown files using Obsidian's already-parsed metadata.
+    // Keep this interception synchronous: delaying the original view transition
+    // while reading the file can prevent File Explorer opens from completing.
     const app = this.app;
     this.register(around(WorkspaceLeaf.prototype, {
       setViewState(next: WorkspaceLeaf['setViewState']) {
-        return async function (
+        return function (
           this: WorkspaceLeaf,
           state: ViewState,
           eState?: Record<string, unknown>
         ): Promise<void> {
           const filePath = state.type === 'markdown' && state.state?.file;
           if (typeof filePath === 'string') {
-            const cachedFrontmatter = app.metadataCache.getCache(filePath)?.frontmatter;
-            let isGarden = cachedFrontmatter?.['sprig-plugin'] === 'graph';
-
-            if (!isGarden) {
-              const abstractFile = app.vault.getAbstractFileByPath(filePath);
-              if (abstractFile instanceof TFile) {
-                try {
-                  const content = await app.vault.cachedRead(abstractFile);
-                  isGarden = GraphManager.isGraphContent(content);
-                } catch (error) {
-                  // A failed detection must not prevent an ordinary Markdown
-                  // file from opening in Obsidian's native view.
-                  console.error('Sprig could not inspect a Markdown file:', filePath, error);
-                }
-              }
-            }
-
-            if (isGarden) {
+            const frontmatter = app.metadataCache.getCache(filePath)?.frontmatter;
+            if (frontmatter?.['sprig-plugin'] === 'graph') {
               const sprigState: ViewState = { ...state, type: SPRIG_VIEW_TYPE };
-              await next.call(this, sprigState, eState);
-              return;
+              return next.call(this, sprigState, eState);
             }
           }
 
-          await next.call(this, state, eState);
+          return next.call(this, state, eState);
         };
       }
     }));
