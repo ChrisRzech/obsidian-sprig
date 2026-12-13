@@ -1,8 +1,8 @@
-import { Component, MarkdownRenderer, Menu, Notice } from 'obsidian';
+import { App, Component, MarkdownRenderer, Menu, Modal, Notice } from 'obsidian';
 import type SprigPlugin from '../main';
 import type { Graph } from '../graph/Graph';
 import type { Thought } from '../graph/Thought';
-import { validateGraph, createChild, deleteThought } from '../graph/GraphOperations';
+import { validateGraph, createChild, deleteThought, getDescendants, deleteAllChildren } from '../graph/GraphOperations';
 
 const NODE_WIDTH = 300;
 const WORLD_PADDING = 220;
@@ -293,6 +293,21 @@ export class GraphRenderer {
     }
   }
 
+  private confirmDeleteAllChildren(thought: Thought): void {
+    if (!this.graph) return;
+    const descendantCount = getDescendants(this.graph, thought.id).length;
+    if (descendantCount === 0) return;
+
+    new DeleteDescendantsModal(this.plugin.app, descendantCount, () => {
+      if (!this.graph || !this.graph.nodes.has(thought.id)) return;
+      const deletedCount = deleteAllChildren(this.graph, thought.id);
+      if (deletedCount === 0) return;
+      this.queueSave();
+      void this.refresh();
+      new Notice(`Deleted ${deletedCount} ${deletedCount === 1 ? 'descendant' : 'descendants'}.`);
+    }).open();
+  }
+
   private removeThought(thought: Thought): void {
     if (!this.graph || this.graph.nodes.size <= 1) {
       new Notice('The root thought cannot be deleted while it is the only thought.');
@@ -440,4 +455,34 @@ export class GraphRenderer {
     this.translateY = py - worldY * nextZoom;
     this.updateTransform();
   };
+}
+
+class DeleteDescendantsModal extends Modal {
+  constructor(app: App, private descendantCount: number, private onConfirm: () => void) {
+    super(app);
+  }
+
+  onOpen(): void {
+    const { contentEl } = this;
+    contentEl.empty();
+    contentEl.createEl('h2', { text: 'Delete all children?' });
+    const noun = this.descendantCount === 1 ? 'thought' : 'thoughts';
+    contentEl.createEl('p', {
+      text: `This will permanently delete all ${this.descendantCount} descendant ${noun} beneath this thought, including descendants at every depth. The selected thought will be kept.`
+    });
+
+    const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
+    const cancel = buttons.createEl('button', { text: 'Cancel' });
+    cancel.addEventListener('click', () => this.close());
+
+    const confirm = buttons.createEl('button', { text: 'Delete all children', cls: 'mod-warning' });
+    confirm.addEventListener('click', () => {
+      this.close();
+      this.onConfirm();
+    });
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
+  }
 }
