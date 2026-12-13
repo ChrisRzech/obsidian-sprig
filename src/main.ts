@@ -43,7 +43,7 @@ export default class SprigPlugin extends Plugin {
 
   private async openCurrentOrCreate(): Promise<void> {
     const file = this.app.workspace.getActiveFile();
-    if (file) {
+    if (file?.extension === 'md') {
       const content = await this.app.vault.cachedRead(file);
       if (GraphManager.isGraphContent(content)) {
         await this.openGraph(file);
@@ -65,7 +65,7 @@ export default class SprigPlugin extends Plugin {
 
   private async convertCurrentNote(): Promise<void> {
     const file = this.app.workspace.getActiveFile();
-    if (!file) {
+    if (!file || file.extension !== 'md') {
       new Notice('Open a Markdown note before converting it to a Sprig graph.');
       return;
     }
@@ -82,7 +82,7 @@ export default class SprigPlugin extends Plugin {
 
   private async openCurrentGraph(): Promise<void> {
     const file = this.app.workspace.getActiveFile();
-    if (!file) {
+    if (!file || file.extension !== 'md') {
       new Notice('Open a Sprig Markdown file first.');
       return;
     }
