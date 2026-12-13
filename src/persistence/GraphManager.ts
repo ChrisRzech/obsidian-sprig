@@ -1,13 +1,7 @@
 import { TFile, normalizePath, type App } from 'obsidian';
 import type { Graph } from '../graph/Graph';
 import type { Thought } from '../graph/Thought';
-import {
-  serializeGraph,
-  parseGraph,
-  isSprigFile,
-  getGraphFrontmatter,
-  type SprigFrontmatter
-} from './GraphFile';
+import { serializeGraph, parseGraph, isSprigFile, getGraphFrontmatter, type SprigFrontmatter } from './GraphFile';
 
 /**
  * Owns the in-memory graph model and its Markdown serialization.
@@ -16,46 +10,26 @@ import {
 export class GraphManager {
   graph: Graph | null = null;
   private frontmatter: SprigFrontmatter = {};
-
   constructor(private app: App) {}
-
-  static isGraphContent(content: string): boolean {
-    return isSprigFile(content);
-  }
-
+  static isGraphContent(content: string): boolean { return isSprigFile(content); }
   async createNew(): Promise<TFile> {
-    let path = normalizePath('untitled-sprig-garden.md');
+    let path = normalizePath('untitled-sprig-garden.sprig');
     let suffix = 2;
     while (this.app.vault.getAbstractFileByPath(path)) {
-      path = normalizePath(`untitled-sprig-garden-${suffix++}.md`);
+      path = normalizePath(`untitled-sprig-garden-${suffix++}.sprig`);
     }
-
-    const root: Thought = {
-      id: crypto.randomUUID(),
-      parentId: null,
-      position: { x: 0, y: 0 },
-      content: ''
-    };
+    const root: Thought = { id: crypto.randomUUID(), parentId: null, position: { x: 0, y: 0 }, content: '' };
     const graph: Graph = { id: crypto.randomUUID(), nodes: new Map([[root.id, root]]) };
     return this.app.vault.create(path, serializeGraph(graph));
   }
-
   setData(content: string): void {
-    if (!isSprigFile(content)) {
-      throw new Error('This file is not a Sprig garden.');
-    }
-
+    if (!isSprigFile(content)) throw new Error('This file is not a Sprig garden.');
     this.frontmatter = getGraphFrontmatter(content);
     this.graph = parseGraph(content);
   }
-
   getData(): string {
     if (!this.graph) return '';
     return serializeGraph(this.graph, this.frontmatter);
   }
-
-  clear(): void {
-    this.graph = null;
-    this.frontmatter = {};
-  }
+  clear(): void { this.graph = null; this.frontmatter = {}; }
 }
