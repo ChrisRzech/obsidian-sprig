@@ -112,7 +112,8 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add an unobtrusive “Organize Garden” button in the upper-right of the Garden viewport; retain the Command Palette command as a secondary access path.
 - [x] Reorganize nodes into a left-to-right tree layout while preserving all parent-child relationships.
 - [x] Anchor the root thought at coordinate `(0, 0)`; calculate descendant positions relative to that fixed origin.
-- [x] Measure rendered thought heights and allocate non-overlapping vertical subtree space; preserve existing sibling order to reduce unnecessary edge crossings and layout surprises.
+- [x] Center each parent’s child group vertically around that parent, including the root, while allocating non-overlapping subtree space.
+- [x] Measure rendered thought heights and preserve existing sibling order to reduce unnecessary edge crossings and layout surprises.
 - [x] After organizing, recenter the viewport on the Garden and scale the layout to fit the available viewport space, subject to the workspace zoom limits.
 - [x] Show an explicit confirmation that manual node positions will be replaced while thought content and relationships remain unchanged.
 - [ ] User verification: build the plugin and test organization on a Garden with multiple branches and variable-length thought content; confirm the root is at `(0, 0)`, the layout has no overlaps, and the viewport recenters/fits as expected.
