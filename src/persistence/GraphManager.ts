@@ -9,10 +9,6 @@ export class GraphManager {
 
   constructor(private app: App) {}
 
-  isGardenContent(content: string): boolean {
-    return isSprigFile(content);
-  }
-
   async createNew(): Promise<TFile> {
     let path = normalizePath('untitled-sprig-garden.md');
     let suffix = 2;
