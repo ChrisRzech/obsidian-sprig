@@ -16,6 +16,17 @@ export default class SprigPlugin extends Plugin {
       name: 'Create new garden',
       callback: () => { void this.createNewGraph(); }
     });
+
+    this.addCommand({
+      id: 'organize-current-garden',
+      name: 'Organize current Garden',
+      checkCallback: checking => {
+        const view = this.app.workspace.getActiveViewOfType(SprigView);
+        if (!view) return false;
+        if (!checking) view.organizeGraph();
+        return true;
+      }
+    });
   }
 
   onunload(): void {
@@ -144,6 +155,10 @@ class SprigView extends TextFileView {
     this.titleEl = null;
     this.subtitleEl = null;
     this.contentEl.empty();
+  }
+
+  organizeGraph(): void {
+    this.renderer?.organizeGraph();
   }
 
   private renderView(): void {
