@@ -50,5 +50,4 @@ echo
 echo "Package created successfully:"
 echo "$ARCHIVE"
 echo
-echo "The archive contains:"
-unzip -l "$ARCHIVE"
+echo "Archive contents: $PLUGIN_ID/manifest.json, $PLUGIN_ID/main.js, $PLUGIN_ID/styles.css"
