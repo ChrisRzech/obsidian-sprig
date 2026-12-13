@@ -134,12 +134,13 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Evaluate the initial search approach for local/offline operation, privacy, and responsiveness: substring matching runs in memory against the open Garden, with no external service or indexing dependency. Fuzzy and semantic search remain separate investigations.
 
 ### Milestone 8 — Undo and redo
-**Status: Planned.**
+**Status: In progress; snapshot-based per-Garden history is being implemented. The history is retained while the plugin remains loaded, including Garden close/reopen within the same Obsidian session; a plugin/Obsidian restart begins a fresh history.**
 
 - [ ] Provide undo and redo for thought-content edits.
 - [ ] Extend undo and redo to graph operations, including thought creation, deletion, and node movement (including group movement).
+- [ ] Make whole-Garden and subtree automatic layout operations undoable.
 - [ ] Preserve parent-child relationships, node positions, and serialized Garden data when operations are undone or redone.
-- [ ] Ensure undo/redo history behaves predictably across save operations and Garden close/reopen lifecycle.
+- [ ] Retain per-Garden history across saves and Garden close/reopen within the same Obsidian session; history resets when the plugin or Obsidian restarts.
 
 ## Deferred backlog
 
