@@ -119,7 +119,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Show an explicit confirmation that manual node positions will be replaced while thought content and relationships remain unchanged.
 - [x] Add “Organize children” to each thought’s ellipsis menu; lay out only that thought’s descendants, preserve the selected thought’s position, and leave all other branches untouched.
 - [x] User verification: whole-Garden organization and subtree organization built and tested in Obsidian; user confirmed both work as expected.
-- [ ] Once undo/redo is implemented, ensure layout changes can be reversed.
+- [x] Ensure layout changes can be reversed through undo/redo (PR #17; user-verified).
 
 ### Milestone 7 — Distraction-free workspace, navigation, and search
 **Status: In progress; workspace cleanup and viewport navigation are user-verified and merged through PR #14. Local text search is the current implementation step.**
@@ -129,12 +129,12 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Provide a visible control and pane-menu action to recenter the viewport on the Garden's root thought (PR #14; user-verified).
 - [x] Add Garden-specific actions to the existing Obsidian pane ellipsis menu (Go to Garden root, Fit Garden to view, Organize Garden; PR #14; user-verified).
 - [x] Search the text of all thoughts in the current Garden and present matching thoughts as navigable results (local, offline substring search; PR #15 merged and user-verified).
-- [ ] Investigate fuzzy matching for approximate words, partial recollections, and misspellings.
-- [ ] Investigate semantic search so users can find thoughts by remembering the underlying idea rather than the exact wording.
+- [ ] Add local fuzzy matching for approximate words and misspellings; preserve exact-match priority and rank approximate matches by closeness (implementation in progress).
+- [ ] Semantic search is deferred: revisit only if real usage demonstrates a need that local keyword and fuzzy matching cannot meet.
 - [x] Evaluate the initial search approach for local/offline operation, privacy, and responsiveness: substring matching runs in memory against the open Garden, with no external service or indexing dependency. Fuzzy and semantic search remain separate investigations.
 
 ### Milestone 8 — Undo and redo
-**Status: Implemented; user verified the core undo/redo behavior. Snapshot-based per-Garden history is retained while the plugin remains loaded, including Garden close/reopen within the same Obsidian session; a plugin/Obsidian restart begins a fresh history. Standard Garden-scoped keyboard shortcuts are included; shortcut behavior awaits user verification in Obsidian.**
+**Status: Complete; implemented in PR #17 and user-verified in Obsidian, including standard keyboard shortcuts. Snapshot-based per-Garden history is retained while the plugin remains loaded, including Garden close/reopen within the same Obsidian session; a plugin/Obsidian restart begins a fresh history.**
 
 - [x] Provide undo and redo for thought-content edits.
 - [x] Extend undo and redo to graph operations, including thought creation, deletion, and node movement (including group movement).
@@ -144,6 +144,8 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add Garden-scoped keyboard shortcuts: Ctrl/Cmd+Z for undo, Ctrl/Cmd+Y and Ctrl/Cmd+Shift+Z for redo. Shortcuts do not intercept input while editing thought text or typing in search.
 
 ## Deferred backlog
+
+- **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
 
 - **Cross-node text selection — Deferred; tracked by [Issue #2](https://github.com/ChrisRzech/sprig/issues/2).** Drag-selecting text from one thought into another can select text in the second node. The attempted boundary-handling implementation was removed from the active code because it did not resolve the issue. Preserve normal text selection within a thought when revisiting this bug.
 - **Multi-node deletion — Low priority / nice-to-have.** Explicitly deferred until core interactions and higher-priority graph features mature.
