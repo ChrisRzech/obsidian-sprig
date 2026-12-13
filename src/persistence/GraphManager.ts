@@ -5,8 +5,6 @@ import {
   serializeGraph,
   parseGraph,
   isSprigFile,
-  getGraphFrontmatter,
-  getNoteBody,
   type SprigFrontmatter
 } from './GraphFile';
 
@@ -45,37 +43,6 @@ export class GraphManager {
     return this.app.vault.create(path, serializeGraph(graph));
   }
 
-  async convert(file: TFile): Promise<Graph> {
-    const content = await this.app.vault.cachedRead(file);
-    if (isSprigFile(content)) {
-      try {
-        return await this.load(file);
-      } catch {
-        // A note with the marker but without initialized graph metadata is
-        // initialized below rather than being left in a half-converted state.
-      }
-    }
-
-    const frontmatter = getGraphFrontmatter(content);
-    const root: Thought = {
-      id: crypto.randomUUID(),
-      parentId: null,
-      position: { x: 0, y: 0 },
-      content: getNoteBody(content)
-    };
-    const graph: Graph = { id: crypto.randomUUID(), nodes: new Map([[root.id, root]]) };
-    const serialized = serializeGraph(graph, frontmatter);
-
-    this.file = file;
-    this.graph = graph;
-    this.frontmatter = {
-      ...frontmatter,
-      'sprig-plugin': 'graph',
-      sprig: { version: 1, id: graph.id }
-    };
-    await this.writeInitial(serialized);
-    return graph;
-  }
 
   async load(file: TFile): Promise<Graph> {
     const content = await this.app.vault.cachedRead(file);
