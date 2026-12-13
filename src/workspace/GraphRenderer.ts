@@ -77,10 +77,25 @@ export class GraphRenderer {
       cls: 'sprig-search-input',
       attr: { type: 'search', placeholder: 'Search thoughts…', 'aria-label': 'Search thoughts in this Garden' }
     });
+    const clearSearch = searchBar.createEl('button', {
+      cls: 'sprig-search-clear',
+      text: '×',
+      attr: { type: 'button', 'aria-label': 'Clear search', title: 'Clear search' }
+    });
+    clearSearch.hidden = true;
     const searchResults = search.createDiv({ cls: 'sprig-search-results' });
     searchResults.hidden = true;
     searchInput.addEventListener('input', () => {
+      clearSearch.hidden = !searchInput.value.length;
       this.updateSearchResults(searchInput.value, searchResults);
+    });
+    clearSearch.addEventListener('pointerdown', event => event.stopPropagation());
+    clearSearch.addEventListener('click', event => {
+      event.stopPropagation();
+      searchInput.value = '';
+      clearSearch.hidden = true;
+      this.updateSearchResults('', searchResults);
+      searchInput.focus();
     });
     searchInput.addEventListener('focus', () => {
       if (searchInput.value.trim()) this.updateSearchResults(searchInput.value, searchResults);
@@ -92,6 +107,7 @@ export class GraphRenderer {
           searchResults.hidden = true;
         } else if (searchInput.value) {
           searchInput.value = '';
+          clearSearch.hidden = true;
           this.updateSearchResults('', searchResults);
         }
       } else if (event.key === 'ArrowDown') {
