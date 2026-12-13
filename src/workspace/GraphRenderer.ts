@@ -415,7 +415,27 @@ export class GraphRenderer {
     const normalized = content.replace(/\s+/g, ' ').trim();
     if (normalized.length <= 110) return normalized || '(Empty thought)';
     const lower = normalized.toLocaleLowerCase();
-    const positions = terms.map(term => lower.indexOf(term)).filter(position => position >= 0);
+    const positions = terms.map(term => {
+      const exactPosition = lower.indexOf(term);
+      if (exactPosition >= 0) return exactPosition;
+
+      const maxDistance = term.length >= 7 ? 2 : term.length >= 4 ? 1 : 0;
+      if (maxDistance === 0) return -1;
+
+      let bestPosition = -1;
+      let bestDistance = maxDistance + 1;
+      const wordPattern = /[\p{L}\p{N}]+/gu;
+      let word: RegExpExecArray | null;
+      while ((word = wordPattern.exec(lower)) !== null) {
+        if (Math.abs(word[0].length - term.length) > maxDistance) continue;
+        const distance = this.getEditDistance(term, word[0]);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestPosition = word.index;
+        }
+      }
+      return bestDistance <= maxDistance ? bestPosition : -1;
+    }).filter(position => position >= 0);
     const firstMatch = positions.length ? Math.min(...positions) : 0;
     const start = Math.max(0, firstMatch - 42);
     const end = Math.min(normalized.length, start + 110);
