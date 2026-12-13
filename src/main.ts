@@ -40,10 +40,9 @@ export default class SprigPlugin extends Plugin {
 
   private async openGardenInLeaf(file: TFile, targetLeaf: WorkspaceLeaf): Promise<void> {
     try {
+      const originalView = targetLeaf.view;
       const content = await this.app.vault.cachedRead(file);
       if (!GraphManager.isGraphContent(content)) return;
-
-      const originalView = targetLeaf.view;
 
       const existing = this.app.workspace.getLeavesOfType(SPRIG_VIEW_TYPE)
         .find(leaf => leaf.view instanceof SprigView && leaf.view.file?.path === file.path);
