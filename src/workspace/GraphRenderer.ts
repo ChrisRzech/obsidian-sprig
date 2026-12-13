@@ -578,8 +578,7 @@ export class GraphRenderer {
       return;
     }
 
-    // A background click clears selection; dragging still pans normally.
-    this.clearSelection();
+    // Defer deselection until pointer-up so a background drag only pans.
     this.interaction = {
       kind: 'pan',
       pointerId: event.pointerId,
@@ -616,6 +615,10 @@ export class GraphRenderer {
     if (!this.interaction || event.pointerId !== this.interaction.pointerId) return;
     if (this.interaction.kind === 'node') this.requestSave();
     if (this.interaction.kind === 'marquee') this.finishMarquee();
+    if (this.interaction.kind === 'pan') {
+      const distance = Math.hypot(event.clientX - this.interaction.x, event.clientY - this.interaction.y);
+      if (distance <= 4) this.clearSelection();
+    }
     this.interaction = null;
     this.viewport?.removeClass('is-panning');
   };
