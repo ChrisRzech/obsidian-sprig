@@ -23,6 +23,23 @@ export function getGraphFrontmatter(markdown: string): SprigFrontmatter {
   }
 }
 
+/**
+ * Canonical file discriminator for all newly written Garden files.
+ * The schema version is deliberately separate, under the sprig namespace.
+ */
+export function isSprigGardenFrontmatter(frontmatter: unknown): boolean {
+  return asRecord(frontmatter)['sprig-plugin'] === 'graph';
+}
+
+/**
+ * Metadata signature used by pre-discriminator Garden files.
+ * This is only a candidate check; the content must also contain thought blocks.
+ */
+export function hasLegacySprigMetadata(frontmatter: unknown): boolean {
+  const sprig = asRecord(asRecord(frontmatter).sprig);
+  return typeof sprig.id === 'string' && sprig.id.trim().length > 0;
+}
+
 export function serializeGraph(graph: Graph, existingFrontmatter: SprigFrontmatter = {}): string {
   const existingSprig = asRecord(existingFrontmatter.sprig);
   const frontmatter: SprigFrontmatter = {
@@ -45,6 +62,11 @@ export function parseGraph(markdown: string): Graph {
   const sprig = asRecord(frontmatter.sprig);
   const graphId = typeof sprig.id === 'string' ? sprig.id.trim() : '';
   if (!graphId) throw new Error('This file does not contain valid Sprig graph metadata.');
+
+  const version = sprig.version;
+  if (version !== undefined && version !== 1) {
+    throw new Error(`This Garden uses an unsupported Sprig data format version: ${String(version)}.`);
+  }
 
   const lines = markdown.split(/\r?\n/);
   const nodes = new Map<string, Thought>();
@@ -96,14 +118,14 @@ export function parseGraph(markdown: string): Graph {
   return { id: graphId, nodes };
 }
 
+/**
+ * Recognize canonical Gardens and pre-discriminator files that have the
+ * historical Sprig metadata plus at least one thought-block marker.
+ */
 export function isSprigFile(content: string): boolean {
   const frontmatter = getGraphFrontmatter(content);
-  if (frontmatter['sprig-plugin'] === 'graph') return true;
-
-  // Backward compatibility with graph files created before the explicit marker
-  // was introduced.
-  const sprig = asRecord(frontmatter.sprig);
-  return typeof sprig.id === 'string' && content.includes('sprig:thought:begin');
+  if (isSprigGardenFrontmatter(frontmatter)) return true;
+  return hasLegacySprigMetadata(frontmatter) && content.includes(BEGIN);
 }
 
 export function getNoteBody(markdown: string): string {
