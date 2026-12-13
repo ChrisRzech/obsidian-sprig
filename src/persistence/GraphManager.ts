@@ -44,7 +44,6 @@ export class GraphManager {
     return this.app.vault.create(path, serializeGraph(graph));
   }
 
-
   async load(file: TFile): Promise<Graph> {
     const content = await this.app.vault.cachedRead(file);
     if (!isSprigFile(content)) {
@@ -110,5 +109,4 @@ export class GraphManager {
       this.writing = false;
     }
   }
-
 }
