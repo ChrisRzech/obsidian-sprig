@@ -1,4 +1,4 @@
-import { Plugin, WorkspaceLeaf, TextFileView, Notice, TFile } from 'obsidian';
+import { Plugin, WorkspaceLeaf, TextFileView, Notice, TFile, Menu } from 'obsidian';
 import { around } from 'monkey-around';
 import { GraphRenderer } from './workspace/GraphRenderer';
 import { GraphManager } from './persistence/GraphManager';
@@ -28,27 +28,6 @@ export default class SprigPlugin extends Plugin {
       }
     });
 
-    this.addCommand({
-      id: 'fit-current-garden',
-      name: 'Fit current Garden to view',
-      checkCallback: checking => {
-        const view = this.app.workspace.getActiveViewOfType(SprigView);
-        if (!view) return false;
-        if (!checking) view.fitGarden();
-        return true;
-      }
-    });
-
-    this.addCommand({
-      id: 'go-to-garden-root',
-      name: 'Go to Garden root',
-      checkCallback: checking => {
-        const view = this.app.workspace.getActiveViewOfType(SprigView);
-        if (!view) return false;
-        if (!checking) view.goToRoot();
-        return true;
-      }
-    });
   }
 
   onunload(): void {
@@ -139,6 +118,25 @@ class SprigView extends TextFileView {
   getViewType(): string { return SPRIG_VIEW_TYPE; }
   getDisplayText(): string { return this.file?.basename ?? 'Sprig'; }
   getIcon(): string { return 'git-branch'; }
+
+  onPaneMenu(menu: Menu, source: string): void {
+    if (source !== 'more-options') return;
+
+    menu.addItem(item => item
+      .setTitle('Go to Garden root')
+      .setIcon('crosshair')
+      .onClick(() => this.goToRoot()));
+
+    menu.addItem(item => item
+      .setTitle('Fit Garden to view')
+      .setIcon('maximize')
+      .onClick(() => this.fitGarden()));
+
+    menu.addItem(item => item
+      .setTitle('Organize Garden')
+      .setIcon('git-branch')
+      .onClick(() => this.organizeGraph()));
+  }
 
   async onOpen(): Promise<void> {
     if (!this.workspaceEl) this.renderView();
