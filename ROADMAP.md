@@ -47,7 +47,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [ ] Re-test existing working behavior: graph rendering, child creation, sibling spacing, inline editing, deletion, and child reconnection.
 
 ### Milestone 2 — Descendant management
-**Status: Planned.**
+**Status: In progress; recursive descendant deletion and its confirmation flow are implemented in the current feature branch, pending verification in Obsidian.**
 
 - [ ] Add “Delete All Children” to the node ellipsis menu.
 - [ ] Delete every descendant at every depth while preserving the selected node.
@@ -100,7 +100,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - **Cross-node text selection — Deferred; tracked by [Issue #2](https://github.com/ChrisRzech/sprig/issues/2).** Drag-selecting text from one thought into another can select text in the second node. The attempted boundary-handling implementation was removed from the active code because it did not resolve the issue. Preserve normal text selection within a thought when revisiting this bug.
 - **Multi-node deletion — Low priority / nice-to-have.** Explicitly deferred until core interactions and higher-priority graph features mature.
 - **Horizontal node resizing — Low priority / usability issue.** Nodes currently have a fixed width; long unwrapped content such as fenced code blocks can overflow the right edge. Allowing users to resize node width is useful but does not block current functionality.
-- **Delete confirmation — Planned usability safeguard.** Show a confirmation dialog whenever a node deletion is requested, before changing the graph. This applies to every supported node-deletion action; deleting a subtree should also clearly communicate the scope of what will be removed.
+- **Delete confirmation — Planned usability safeguard.** Subtree deletion now has a confirmation dialog that states the number and scope of descendants and preserves the selected thought. A confirmation safeguard for the separate single-node deletion action remains to be implemented.
 - **Move thought under another thought — Medium / unprioritized.** A future action to change a node's parent.
 - **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
 - **Undo/redo for graph operations — Future consideration.** Not yet committed to an active milestone.
