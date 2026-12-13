@@ -259,3 +259,23 @@
 .sprig-graph-error h3 {
   margin-top: 0;
 }
+
+.sprig-organize-button {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 5;
+  padding: 7px 11px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 7px;
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+}
+
+.sprig-organize-button:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
