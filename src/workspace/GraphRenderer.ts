@@ -29,6 +29,7 @@ export class GraphRenderer {
   private zoom = 1;
   private interaction: Interaction = null;
   private saveQueued = false;
+  private pendingCenterObserver: ResizeObserver | null = null;
 
   constructor(private plugin: SprigPlugin, private onChange: () => void) { this.component.load(); }
 
@@ -41,6 +42,8 @@ export class GraphRenderer {
     const previousZoom = this.zoom;
 
     this.detachInteractions();
+    this.pendingCenterObserver?.disconnect();
+    this.pendingCenterObserver = null;
 
     this.graph = graph;
     container.empty();
@@ -86,13 +89,20 @@ export class GraphRenderer {
       this.translateX = previousTranslateX + (previousOffsetX - this.offsetX) * previousZoom;
       this.translateY = previousTranslateY + (previousOffsetY - this.offsetY) * previousZoom;
     } else {
-      this.translateX = (container.clientWidth - worldWidth) / 2;
-      this.translateY = (container.clientHeight - worldHeight) / 2;
+      // The view may not have completed layout yet. Positioning against a
+      // zero-sized viewport can put the root outside the visible canvas.
+      this.translateX = 0;
+      this.translateY = 0;
     }
 
     this.updateTransform();
     this.updateEdges();
     this.attachInteractions();
+
+    if (!hadViewport) {
+      const root = [...graph.nodes.values()].find(thought => thought.parentId === null);
+      if (root) this.centerOnRootWhenReady(container, root);
+    }
 
     // A newly designated empty note starts with its root ready for capture.
     if (graph.nodes.size === 1) {
@@ -112,12 +122,55 @@ export class GraphRenderer {
 
   unload(): void {
     this.detachInteractions();
+    this.pendingCenterObserver?.disconnect();
+    this.pendingCenterObserver = null;
     this.component.unload();
     this.viewport = null;
     this.world = null;
     this.svg = null;
     this.graph = null;
 
+  }
+
+  private centerOnRootWhenReady(container: HTMLElement, root: Thought): void {
+    const center = (): boolean => {
+      if (this.viewport !== container || !this.world) return false;
+
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (width <= 0 || height <= 0) return false;
+
+      const rootCenterX = root.position.x + this.offsetX + NODE_WIDTH / 2;
+      const rootCenterY = root.position.y + this.offsetY + 90;
+      this.translateX = width / 2 - rootCenterX * this.zoom;
+      this.translateY = height / 2 - rootCenterY * this.zoom;
+      this.updateTransform();
+      return true;
+    };
+
+    if (center()) return;
+
+    const observer = new ResizeObserver(() => {
+      if (center()) {
+        observer.disconnect();
+        if (this.pendingCenterObserver === observer) {
+          this.pendingCenterObserver = null;
+        }
+      }
+    });
+    this.pendingCenterObserver = observer;
+    observer.observe(container);
+
+    // Catch the common case where the view receives its dimensions on the
+    // next frame, without waiting for a subsequent resize notification.
+    requestAnimationFrame(() => {
+      if (center()) {
+        observer.disconnect();
+        if (this.pendingCenterObserver === observer) {
+          this.pendingCenterObserver = null;
+        }
+      }
+    });
   }
 
   private getBounds() {
