@@ -27,8 +27,8 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Deleting a non-root node reconnects its children to its parent. For multiple children, each is reparented to the deleted node's parent.
 - Root deletion requires separate behavior and is not part of the current prototype.
 - A future “move under another thought” action may change a node's parent.
-- A Sprig graph is an ordinary Markdown file identified by YAML frontmatter containing `sprig-plugin: graph`.
-- Multiple Sprig files may exist anywhere in a vault; no special folder or extension is required.
+- A garden is an independent thought graph stored in its own ordinary Markdown file, identified by YAML frontmatter containing `sprig-plugin: graph`.
+- Users create gardens from Obsidian's Command Palette with `Sprig: Create new garden`. Each invocation creates a new, independent Markdown file in the vault; multiple gardens may coexist.
 - Each file independently stores one graph, including thought content, relationships, and node positions. The Markdown file is the source of truth; Graph and Text views operate on the same file without duplicate content.
 - Renaming or moving a Sprig file should not break its graph identity.
 - Initial graph structure has exactly one root and one parent per non-root thought. Multiple-parent thoughts are deferred.
@@ -54,12 +54,12 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Preserve valid graph structure and Markdown serialization (user-verified through the tested cases).
 - [x] Add a safeguard/confirmation when deleting a substantial subtree (user-verified).
 
-### Milestone 3 — Multiple Sprigs
+### Milestone 3 — Multiple Gardens
 **Status: Implementation in progress on the current feature branch; pending build and Obsidian verification.**
 
-- [ ] Recognize Sprig files using YAML frontmatter metadata (`sprig-plugin: graph`).
+- [ ] Recognize garden files using YAML frontmatter metadata (`sprig-plugin: graph`).
 - [ ] Allow any Markdown file in the vault to be designated as a Sprig; no dedicated folder or extension.
-- [ ] Support multiple independent Sprig files in one vault.
+- [ ] Support multiple independent gardens in one vault.
 - [ ] Store each graph's content, parent-child relationships, and node positions in its own Markdown file.
 - [ ] Keep Graph and Text views synchronized through the same underlying file, without duplicate files or content.
 - [ ] Preserve graph identity and data when a file is renamed or moved.
