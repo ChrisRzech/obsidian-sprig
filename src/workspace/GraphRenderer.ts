@@ -475,6 +475,7 @@ export class GraphRenderer {
   private updateModeToolbar(): void {
     if (!this.modeToolbar) return;
     const effectiveMode = this.getEffectiveMode();
+    this.viewport?.toggleClass('is-select-mode', effectiveMode === 'select');
     const buttons = this.modeToolbar.querySelectorAll<HTMLButtonElement>('.sprig-mode-button:not(.sprig-deselect-button)');
     buttons.forEach(button => {
       const active = button.textContent?.toLowerCase() === effectiveMode;
