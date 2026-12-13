@@ -2,23 +2,37 @@
 
 This project builds the Sprig Obsidian plugin.
 
-## Build
+## Build and package
 
-Requires Node.js and npm.
+Requires Node.js, npm, and the `zip` command-line utility.
 
-Run `npm install`, then `npm run build`.
+Install dependencies once with:
 
-The build produces `main.js` alongside `manifest.json` and `styles.css`.
-
-## Install in Obsidian
-
-Copy `manifest.json`, `main.js`, and `styles.css` into:
-
-```text
-<Vault>/.obsidian/plugins/sprig/
+```bash
+npm install
 ```
 
-Enable Sprig in Obsidian's Community Plugins settings.
+Build the plugin without packaging:
+
+```bash
+npm run build
+```
+
+Create a deployable Obsidian plugin archive:
+
+```bash
+npm run package
+```
+
+The packaging command builds the plugin, validates the required deployment files, and creates a versioned archive at `dist/sprig-<version>.zip`. The archive contains a top-level `sprig/` directory with only `manifest.json`, `main.js`, and `styles.css`, ready to extract into `.obsidian/plugins/`. Intermediate staging files remain under the ignored `dist/` directory and are cleaned up automatically.
+
+To install manually, extract the archive into:
+
+```text
+<Vault>/.obsidian/plugins/
+```
+
+The resulting plugin directory should be `.obsidian/plugins/sprig/`. Enable Sprig in Obsidian's Community Plugins settings.
 
 ## Creating and opening Gardens
 
@@ -62,7 +76,7 @@ A dedicated text-view toggle may be considered separately in the future. Externa
 - Edit existing thoughts with the explicit Edit button, then Save or Cancel.
 - Drag empty canvas to pan the workspace.
 - Click a thought or its top bar to select it; hold Shift and drag empty canvas to marquee-select. Shift-click adds or toggles thoughts in the selection.
-- Click empty background or press Escape to clear the selection. Drag a thought from its top bar to move it. Zoom with the wheel.
+- Click empty background (without dragging) to clear the selection; dragging the background pans without changing selection. Escape does not clear workspace selection. Drag a thought from its top bar to move it. Zoom with the wheel.
 - Delete non-root thoughts and reparent their children to the deleted thought's parent.
 - Use **Delete All Children** in a node's ellipsis menu to remove its entire descendant subtree after confirmation.
 - Graph changes and node positions are saved to the same `.md` file.
