@@ -508,6 +508,7 @@ export class GraphRenderer {
     this.world?.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach(node => {
       node.toggleClass('is-selected', this.selectedThoughtIds.has(node.dataset.thoughtId ?? ''));
     });
+    this.updateModeToolbar();
   }
 
   private startMarquee(event: PointerEvent, additive: boolean): void {
