@@ -3,7 +3,6 @@ import { around } from 'monkey-around';
 import { GraphRenderer } from './workspace/GraphRenderer';
 import { GraphManager } from './persistence/GraphManager';
 import { GraphHistory } from './graph/GraphHistory';
-import type { Graph } from './graph/Graph';
 import { hasLegacySprigMetadata, isSprigGardenFrontmatter, isSprigFile } from './persistence/GraphFile';
 
 export const SPRIG_VIEW_TYPE = 'sprig-workspace';

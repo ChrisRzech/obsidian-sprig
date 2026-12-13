@@ -706,9 +706,17 @@ export class GraphRenderer {
   }
 
   private requestSave(): void {
+    this.updateHistoryControls();
     // TextFileView owns save scheduling. Request the save immediately so a
     // pending renderer timer cannot be lost (or fire after the view is closed).
     this.onChange();
+  }
+
+  private updateHistoryControls(): void {
+    const undo = this.viewport?.querySelector<HTMLButtonElement>('.sprig-workspace-actions button[aria-label="Undo"]');
+    const redo = this.viewport?.querySelector<HTMLButtonElement>('.sprig-workspace-actions button[aria-label="Redo"]');
+    if (undo) undo.disabled = !this.history.canUndo;
+    if (redo) redo.disabled = !this.history.canRedo;
   }
 
   private clearSelection(): void {
