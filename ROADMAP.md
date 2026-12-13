@@ -122,16 +122,16 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [ ] Once undo/redo is implemented, ensure layout changes can be reversed.
 
 ### Milestone 7 — Distraction-free workspace, navigation, and search
-**Status: In progress; workspace cleanup and viewport navigation are implemented in PR #14 and await user verification. Search remains the next implementation step.**
+**Status: In progress; workspace cleanup and viewport navigation are user-verified and merged through PR #14. Local text search is the current implementation step.**
 
-- [ ] Remove the Garden filename banner so the Garden and its thought nodes occupy the workspace without unnecessary interface chrome (implemented in PR #14; awaiting user verification).
-- [ ] Provide a visible control and pane-menu action to fit the entire Garden within the current viewport (implemented in PR #14; awaiting user verification).
-- [ ] Provide a visible control and pane-menu action to recenter the viewport on the Garden's root thought (implemented in PR #14; awaiting user verification).
-- [ ] Add Garden-specific actions to the existing Obsidian pane ellipsis menu (Go to Garden root, Fit Garden to view, Organize Garden; implemented in PR #14; awaiting user verification).
-- [ ] Search the text of all thoughts in the current Garden and present matching thoughts as navigable results.
+- [x] Remove the Garden filename banner so the Garden and its thought nodes occupy the workspace without unnecessary interface chrome (PR #14; user-verified).
+- [x] Provide a visible control and pane-menu action to fit the entire Garden within the current viewport (PR #14; user-verified).
+- [x] Provide a visible control and pane-menu action to recenter the viewport on the Garden's root thought (PR #14; user-verified).
+- [x] Add Garden-specific actions to the existing Obsidian pane ellipsis menu (Go to Garden root, Fit Garden to view, Organize Garden; PR #14; user-verified).
+- [ ] Search the text of all thoughts in the current Garden and present matching thoughts as navigable results (local, offline substring search implemented in the current feature branch; awaiting user verification).
 - [ ] Investigate fuzzy matching for approximate words, partial recollections, and misspellings.
 - [ ] Investigate semantic search so users can find thoughts by remembering the underlying idea rather than the exact wording.
-- [ ] Evaluate implementation options with attention to local/offline operation, privacy, responsiveness, and avoiding a mandatory external AI service.
+- [x] Evaluate the initial search approach for local/offline operation, privacy, and responsiveness: substring matching runs in memory against the open Garden, with no external service or indexing dependency. Fuzzy and semantic search remain separate investigations.
 
 ### Milestone 8 — Undo and redo
 **Status: Planned.**

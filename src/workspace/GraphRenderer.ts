@@ -70,6 +70,29 @@ export class GraphRenderer {
       return;
     }
 
+    // Search is always visible and searches only the currently open Garden.
+    const search = container.createDiv({ cls: 'sprig-search' });
+    const searchInput = search.createEl('input', {
+      cls: 'sprig-search-input',
+      attr: { type: 'search', placeholder: 'Search thoughts…', 'aria-label': 'Search thoughts in this Garden' }
+    });
+    const searchResults = search.createDiv({ cls: 'sprig-search-results' });
+    searchResults.hidden = true;
+    searchInput.addEventListener('input', () => this.updateSearchResults(searchInput.value, searchResults));
+    searchInput.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        searchInput.value = '';
+        this.updateSearchResults('', searchResults);
+      } else if (event.key === 'ArrowDown') {
+        const firstResult = searchResults.querySelector<HTMLButtonElement>('.sprig-search-result');
+        if (firstResult) { event.preventDefault(); firstResult.focus(); }
+      } else if (event.key === 'Enter') {
+        const firstResult = searchResults.querySelector<HTMLButtonElement>('.sprig-search-result');
+        if (firstResult) { event.preventDefault(); firstResult.click(); }
+      }
+    });
+
     // Keep essential workspace navigation visible and self-explanatory.
     // These controls are intentionally compact so they remain discoverable
     // without competing with the Garden itself.
@@ -206,44 +229,84 @@ export class GraphRenderer {
   }
 
   private centerOnRootWhenReady(container: HTMLElement, root: Thought): void {
+    this.centerOnThoughtWhenReady(container, root);
+  }
+
+  private centerOnThoughtWhenReady(container: HTMLElement, thought: Thought): void {
     const center = (): boolean => {
       if (this.viewport !== container || !this.world) return false;
-
       const width = container.clientWidth;
       const height = container.clientHeight;
       if (width <= 0 || height <= 0) return false;
-
-      const rootCenterX = root.position.x + this.offsetX + NODE_WIDTH / 2;
-      const rootCenterY = root.position.y + this.offsetY + 90;
-      this.translateX = width / 2 - rootCenterX * this.zoom;
-      this.translateY = height / 2 - rootCenterY * this.zoom;
+      const node = this.world.querySelector<HTMLElement>(\`[data-thought-id="\${CSS.escape(thought.id)}"]\`);
+      const nodeHeight = node?.offsetHeight || 180;
+      const thoughtCenterX = thought.position.x + this.offsetX + NODE_WIDTH / 2;
+      const thoughtCenterY = thought.position.y + this.offsetY + nodeHeight / 2;
+      this.translateX = width / 2 - thoughtCenterX * this.zoom;
+      this.translateY = height / 2 - thoughtCenterY * this.zoom;
       this.updateTransform();
       return true;
     };
-
+    this.pendingCenterObserver?.disconnect();
+    this.pendingCenterObserver = null;
     if (center()) return;
-
     const observer = new ResizeObserver(() => {
       if (center()) {
         observer.disconnect();
-        if (this.pendingCenterObserver === observer) {
-          this.pendingCenterObserver = null;
-        }
+        if (this.pendingCenterObserver === observer) this.pendingCenterObserver = null;
       }
     });
     this.pendingCenterObserver = observer;
     observer.observe(container);
-
-    // Catch the common case where the view receives its dimensions on the
-    // next frame, without waiting for a subsequent resize notification.
     requestAnimationFrame(() => {
       if (center()) {
         observer.disconnect();
-        if (this.pendingCenterObserver === observer) {
-          this.pendingCenterObserver = null;
-        }
+        if (this.pendingCenterObserver === observer) this.pendingCenterObserver = null;
       }
     });
+  }
+
+  private updateSearchResults(query: string, results: HTMLElement): void {
+    results.empty();
+    const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+    if (terms.length === 0 || !this.graph) { results.hidden = true; return; }
+    results.hidden = false;
+    const matches = [...this.graph.nodes.values()].filter(thought => {
+      const content = thought.content.toLocaleLowerCase();
+      return terms.every(term => content.includes(term));
+    });
+    results.createDiv({
+      cls: 'sprig-search-count',
+      text: matches.length === 1 ? '1 matching thought' : \`\${matches.length} matching thoughts\`
+    });
+    if (matches.length === 0) {
+      results.createDiv({ cls: 'sprig-search-empty', text: 'No matching thoughts' });
+      return;
+    }
+    for (const thought of matches) {
+      const result = results.createEl('button', {
+        cls: 'sprig-search-result',
+        attr: { type: 'button', 'aria-label': 'Go to matching thought' }
+      });
+      result.createDiv({ cls: 'sprig-search-result-text', text: this.getSearchSnippet(thought.content, terms) });
+      result.addEventListener('click', () => {
+        const viewport = this.viewport;
+        if (!viewport) return;
+        this.selectThought(thought.id, false);
+        this.centerOnThoughtWhenReady(viewport, thought);
+      });
+    }
+  }
+
+  private getSearchSnippet(content: string, terms: string[]): string {
+    const normalized = content.replace(/\s+/g, ' ').trim();
+    if (normalized.length <= 110) return normalized || '(Empty thought)';
+    const lower = normalized.toLocaleLowerCase();
+    const positions = terms.map(term => lower.indexOf(term)).filter(position => position >= 0);
+    const firstMatch = positions.length ? Math.min(...positions) : 0;
+    const start = Math.max(0, firstMatch - 42);
+    const end = Math.min(normalized.length, start + 110);
+    return \`\${start > 0 ? '…' : ''}\${normalized.slice(start, end)}\${end < normalized.length ? '…' : ''}\`;
   }
 
   private getBounds() {
