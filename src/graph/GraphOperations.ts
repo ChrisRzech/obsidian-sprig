@@ -130,7 +130,10 @@ export function calculateTreeLayout(
     const childrenHeight = descendants.reduce(
       (total, child) => total + (subtreeHeights.get(child.id) ?? 180), 0
     ) + Math.max(0, descendants.length - 1) * verticalGap;
-    let childTop = top + (subtreeHeight - childrenHeight) / 2;
+    // Center the complete child group on its parent node. The root is fixed
+    // at y=0, so its children may extend above or below that coordinate.
+    const parentY = thought.parentId === null ? 0 : top + (subtreeHeight - height) / 2;
+    let childTop = parentY + (height - childrenHeight) / 2;
     for (const child of descendants) {
       const childHeight = subtreeHeights.get(child.id) ?? 180;
       place(child, depth + 1, childTop);
