@@ -30,7 +30,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - A garden is an independent thought graph stored in its own ordinary Markdown file, identified by YAML frontmatter containing `sprig-plugin: graph`.
 - Users create gardens from Obsidian's Command Palette with `Sprig: Create new garden`. Each invocation creates a new, independent Markdown file in the vault; multiple gardens may coexist.
 - Each file independently stores one graph, including thought content, relationships, and node positions. The Markdown file is the source of truth; Graph and Text views operate on the same file without duplicate content.
-- Renaming or moving a Sprig file should not break its graph identity.
+- Renaming or moving a garden file should not break its graph identity.
 - Initial graph structure has exactly one root and one parent per non-root thought. Multiple-parent thoughts are deferred.
 
 ## Milestones
@@ -58,12 +58,12 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 **Status: Implementation in progress on the current feature branch; pending build and Obsidian verification.**
 
 - [ ] Recognize garden files using YAML frontmatter metadata (`sprig-plugin: graph`).
-- [ ] Allow any Markdown file in the vault to be designated as a Sprig; no dedicated folder or extension.
-- [ ] Support multiple independent gardens in one vault.
+- [ ] Allow existing Markdown notes anywhere in the vault to be converted into gardens.
+- [ ] Make `Sprig: Create new garden` create a uniquely named Markdown file under `Sprig/`, open it immediately, and support unlimited independent gardens in one vault.
 - [ ] Store each graph's content, parent-child relationships, and node positions in its own Markdown file.
 - [ ] Keep Graph and Text views synchronized through the same underlying file, without duplicate files or content.
 - [ ] Preserve graph identity and data when a file is renamed or moved.
-- [ ] When designating an empty file as a Sprig, initialize one empty root thought ready for typing.
+- [ ] Initialize each new garden with one empty root thought and put it immediately into editing mode.
 - [ ] Leave ordinary Markdown files unaffected unless they carry the Sprig marker.
 - [ ] Preserve compatibility with graph files created before the explicit frontmatter marker was introduced.
 
