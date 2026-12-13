@@ -22,7 +22,7 @@ export default class SprigPlugin extends Plugin {
     // in the built-in Markdown view.
     const app = this.app;
     this.register(around(WorkspaceLeaf.prototype, {
-      setViewState(next: (this: WorkspaceLeaf, state: ViewState, eState?: Record<string, unknown>) => Promise<void>) {
+      setViewState(next: WorkspaceLeaf['setViewState']) {
         return function (
           this: WorkspaceLeaf,
           state: ViewState,
