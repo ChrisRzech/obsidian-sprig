@@ -8,7 +8,11 @@ const NODE_WIDTH = 300;
 const WORLD_PADDING = 220;
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 2;
-type Interaction = { kind: 'pan' | 'node'; pointerId: number; x: number; y: number; startX: number; startY: number; thought?: Thought } | null;
+type Interaction =
+  | { kind: 'pan' | 'node'; pointerId: number; x: number; y: number; startX: number; startY: number; thought?: Thought }
+  | { kind: 'marquee'; pointerId: number; x: number; y: number; additive: boolean; initialSelection: Set<string> }
+  | null;
+type InteractionMode = 'pan' | 'select';
 
 interface NodeEditControls {
   edit: HTMLButtonElement;
@@ -28,6 +32,10 @@ export class GraphRenderer {
   private translateY = 0;
   private zoom = 1;
   private interaction: Interaction = null;
+  private mode: InteractionMode = 'pan';
+  private selectedThoughtIds = new Set<string>();
+  private modeToolbar: HTMLDivElement | null = null;
+  private marqueeElement: HTMLDivElement | null = null;
   private pendingCenterObserver: ResizeObserver | null = null;
 
   constructor(private plugin: SprigPlugin, private onChange: () => void) { this.component.load(); }
@@ -48,6 +56,7 @@ export class GraphRenderer {
     container.empty();
     container.addClass('sprig-graph-viewport');
     this.viewport = container as HTMLDivElement;
+    this.renderModeToolbar(container);
 
     const errors = validateGraph(graph);
     if (errors.length) {
@@ -128,6 +137,10 @@ export class GraphRenderer {
     this.world = null;
     this.svg = null;
     this.graph = null;
+    this.modeToolbar = null;
+    this.marqueeElement?.remove();
+    this.marqueeElement = null;
+    this.selectedThoughtIds.clear();
 
   }
 
@@ -187,6 +200,7 @@ export class GraphRenderer {
   private async renderNode(layer: HTMLElement, thought: Thought): Promise<void> {
     const node = layer.createDiv({ cls: 'sprig-thought-node' });
     node.dataset.thoughtId = thought.id;
+    if (this.selectedThoughtIds.has(thought.id)) node.addClass('is-selected');
     node.style.left = `${thought.position.x + this.offsetX}px`;
     node.style.top = `${thought.position.y + this.offsetY}px`;
     node.style.width = `${NODE_WIDTH}px`;
@@ -409,6 +423,118 @@ export class GraphRenderer {
     this.onChange();
   }
 
+  private renderModeToolbar(container: HTMLElement): void {
+    const toolbar = container.createDiv({ cls: 'sprig-mode-toolbar', attr: { 'aria-label': 'Canvas interaction mode' } });
+    this.modeToolbar = toolbar;
+    const pan = toolbar.createEl('button', {
+      cls: 'sprig-mode-button',
+      text: 'Pan',
+      attr: { type: 'button', title: 'Pan the canvas by dragging empty space', 'aria-pressed': 'true' }
+    });
+    const select = toolbar.createEl('button', {
+      cls: 'sprig-mode-button',
+      text: 'Select',
+      attr: { type: 'button', title: 'Select thoughts with clicks or a marquee', 'aria-pressed': 'false' }
+    });
+    for (const button of [pan, select]) {
+      button.addEventListener('pointerdown', event => event.stopPropagation());
+    }
+    pan.addEventListener('click', event => { event.stopPropagation(); this.setMode('pan'); });
+    select.addEventListener('click', event => { event.stopPropagation(); this.setMode('select'); });
+    this.updateModeToolbar();
+  }
+
+  private setMode(mode: InteractionMode): void {
+    if (this.mode === mode) return;
+    if (this.interaction?.kind === 'marquee') this.finishMarquee();
+    this.mode = mode;
+    this.viewport?.removeClass('is-panning');
+    this.interaction = null;
+    this.updateModeToolbar();
+    this.viewport?.toggleClass('is-select-mode', mode === 'select');
+  }
+
+  private updateModeToolbar(): void {
+    if (!this.modeToolbar) return;
+    const buttons = this.modeToolbar.querySelectorAll<HTMLButtonElement>('.sprig-mode-button');
+    buttons.forEach(button => {
+      const active = button.textContent?.toLowerCase() === this.mode;
+      button.toggleClass('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  private selectThought(thoughtId: string, additive: boolean): void {
+    if (!thoughtId) return;
+    if (additive) {
+      if (this.selectedThoughtIds.has(thoughtId)) this.selectedThoughtIds.delete(thoughtId);
+      else this.selectedThoughtIds.add(thoughtId);
+    } else {
+      this.selectedThoughtIds.clear();
+      this.selectedThoughtIds.add(thoughtId);
+    }
+    this.updateSelectedNodes();
+  }
+
+  private updateSelectedNodes(): void {
+    this.world?.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach(node => {
+      node.toggleClass('is-selected', this.selectedThoughtIds.has(node.dataset.thoughtId ?? ''));
+    });
+  }
+
+  private startMarquee(event: PointerEvent, additive: boolean): void {
+    if (!this.viewport) return;
+    const initialSelection = additive ? new Set(this.selectedThoughtIds) : new Set<string>();
+    if (!additive) {
+      this.selectedThoughtIds.clear();
+      this.updateSelectedNodes();
+    }
+    this.marqueeElement = this.viewport.createDiv({ cls: 'sprig-selection-marquee' });
+    this.interaction = {
+      kind: 'marquee',
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      additive,
+      initialSelection
+    };
+    this.updateMarquee(event.clientX, event.clientY);
+    event.preventDefault();
+  }
+
+  private updateMarquee(clientX: number, clientY: number): void {
+    if (!this.viewport || !this.marqueeElement || this.interaction?.kind !== 'marquee') return;
+    const interaction = this.interaction;
+    const viewportRect = this.viewport.getBoundingClientRect();
+    const left = Math.min(interaction.x, clientX) - viewportRect.left;
+    const top = Math.min(interaction.y, clientY) - viewportRect.top;
+    const width = Math.abs(clientX - interaction.x);
+    const height = Math.abs(clientY - interaction.y);
+    Object.assign(this.marqueeElement.style, {
+      left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`
+    });
+
+    const selectionRect = {
+      left: Math.min(interaction.x, clientX),
+      right: Math.max(interaction.x, clientX),
+      top: Math.min(interaction.y, clientY),
+      bottom: Math.max(interaction.y, clientY)
+    };
+    this.selectedThoughtIds = new Set(interaction.initialSelection);
+    this.world?.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach(node => {
+      const rect = node.getBoundingClientRect();
+      const intersects = rect.left <= selectionRect.right && rect.right >= selectionRect.left
+        && rect.top <= selectionRect.bottom && rect.bottom >= selectionRect.top;
+      if (intersects && node.dataset.thoughtId) this.selectedThoughtIds.add(node.dataset.thoughtId);
+    });
+    this.updateSelectedNodes();
+  }
+
+  private finishMarquee(): void {
+    this.marqueeElement?.remove();
+    this.marqueeElement = null;
+  }
+
   private updateTransform(): void {
     if (this.world) {
       this.world.style.transform = `translate(${this.translateX}px, ${this.translateY}px) scale(${this.zoom})`;
@@ -472,9 +598,25 @@ export class GraphRenderer {
   private onPointerDown = (event: PointerEvent): void => {
     if (!this.viewport || event.button !== 0 || this.interaction) return;
     const target = event.target as HTMLElement;
+    if (target.closest('.sprig-mode-toolbar')) return;
 
+    const node = target.closest<HTMLElement>('.sprig-thought-node');
+    if (this.mode === 'select') {
+      if (node) {
+        if (!target.closest('button')) {
+          this.selectThought(node.dataset.thoughtId ?? '', event.shiftKey || event.ctrlKey || event.metaKey);
+        }
+        return;
+      }
+      this.startMarquee(event, event.shiftKey || event.ctrlKey || event.metaKey);
+      return;
+    }
 
-    if (target.closest('.sprig-thought-node')) return;
+    if (node) {
+      this.selectedThoughtIds.clear();
+      this.updateSelectedNodes();
+      return;
+    }
     this.interaction = {
       kind: 'pan',
       pointerId: event.pointerId,
@@ -489,7 +631,9 @@ export class GraphRenderer {
     const interaction = this.interaction;
     if (!interaction || event.pointerId !== interaction.pointerId || !this.world) return;
 
-    if (interaction.kind === 'node' && interaction.thought) {
+    if (interaction.kind === 'marquee') {
+      this.updateMarquee(event.clientX, event.clientY);
+    } else if (interaction.kind === 'node' && interaction.thought) {
       interaction.thought.position.x = interaction.startX + (event.clientX - interaction.x) / this.zoom;
       interaction.thought.position.y = interaction.startY + (event.clientY - interaction.y) / this.zoom;
       const element = this.world.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(interaction.thought.id)}"]`);
@@ -508,6 +652,7 @@ export class GraphRenderer {
   private onPointerUp = (event: PointerEvent): void => {
     if (!this.interaction || event.pointerId !== this.interaction.pointerId) return;
     if (this.interaction.kind === 'node') this.requestSave();
+    if (this.interaction.kind === 'marquee') this.finishMarquee();
     this.interaction = null;
     this.viewport?.removeClass('is-panning');
   };
