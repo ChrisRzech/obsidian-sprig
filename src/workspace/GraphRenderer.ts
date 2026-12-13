@@ -93,6 +93,21 @@ export class GraphRenderer {
     this.updateTransform();
     this.updateEdges();
     this.attachInteractions();
+
+    // A newly designated empty note starts with its root ready for capture.
+    if (graph.nodes.size === 1) {
+      const root = [...graph.nodes.values()].find(thought => thought.parentId === null);
+      if (root && !root.content.trim()) {
+        const node = world.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(root.id)}"]`);
+        const content = node?.querySelector<HTMLElement>('.sprig-thought-content');
+        const edit = node?.querySelector<HTMLButtonElement>('.sprig-node-edit-button');
+        const save = node?.querySelector<HTMLButtonElement>('.sprig-node-save-button');
+        const cancel = node?.querySelector<HTMLButtonElement>('.sprig-node-cancel-button');
+        if (content && edit && save && cancel) {
+          this.beginEditing(content, root, { edit, save, cancel });
+        }
+      }
+    }
   }
 
   unload(): void {
