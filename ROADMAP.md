@@ -128,7 +128,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Provide a visible control and pane-menu action to fit the entire Garden within the current viewport (PR #14; user-verified).
 - [x] Provide a visible control and pane-menu action to recenter the viewport on the Garden's root thought (PR #14; user-verified).
 - [x] Add Garden-specific actions to the existing Obsidian pane ellipsis menu (Go to Garden root, Fit Garden to view, Organize Garden; PR #14; user-verified).
-- [ ] Search the text of all thoughts in the current Garden and present matching thoughts as navigable results (local, offline substring search implemented in the current feature branch; awaiting user verification).
+- [x] Search the text of all thoughts in the current Garden and present matching thoughts as navigable results (local, offline substring search; PR #15 merged and user-verified).
 - [ ] Investigate fuzzy matching for approximate words, partial recollections, and misspellings.
 - [ ] Investigate semantic search so users can find thoughts by remembering the underlying idea rather than the exact wording.
 - [x] Evaluate the initial search approach for local/offline operation, privacy, and responsiveness: substring matching runs in memory against the open Garden, with no external service or indexing dependency. Fuzzy and semantic search remain separate investigations.
