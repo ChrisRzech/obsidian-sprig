@@ -28,8 +28,8 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Root deletion requires separate behavior and is not part of the current prototype.
 - A future “move under another thought” action may change a node's parent.
 - A garden is an independent thought graph stored in its own ordinary Markdown file, identified by YAML frontmatter containing `sprig-plugin: graph`.
-- Users create gardens from Obsidian's Command Palette with `Sprig: Create new garden`. Each invocation creates a new, independent Markdown file in the vault; multiple gardens may coexist.
-- Each file independently stores one graph, including thought content, relationships, and node positions. The Markdown file is the source of truth; Graph and Text views operate on the same file without duplicate content.
+- Users create gardens from Obsidian's Command Palette with the sole Sprig command `Sprig: Create new garden`. Each invocation creates a new, independent Markdown file at the vault root; multiple gardens may coexist.
+- Each file independently stores one graph, including thought content, relationships, and node positions. The Markdown file is the source of truth. Garden files open in the graphical workspace automatically when selected in Obsidian's File Explorer; ordinary Markdown files remain unaffected. A text-view toggle is deferred.
 - Renaming or moving a garden file should not break its graph identity.
 - Initial graph structure has exactly one root and one parent per non-root thought. Multiple-parent thoughts are deferred.
 
@@ -58,12 +58,12 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 **Status: Implementation in progress on the current feature branch; pending build and Obsidian verification.**
 
 - [ ] Recognize garden files using YAML frontmatter metadata (`sprig-plugin: graph`).
-- [ ] Allow existing Markdown notes anywhere in the vault to be converted into gardens.
-- [ ] Make `Sprig: Create new garden` create a uniquely named Markdown file under `Sprig/`, open it immediately, and support unlimited independent gardens in one vault.
+- [ ] Make the sole command, `Sprig: Create new garden`, create a uniquely named standalone Markdown file at the vault root (`untitled-sprig-garden.md`, then numbered suffixes), open it immediately, and support unlimited independent gardens in one vault.
 - [ ] Store each graph's content, parent-child relationships, and node positions in its own Markdown file.
-- [ ] Keep Graph and Text views synchronized through the same underlying file, without duplicate files or content.
+- [ ] Automatically open marked garden files in the graphical workspace when selected in the File Explorer; leave ordinary Markdown notes in the normal Markdown view.
 - [ ] Preserve graph identity and data when a file is renamed or moved.
 - [ ] Initialize each new garden with one empty root thought and put it immediately into editing mode.
+- [ ] Keep the raw serialized Markdown hidden from the normal workflow; a text-view toggle is deferred.
 - [ ] Leave ordinary Markdown files unaffected unless they carry the Sprig marker.
 - [ ] Preserve compatibility with graph files created before the explicit frontmatter marker was introduced.
 
