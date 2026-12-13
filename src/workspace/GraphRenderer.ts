@@ -652,6 +652,9 @@ export class GraphRenderer {
 
   private onWindowBlur = (): void => {
     if (this.interaction?.kind === 'marquee') this.finishMarquee();
+    // A window losing focus can interrupt the normal pointer-up lifecycle.
+    // Persist any movement completed up to this point before clearing it.
+    if (this.interaction?.kind === 'node') this.requestSave();
     this.interaction = null;
     this.viewport?.removeClass('is-panning');
   };
