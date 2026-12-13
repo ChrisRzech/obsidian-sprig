@@ -1,173 +1,112 @@
 .sprig-view {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
 }
 
 .sprig-header {
-    flex: 0 0 auto;
-    padding: 20px 24px 16px;
-    border-bottom: 1px solid var(--background-modifier-border);
-    background: var(--background-primary);
-    z-index: 2;
+  flex: 0 0 auto;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  z-index: 2;
 }
 
 .sprig-header-title {
-    font-size: 1.35em;
-    font-weight: 650;
-    color: var(--text-normal);
+  font-size: 1.35em;
+  font-weight: 650;
+  color: var(--text-normal);
 }
 
 .sprig-header-subtitle {
-    margin-top: 4px;
-    color: var(--text-muted);
-    font-size: var(--font-ui-small);
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
 }
 
 .sprig-workspace {
-    position: relative;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: hidden;
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .sprig-graph-viewport {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    min-height: 400px;
-    overflow: hidden;
-    background-color: var(--background-primary);
-    background-image: radial-gradient(var(--background-modifier-border) 1px, transparent 1px);
-    background-size: 24px 24px;
-}
-
-.sprig-graph-world {
-    position: absolute;
-    transform-origin: top left;
-}
-
-.sprig-edges {
-    position: absolute;
-    inset: 0;
-    overflow: visible;
-    pointer-events: none;
-}
-
-.sprig-edge {
-    fill: none;
-    stroke: var(--text-faint);
-    stroke-width: 2.2;
-    stroke-linecap: round;
-}
-
-.sprig-nodes-layer {
-    position: absolute;
-    inset: 0;
-}
-
-.sprig-thought-node {
-    position: absolute;
-    box-sizing: border-box;
-    min-height: 120px;
-    padding: 18px 20px;
-    border: 1px solid var(--background-modifier-border);
-    border-radius: 10px;
-    background: var(--background-secondary);
-    color: var(--text-normal);
-    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.12);
-}
-
-.sprig-thought-node:first-child {
-    border-color: var(--interactive-accent);
-    box-shadow: 0 5px 22px rgba(99, 102, 241, 0.13);
-}
-
-.sprig-thought-content > :first-child {
-    margin-top: 0;
-}
-
-.sprig-thought-content > :last-child {
-    margin-bottom: 0;
-}
-
-.sprig-thought-content h1,
-.sprig-thought-content h2,
-.sprig-thought-content h3 {
-    margin-top: 0;
-    margin-bottom: 0.65em;
-    font-size: 1.05em;
-    line-height: 1.35;
-}
-
-.sprig-thought-content p {
-    margin: 0.5em 0 0;
-    color: var(--text-muted);
-    line-height: 1.5;
-}
-
-.sprig-graph-error {
-    max-width: 700px;
-    margin: 32px auto;
-    padding: 20px;
-    border: 1px solid var(--background-modifier-error);
-    border-radius: 8px;
-    background: var(--background-secondary);
-}
-
-.sprig-graph-error h3 {
-    margin-top: 0;
-}
-
-
-/* Interactive graph navigation */
-.sprig-graph-viewport {
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 400px;
+  overflow: hidden;
+  background-color: var(--background-primary);
+  background-image: radial-gradient(var(--background-modifier-border) 1px, transparent 1px);
+  background-size: 24px 24px;
+  cursor: grab;
+  touch-action: none;
+  overscroll-behavior: contain;
+  pointer-events: auto;
 }
 
 .sprig-graph-viewport.is-panning {
-    cursor: grabbing;
+  cursor: grabbing;
 }
 
 .sprig-graph-world {
-    will-change: transform;
+  position: absolute;
+  transform-origin: top left;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.sprig-edges {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sprig-edge {
+  fill: none;
+  stroke: var(--text-faint);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.sprig-nodes-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .sprig-thought-node {
-    cursor: grab;
-    user-select: text;
-    transition: border-color 100ms ease, box-shadow 100ms ease;
+  position: absolute;
+  box-sizing: border-box;
+  min-height: 120px;
+  width: 300px;
+  padding: 0;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  overflow: visible;
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.12);
+  cursor: default;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: border-color 100ms ease, box-shadow 100ms ease;
 }
 
-.sprig-thought-node:active {
-    cursor: grabbing;
+.sprig-thought-node.sprig-root-node {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 5px 22px rgba(99, 102, 241, 0.13);
 }
 
 .sprig-thought-node.is-selected {
-    border-color: var(--interactive-accent);
-    box-shadow: 0 0 0 1px var(--interactive-accent), 0 6px 22px rgba(0, 0, 0, 0.18);
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 1px var(--interactive-accent), 0 6px 22px rgba(0, 0, 0, 0.18);
 }
 
-
-/* Keep graph gestures available inside Obsidian's Electron workspace. */
-.sprig-graph-viewport {
-    pointer-events: auto;
-    overscroll-behavior: contain;
-}
-
-.sprig-graph-world,
-.sprig-nodes-layer {
-    pointer-events: none;
-}
-
-.sprig-thought-node {
-    pointer-events: auto;
-}
-
-/* Thought-node interaction and editing */
 .sprig-node-bar {
   display: flex;
   align-items: center;
@@ -175,36 +114,137 @@
   min-height: 34px;
   padding: 3px 6px 3px 10px;
   border-bottom: 1px solid var(--background-modifier-border);
+  border-radius: 9px 9px 0 0;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
 }
-.sprig-node-bar:active { cursor: grabbing; }
-.sprig-drag-grip { color: var(--text-faint); font-size: 19px; line-height: 1; }
-.sprig-node-actions { display: flex; gap: 4px; }
-.sprig-node-button {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 27px; height: 27px; padding: 0; border-radius: 6px;
-  border: 0; background: transparent; color: var(--text-muted);
-  font-size: 19px; line-height: 1; cursor: pointer;
-}
-.sprig-node-button:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
-.sprig-thought-content { padding: 12px 14px 14px; cursor: text; user-select: text; -webkit-user-select: text; }
-.sprig-thought-content p:first-child { margin-top: 0; }
-.sprig-thought-content p:last-child { margin-bottom: 0; }
-.sprig-thought-content h1, .sprig-thought-content h2,
-.sprig-thought-content h3, .sprig-thought-content h4 { margin-top: 0; }
-.sprig-thought-placeholder { color: var(--text-faint); font-style: italic; }
-.sprig-thought-editor {
-  display: block; width: 100%; min-height: 64px; resize: vertical;
-  padding: 0; border: 0; outline: none; box-shadow: none;
-  background: transparent; color: var(--text-normal);
-  font: inherit; line-height: 1.5;
-}
-.sprig-thought-editor:focus { box-shadow: none; }
-.sprig-graph-viewport { touch-action: pan-x pan-y; }
-.sprig-graph-viewport.is-panning { cursor: grabbing; }
-.sprig-thought-node { overflow: hidden; }
 
-.sprig-thought-node { padding: 0; cursor: default; }
-.sprig-thought-node:active { cursor: default; }
+.sprig-node-bar:active {
+  cursor: grabbing;
+}
+
+.sprig-drag-grip {
+  color: var(--text-faint);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.sprig-node-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sprig-node-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 27px;
+  height: 27px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+}
+
+.sprig-node-button:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.sprig-node-button[hidden] {
+  display: none;
+}
+
+.sprig-thought-content {
+  min-height: 64px;
+  padding: 12px 14px 14px;
+  cursor: default;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.sprig-thought-content.is-editing {
+  cursor: text;
+}
+
+.sprig-thought-content > :first-child,
+.sprig-thought-content h1,
+.sprig-thought-content h2,
+.sprig-thought-content h3,
+.sprig-thought-content h4 {
+  margin-top: 0;
+}
+
+.sprig-thought-content > :last-child {
+  margin-bottom: 0;
+}
+
+.sprig-thought-content h1,
+.sprig-thought-content h2,
+.sprig-thought-content h3 {
+  margin-bottom: 0.65em;
+  font-size: 1.05em;
+  line-height: 1.35;
+}
+
+.sprig-thought-content p {
+  margin: 0.5em 0 0;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.sprig-thought-content p:first-child {
+  margin-top: 0;
+}
+
+.sprig-thought-content p:last-child {
+  margin-bottom: 0;
+}
+
+.sprig-thought-placeholder {
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+.sprig-thought-editor {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  resize: none;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--text-normal);
+  font: inherit;
+  line-height: 1.5;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.sprig-thought-editor:focus {
+  box-shadow: none;
+}
+
+.sprig-graph-error {
+  max-width: 700px;
+  margin: 32px auto;
+  padding: 20px;
+  border: 1px solid var(--background-modifier-error);
+  border-radius: 8px;
+  background: var(--background-secondary);
+}
+
+.sprig-graph-error h3 {
+  margin-top: 0;
+}

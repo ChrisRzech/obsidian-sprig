@@ -10,6 +10,12 @@ const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 2;
 type Interaction = { kind: 'pan' | 'node'; pointerId: number; x: number; y: number; startX: number; startY: number; thought?: Thought } | null;
 
+interface NodeEditControls {
+  edit: HTMLButtonElement;
+  save: HTMLButtonElement;
+  cancel: HTMLButtonElement;
+}
+
 export class GraphRenderer {
   private component = new Component();
   private viewport: HTMLDivElement | null = null;
@@ -23,110 +29,415 @@ export class GraphRenderer {
   private zoom = 1;
   private interaction: Interaction = null;
   private saveQueued = false;
+
   constructor(private plugin: SprigPlugin, private onChange: () => void) { this.component.load(); }
 
-  async render(container: HTMLElement, graph: Graph): Promise<void> {
-    this.graph = graph; container.empty(); container.addClass('sprig-graph-viewport'); this.viewport = container as HTMLDivElement;
+  async render(container: HTMLElement, graph: Graph, preserveViewport = false): Promise<void> {
+    const hadViewport = preserveViewport && this.world !== null;
+    const previousOffsetX = this.offsetX;
+    const previousOffsetY = this.offsetY;
+    const previousTranslateX = this.translateX;
+    const previousTranslateY = this.translateY;
+    const previousZoom = this.zoom;
+
+    this.detachInteractions();
+
+    this.graph = graph;
+    container.empty();
+    container.addClass('sprig-graph-viewport');
+    this.viewport = container as HTMLDivElement;
+
     const errors = validateGraph(graph);
-    if (errors.length) { const error = container.createDiv({ cls: 'sprig-graph-error' }); error.createEl('h3', { text: 'Unable to display graph' }); errors.forEach(e => error.createEl('p', { text: e })); return; }
+    if (errors.length) {
+      const error = container.createDiv({ cls: 'sprig-graph-error' });
+      error.createEl('h3', { text: 'Unable to display graph' });
+      errors.forEach(e => error.createEl('p', { text: e }));
+      this.world = null;
+      this.svg = null;
+      return;
+    }
+
     const bounds = this.getBounds();
     const worldWidth = Math.max(1100, bounds.maxX - bounds.minX + WORLD_PADDING * 2);
     const worldHeight = Math.max(700, bounds.maxY - bounds.minY + WORLD_PADDING * 2);
-    this.offsetX = WORLD_PADDING - bounds.minX; this.offsetY = WORLD_PADDING - bounds.minY;
-    const world = container.createDiv({ cls: 'sprig-graph-world' }); this.world = world;
-    world.style.width = `${worldWidth}px`; world.style.height = `${worldHeight}px`;
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.svg = svg;
-    svg.classList.add('sprig-edges'); svg.setAttribute('width', `${worldWidth}`); svg.setAttribute('height', `${worldHeight}`); svg.setAttribute('viewBox', `0 0 ${worldWidth} ${worldHeight}`); world.appendChild(svg);
+    this.offsetX = WORLD_PADDING - bounds.minX;
+    this.offsetY = WORLD_PADDING - bounds.minY;
+
+    const world = container.createDiv({ cls: 'sprig-graph-world' });
+    this.world = world;
+    world.style.width = `${worldWidth}px`;
+    world.style.height = `${worldHeight}px`;
+
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    this.svg = svg;
+    svg.classList.add('sprig-edges');
+    svg.setAttribute('width', `${worldWidth}`);
+    svg.setAttribute('height', `${worldHeight}`);
+    svg.setAttribute('viewBox', `0 0 ${worldWidth} ${worldHeight}`);
+    world.appendChild(svg);
+
     const layer = world.createDiv({ cls: 'sprig-nodes-layer' });
     for (const thought of graph.nodes.values()) await this.renderNode(layer, thought);
-    this.translateX = (container.clientWidth - worldWidth) / 2; this.translateY = (container.clientHeight - worldHeight) / 2;
-    this.updateTransform(); this.updateEdges(); this.attachInteractions();
+
+    if (hadViewport) {
+      // Compensate for a changed world origin so surviving nodes stay at the
+      // exact same screen coordinates after graph mutations such as deletion.
+      this.zoom = previousZoom;
+      this.translateX = previousTranslateX + (previousOffsetX - this.offsetX) * previousZoom;
+      this.translateY = previousTranslateY + (previousOffsetY - this.offsetY) * previousZoom;
+    } else {
+      this.translateX = (container.clientWidth - worldWidth) / 2;
+      this.translateY = (container.clientHeight - worldHeight) / 2;
+    }
+
+    this.updateTransform();
+    this.updateEdges();
+    this.attachInteractions();
   }
 
-  unload(): void { this.detachInteractions(); this.component.unload(); this.viewport = null; this.world = null; this.svg = null; this.graph = null; }
+  unload(): void {
+    this.detachInteractions();
+    this.component.unload();
+    this.viewport = null;
+    this.world = null;
+    this.svg = null;
+    this.graph = null;
+
+  }
+
   private getBounds() {
     const nodes = [...(this.graph?.nodes.values() ?? [])];
-    return nodes.length ? { minX: Math.min(...nodes.map(n => n.position.x)), minY: Math.min(...nodes.map(n => n.position.y)), maxX: Math.max(...nodes.map(n => n.position.x + NODE_WIDTH)), maxY: Math.max(...nodes.map(n => n.position.y + 180)) } : { minX: 0, minY: 0, maxX: NODE_WIDTH, maxY: 180 };
+    return nodes.length
+      ? {
+          minX: Math.min(...nodes.map(n => n.position.x)),
+          minY: Math.min(...nodes.map(n => n.position.y)),
+          maxX: Math.max(...nodes.map(n => n.position.x + NODE_WIDTH)),
+          maxY: Math.max(...nodes.map(n => n.position.y + 180))
+        }
+      : { minX: 0, minY: 0, maxX: NODE_WIDTH, maxY: 180 };
   }
+
   private async renderNode(layer: HTMLElement, thought: Thought): Promise<void> {
-    const node = layer.createDiv({ cls: 'sprig-thought-node' }); node.dataset.thoughtId = thought.id;
-    node.style.left = `${thought.position.x + this.offsetX}px`; node.style.top = `${thought.position.y + this.offsetY}px`; node.style.width = `${NODE_WIDTH}px`;
+    const node = layer.createDiv({ cls: 'sprig-thought-node' });
+    node.dataset.thoughtId = thought.id;
+    node.style.left = `${thought.position.x + this.offsetX}px`;
+    node.style.top = `${thought.position.y + this.offsetY}px`;
+    node.style.width = `${NODE_WIDTH}px`;
     if (thought.parentId === null) node.addClass('sprig-root-node');
+
     const bar = node.createDiv({ cls: 'sprig-node-bar' });
     bar.createSpan({ cls: 'sprig-drag-grip', text: '⠿' });
     const actions = bar.createDiv({ cls: 'sprig-node-actions' });
-    const add = actions.createEl('button', { cls: 'sprig-node-button', attr: { 'aria-label': 'Create child thought', title: 'Create child thought' }, text: '+' });
+
+    const add = actions.createEl('button', {
+      cls: 'sprig-node-button',
+      attr: { 'aria-label': 'Create child thought', title: 'Create child thought' },
+      text: '+'
+    });
     add.addEventListener('pointerdown', e => e.stopPropagation());
     add.addEventListener('click', e => { e.stopPropagation(); void this.addChild(thought); });
-    const more = actions.createEl('button', { cls: 'sprig-node-button', attr: { 'aria-label': 'More thought actions', title: 'More actions' }, text: '⋯' });
-    more.addEventListener('pointerdown', e => e.stopPropagation());
-    more.addEventListener('click', e => { e.stopPropagation(); const menu = new Menu(); menu.addItem(item => item.setTitle('Create child thought').setIcon('plus').onClick(() => void this.addChild(thought))); menu.addItem(item => item.setTitle('Delete thought').setIcon('trash').onClick(() => this.removeThought(thought))); menu.showAtMouseEvent(e as MouseEvent); });
+
+    const edit = actions.createEl('button', {
+      cls: 'sprig-node-button sprig-node-edit-button',
+      attr: { 'aria-label': 'Edit thought', title: 'Edit thought' },
+      text: 'Edit'
+    });
+
+    const save = actions.createEl('button', {
+      cls: 'sprig-node-button sprig-node-save-button',
+      attr: { 'aria-label': 'Save thought', title: 'Save changes' },
+      text: 'Save'
+    });
+    save.hidden = true;
+
+    const cancel = actions.createEl('button', {
+      cls: 'sprig-node-button sprig-node-cancel-button',
+      attr: { 'aria-label': 'Cancel editing', title: 'Discard changes' },
+      text: 'Cancel'
+    });
+    cancel.hidden = true;
+
+    const more = actions.createEl('button', {
+      cls: 'sprig-node-button',
+      attr: { 'aria-label': 'More thought actions', title: 'More actions' },
+      text: '⋯'
+    });
+    for (const button of [edit, save, cancel, more]) {
+      button.addEventListener('pointerdown', e => e.stopPropagation());
+    }
+    edit.addEventListener('click', e => {
+      e.stopPropagation();
+      const content = node.querySelector<HTMLElement>('.sprig-thought-content');
+      if (content) this.beginEditing(content, thought, { edit, save, cancel });
+    });
+    save.addEventListener('click', e => {
+      e.stopPropagation();
+      const content = node.querySelector<HTMLElement>('.sprig-thought-content');
+      const editor = content?.querySelector<HTMLTextAreaElement>('.sprig-thought-editor');
+      if (content && editor) this.saveEditing(content, thought, editor, { edit, save, cancel });
+    });
+    cancel.addEventListener('click', e => {
+      e.stopPropagation();
+      const content = node.querySelector<HTMLElement>('.sprig-thought-content');
+      if (content) this.cancelEditing(content, thought, { edit, save, cancel });
+    });
+
+    more.addEventListener('click', e => {
+      e.stopPropagation();
+      const menu = new Menu();
+      menu.addItem(item => item.setTitle('Create child thought').setIcon('plus').onClick(() => void this.addChild(thought)));
+      menu.addItem(item => item.setTitle('Delete thought').setIcon('trash').onClick(() => this.removeThought(thought)));
+      menu.showAtMouseEvent(e as MouseEvent);
+    });
+
     const content = node.createDiv({ cls: 'sprig-thought-content' });
     await this.renderContent(content, thought);
-    bar.addEventListener('pointerdown', e => this.startNodeDrag(e, thought));
+    bar.addEventListener('pointerdown', e => {
+      if ((e.target as HTMLElement).closest('button')) return;
+      this.startNodeDrag(e, thought);
+    });
   }
+
   private async renderContent(content: HTMLElement, thought: Thought): Promise<void> {
-    content.empty(); content.addClass('is-rendered');
-    if (!thought.content.trim()) { content.createDiv({ cls: 'sprig-thought-placeholder', text: 'Write a thought…' }); }
-    else await MarkdownRenderer.render(this.plugin.app, thought.content, content, '', this.component);
-    content.addEventListener('click', () => { if (content.querySelector('textarea')) return; this.editContent(content, thought); }, { once: true });
+    content.empty();
+    content.addClass('is-rendered');
+    if (!thought.content.trim()) {
+      content.createDiv({ cls: 'sprig-thought-placeholder', text: 'Write a thought…' });
+    } else {
+      await MarkdownRenderer.render(this.plugin.app, thought.content, content, '', this.component);
+    }
   }
-  private editContent(content: HTMLElement, thought: Thought): void {
-    content.empty(); content.removeClass('is-rendered');
-    const editor = content.createEl('textarea', { cls: 'sprig-thought-editor' }); editor.value = thought.content; editor.placeholder = 'Write a thought…'; editor.rows = Math.max(2, Math.min(8, editor.value.split('\n').length + 1));
-    editor.addEventListener('input', () => { thought.content = editor.value; editor.rows = Math.max(2, Math.min(12, editor.value.split('\n').length + 1)); this.queueSave(); });
+
+  private beginEditing(content: HTMLElement, thought: Thought, controls: NodeEditControls): void {
+    if (content.querySelector('textarea')) return;
+
+    const renderedHeight = content.offsetHeight;
+    const originalContent = thought.content;
+    content.empty();
+    content.removeClass('is-rendered');
+    content.addClass('is-editing');
+
+    const editor = content.createEl('textarea', { cls: 'sprig-thought-editor' });
+    editor.value = originalContent;
+    editor.placeholder = 'Write a thought…';
+    editor.rows = 1;
+    const minimumHeight = Math.max(64, renderedHeight);
+    editor.style.minHeight = `${minimumHeight}px`;
+
+    const resizeEditor = (): void => {
+      editor.style.height = 'auto';
+      editor.style.height = `${Math.max(minimumHeight, editor.scrollHeight)}px`;
+    };
+    resizeEditor();
+    editor.addEventListener('input', resizeEditor);
     editor.addEventListener('pointerdown', e => e.stopPropagation());
-    editor.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); editor.blur(); } });
-    editor.addEventListener('blur', () => { thought.content = editor.value; this.queueSave(); void this.renderContent(content, thought); });
-    editor.focus(); editor.setSelectionRange(editor.value.length, editor.value.length);
+    editor.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.cancelEditing(content, thought, controls);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        this.saveEditing(content, thought, editor, controls);
+      }
+    });
+
+    controls.edit.hidden = true;
+    controls.save.hidden = false;
+    controls.cancel.hidden = false;
+    editor.focus();
+    editor.setSelectionRange(editor.value.length, editor.value.length);
   }
+
+  private async saveEditing(
+    content: HTMLElement,
+    thought: Thought,
+    editor: HTMLTextAreaElement,
+    controls: NodeEditControls
+  ): Promise<void> {
+    thought.content = editor.value;
+    content.removeClass('is-editing');
+    controls.edit.hidden = false;
+    controls.save.hidden = true;
+    controls.cancel.hidden = true;
+    this.queueSave();
+    await this.renderContent(content, thought);
+  }
+
+  private async cancelEditing(content: HTMLElement, thought: Thought, controls: NodeEditControls): Promise<void> {
+    content.removeClass('is-editing');
+    controls.edit.hidden = false;
+    controls.save.hidden = true;
+    controls.cancel.hidden = true;
+    await this.renderContent(content, thought);
+  }
+
   private async addChild(parent: Thought): Promise<void> {
     if (!this.graph || !this.world) return;
     const child = createChild(this.graph, parent);
-    const layer = this.world.querySelector<HTMLElement>('.sprig-nodes-layer'); if (!layer) return;
-    await this.renderNode(layer, child); this.updateEdges(); this.queueSave();
+    const layer = this.world.querySelector<HTMLElement>('.sprig-nodes-layer');
+    if (!layer) return;
+    await this.renderNode(layer, child);
+    this.updateEdges();
+    this.queueSave();
+
+    // Creating a child is itself an explicit capture action, so open its editor
+    // immediately even though ordinary node content requires the Edit button.
     const node = layer.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(child.id)}"]`);
-    const content = node?.querySelector<HTMLElement>('.sprig-thought-content'); if (content) this.editContent(content, child);
-  }
-  private removeThought(thought: Thought): void {
-    if (!this.graph || this.graph.nodes.size <= 1) { new Notice('The root thought cannot be deleted while it is the only thought.'); return; }
-    if (thought.parentId === null) { new Notice('The root thought cannot be deleted.'); return; }
-    deleteThought(this.graph, thought); this.queueSave(); void this.refresh();
-  }
-  private async refresh(): Promise<void> {
-    if (this.viewport && this.graph) { const container = this.viewport; await this.render(container, this.graph); }
-  }
-  private queueSave(): void { if (this.saveQueued) return; this.saveQueued = true; window.setTimeout(() => { this.saveQueued = false; this.onChange(); }, 300); }
-  private updateTransform(): void { if (this.world) this.world.style.transform = `translate(${this.translateX}px, ${this.translateY}px) scale(${this.zoom})`; }
-  private updateEdges(): void {
-    if (!this.svg || !this.graph) return; while (this.svg.firstChild) this.svg.removeChild(this.svg.firstChild);
-    for (const t of this.graph.nodes.values()) {
-      if (!t.parentId) continue; const p = this.graph.nodes.get(t.parentId); if (!p) continue;
-      const x1 = p.position.x + this.offsetX + NODE_WIDTH, y1 = p.position.y + this.offsetY + 65;
-      const x2 = t.position.x + this.offsetX, y2 = t.position.y + this.offsetY + 65; const curve = Math.max(45, Math.abs(x2 - x1) * .45);
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2} ${y2}`); path.classList.add('sprig-edge'); this.svg.appendChild(path);
+    const content = node?.querySelector<HTMLElement>('.sprig-thought-content');
+    const edit = node?.querySelector<HTMLButtonElement>('.sprig-node-edit-button');
+    const save = node?.querySelector<HTMLButtonElement>('.sprig-node-save-button');
+    const cancel = node?.querySelector<HTMLButtonElement>('.sprig-node-cancel-button');
+    if (content && edit && save && cancel) {
+      this.beginEditing(content, child, { edit, save, cancel });
     }
   }
+
+  private removeThought(thought: Thought): void {
+    if (!this.graph || this.graph.nodes.size <= 1) {
+      new Notice('The root thought cannot be deleted while it is the only thought.');
+      return;
+    }
+    if (thought.parentId === null) {
+      new Notice('The root thought cannot be deleted.');
+      return;
+    }
+    deleteThought(this.graph, thought);
+    this.queueSave();
+    void this.refresh();
+  }
+
+  private async refresh(): Promise<void> {
+    if (this.viewport && this.graph) {
+      const container = this.viewport;
+      await this.render(container, this.graph, true);
+    }
+  }
+
+  private queueSave(): void {
+    if (this.saveQueued) return;
+    this.saveQueued = true;
+    window.setTimeout(() => {
+      this.saveQueued = false;
+      this.onChange();
+    }, 300);
+  }
+
+  private updateTransform(): void {
+    if (this.world) {
+      this.world.style.transform = `translate(${this.translateX}px, ${this.translateY}px) scale(${this.zoom})`;
+    }
+  }
+
+  private updateEdges(): void {
+    if (!this.svg || !this.graph) return;
+    while (this.svg.firstChild) this.svg.removeChild(this.svg.firstChild);
+
+    for (const thought of this.graph.nodes.values()) {
+      if (!thought.parentId) continue;
+      const parent = this.graph.nodes.get(thought.parentId);
+      if (!parent) continue;
+
+      const x1 = parent.position.x + this.offsetX + NODE_WIDTH;
+      const y1 = parent.position.y + this.offsetY + 65;
+      const x2 = thought.position.x + this.offsetX;
+      const y2 = thought.position.y + this.offsetY + 65;
+      const curve = Math.max(45, Math.abs(x2 - x1) * 0.45);
+
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2} ${y2}`);
+      path.classList.add('sprig-edge');
+      this.svg.appendChild(path);
+    }
+  }
+
   private startNodeDrag(event: PointerEvent, thought: Thought): void {
-    if (event.button !== 0) return; this.interaction = { kind: 'node', pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: thought.position.x, startY: thought.position.y, thought }; event.preventDefault(); event.stopPropagation();
+    if (event.button !== 0) return;
+    this.interaction = {
+      kind: 'node',
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      startX: thought.position.x,
+      startY: thought.position.y,
+      thought
+    };
+    event.preventDefault();
+    event.stopPropagation();
   }
+
   private attachInteractions(): void {
-    if (!this.viewport) return; this.viewport.addEventListener('pointerdown', this.onPointerDown, true); document.addEventListener('pointermove', this.onPointerMove, true); document.addEventListener('pointerup', this.onPointerUp, true); document.addEventListener('pointercancel', this.onPointerUp, true); this.viewport.addEventListener('wheel', this.onWheel, { passive: false, capture: true });
+    if (!this.viewport) return;
+    this.viewport.addEventListener('pointerdown', this.onPointerDown, true);
+    document.addEventListener('pointermove', this.onPointerMove, true);
+    document.addEventListener('pointerup', this.onPointerUp, true);
+    document.addEventListener('pointercancel', this.onPointerUp, true);
+    this.viewport.addEventListener('wheel', this.onWheel, { passive: false, capture: true });
   }
-  private detachInteractions(): void { this.viewport?.removeEventListener('pointerdown', this.onPointerDown, true); document.removeEventListener('pointermove', this.onPointerMove, true); document.removeEventListener('pointerup', this.onPointerUp, true); document.removeEventListener('pointercancel', this.onPointerUp, true); this.viewport?.removeEventListener('wheel', this.onWheel, true); }
+
+  private detachInteractions(): void {
+    this.viewport?.removeEventListener('pointerdown', this.onPointerDown, true);
+    document.removeEventListener('pointermove', this.onPointerMove, true);
+    document.removeEventListener('pointerup', this.onPointerUp, true);
+    document.removeEventListener('pointercancel', this.onPointerUp, true);
+    this.viewport?.removeEventListener('wheel', this.onWheel, true);
+  }
+
   private onPointerDown = (event: PointerEvent): void => {
     if (!this.viewport || event.button !== 0 || this.interaction) return;
     const target = event.target as HTMLElement;
+
+
     if (target.closest('.sprig-thought-node')) return;
-    this.interaction = { kind: 'pan', pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: this.translateX, startY: this.translateY }; this.viewport.addClass('is-panning');
+    this.interaction = {
+      kind: 'pan',
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      startX: this.translateX,
+      startY: this.translateY
+    };
+    this.viewport.addClass('is-panning');
   };
   private onPointerMove = (event: PointerEvent): void => {
-    const i = this.interaction; if (!i || event.pointerId !== i.pointerId || !this.world) return;
-    if (i.kind === 'node' && i.thought) { i.thought.position.x = i.startX + (event.clientX - i.x) / this.zoom; i.thought.position.y = i.startY + (event.clientY - i.y) / this.zoom; const el = this.world.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(i.thought.id)}"]`); if (el) { el.style.left = `${i.thought.position.x + this.offsetX}px`; el.style.top = `${i.thought.position.y + this.offsetY}px`; } this.updateEdges(); }
-    else { this.translateX = i.startX + event.clientX - i.x; this.translateY = i.startY + event.clientY - i.y; this.updateTransform(); }
+    const interaction = this.interaction;
+    if (!interaction || event.pointerId !== interaction.pointerId || !this.world) return;
+
+    if (interaction.kind === 'node' && interaction.thought) {
+      interaction.thought.position.x = interaction.startX + (event.clientX - interaction.x) / this.zoom;
+      interaction.thought.position.y = interaction.startY + (event.clientY - interaction.y) / this.zoom;
+      const element = this.world.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(interaction.thought.id)}"]`);
+      if (element) {
+        element.style.left = `${interaction.thought.position.x + this.offsetX}px`;
+        element.style.top = `${interaction.thought.position.y + this.offsetY}px`;
+      }
+      this.updateEdges();
+    } else {
+      this.translateX = interaction.startX + event.clientX - interaction.x;
+      this.translateY = interaction.startY + event.clientY - interaction.y;
+      this.updateTransform();
+    }
   };
-  private onPointerUp = (event: PointerEvent): void => { if (!this.interaction || event.pointerId !== this.interaction.pointerId) return; if (this.interaction.kind === 'node') this.queueSave(); this.interaction = null; this.viewport?.removeClass('is-panning'); };
+
+  private onPointerUp = (event: PointerEvent): void => {
+    if (!this.interaction || event.pointerId !== this.interaction.pointerId) return;
+    if (this.interaction.kind === 'node') this.queueSave();
+    this.interaction = null;
+    this.viewport?.removeClass('is-panning');
+  };
+
   private onWheel = (event: WheelEvent): void => {
-    if (!this.viewport) return; event.preventDefault(); const rect = this.viewport.getBoundingClientRect(); const px = event.clientX - rect.left, py = event.clientY - rect.top; const wx = (px - this.translateX) / this.zoom, wy = (py - this.translateY) / this.zoom; const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, this.zoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1))); this.zoom = next; this.translateX = px - wx * next; this.translateY = py - wy * next; this.updateTransform();
+    if (!this.viewport) return;
+    event.preventDefault();
+    const rect = this.viewport.getBoundingClientRect();
+    const px = event.clientX - rect.left;
+    const py = event.clientY - rect.top;
+    const worldX = (px - this.translateX) / this.zoom;
+    const worldY = (py - this.translateY) / this.zoom;
+    const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, this.zoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1)));
+    this.zoom = nextZoom;
+    this.translateX = px - worldX * nextZoom;
+    this.translateY = py - worldY * nextZoom;
+    this.updateTransform();
   };
 }
