@@ -1,4 +1,5 @@
-import { Plugin, WorkspaceLeaf, ItemView, Notice, TFile } from 'obsidian';
+import { Plugin, WorkspaceLeaf, ItemView, Notice, TFile, ViewState } from 'obsidian';
+import { around } from 'monkey-around';
 import { GraphRenderer } from './workspace/GraphRenderer';
 import { GraphManager } from './persistence/GraphManager';
 
@@ -15,12 +16,28 @@ export default class SprigPlugin extends Plugin {
       callback: () => { void this.createNewGraph(); }
     });
 
-    // Ordinary Markdown notes stay in the Markdown view. Garden files
-    // automatically open in the graph workspace when selected in Obsidian.
-    this.registerEvent(this.app.workspace.on('file-open', file => {
-      if (!file || file.extension !== 'md') return;
-      const leaf = this.app.workspace.activeLeaf;
-      if (leaf) void this.openGardenInLeaf(file, leaf);
+    // Intercept Obsidian's view selection before it creates a Markdown view.
+    // This is the same integration point used by Obsidian's Kanban plugin:
+    // marked garden files open directly in Sprig, while ordinary notes remain
+    // in the built-in Markdown view.
+    this.register(around(WorkspaceLeaf.prototype, {
+      setViewState(next) {
+        return function (this: WorkspaceLeaf, state: ViewState, ...rest: any[]) {
+          const filePath = state.type === 'markdown' && state.state?.file;
+          if (typeof filePath === 'string') {
+            const frontmatter = this.app.metadataCache.getCache(filePath)?.frontmatter;
+            if (frontmatter?.['sprig-plugin'] === 'graph') {
+              const sprigState: ViewState = {
+                ...state,
+                type: SPRIG_VIEW_TYPE
+              };
+              return next.apply(this, [sprigState, ...rest]);
+            }
+          }
+
+          return next.apply(this, [state, ...rest]);
+        };
+      }
     }));
   }
 
@@ -35,32 +52,6 @@ export default class SprigPlugin extends Plugin {
       await this.openGraph(file);
     } catch (error) {
       new Notice(`Sprig could not create a garden: ${String(error)}`);
-    }
-  }
-
-  private async openGardenInLeaf(file: TFile, targetLeaf: WorkspaceLeaf): Promise<void> {
-    try {
-      const originalView = targetLeaf.view;
-      const content = await this.app.vault.cachedRead(file);
-      if (!GraphManager.isGraphContent(content)) return;
-
-      const existing = this.app.workspace.getLeavesOfType(SPRIG_VIEW_TYPE)
-        .find(leaf => leaf.view instanceof SprigView && leaf.view.file?.path === file.path);
-
-      if (existing && existing !== targetLeaf) {
-        this.app.workspace.revealLeaf(existing);
-        return;
-      }
-
-      if (targetLeaf.view !== originalView || targetLeaf.view.getViewType() === SPRIG_VIEW_TYPE) return;
-
-      await targetLeaf.setViewState({
-        type: SPRIG_VIEW_TYPE,
-        state: { file: file.path },
-        active: true
-      });
-    } catch (error) {
-      new Notice(`Sprig could not open this garden: ${String(error)}`);
     }
   }
 
