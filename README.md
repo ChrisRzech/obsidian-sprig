@@ -39,14 +39,14 @@ Every newly created or saved Garden uses this YAML frontmatter:
 
 ```yaml
 ---
-sprig-plugin: graph
+sprig-plugin: garden
 sprig:
   version: 1
   id: <garden-uuid>
 ---
 ```
 
-- `sprig-plugin: graph` identifies the file as a Sprig Garden.
+- `sprig-plugin: garden` identifies the file as a Sprig Garden.
 - `sprig.version` identifies the Garden data format, independently of the Sprig plugin version.
 - `sprig.id` is the stable identity of the Garden and is preserved when the file is renamed or moved.
 
