@@ -60,9 +60,9 @@ A dedicated text-view toggle may be considered separately in the future. Externa
 
 - Create child thoughts from a node's plus button; new children enter inline editing immediately.
 - Edit existing thoughts with the explicit Edit button, then Save or Cancel.
-- Pan by dragging empty canvas (the default); hold Space while dragging to pan temporarily in either toolbar mode.
-- Click a thought to select it; hold Shift and drag empty canvas to marquee-select, or use the Select toolbar mode to marquee-select without a modifier. Shift-click adds or toggles thoughts in the selection.
-- Drag a thought from its top bar to move it; press Escape to clear the selection. Zoom with the wheel.
+- Pan by dragging empty canvas (the default); hold Space while dragging to temporarily pan in either toolbar mode. The toolbar reflects temporary Shift-to-Select and Space-to-Pan overrides.
+- Click a thought or its top bar to select it; hold Shift and drag empty canvas to marquee-select, or use the Select toolbar mode to marquee-select without a modifier. Shift-click adds or toggles thoughts in the selection.
+- Click empty background to clear the selection, use the toolbar's **Deselect all** action, or press Escape. Drag a thought from its top bar to move it. Zoom with the wheel.
 - Delete non-root thoughts and reparent their children to the deleted thought's parent.
 - Use **Delete All Children** in a node's ellipsis menu to remove its entire descendant subtree after confirmation.
 - Graph changes and node positions are saved to the same `.md` file.
