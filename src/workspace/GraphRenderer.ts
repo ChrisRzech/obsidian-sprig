@@ -394,7 +394,6 @@ export class GraphRenderer {
     for (let j = 0; j < columns; j++) distance[0][j] = j;
 
     for (let i = 1; i < rows; i++) {
-      let rowMinimum = Number.POSITIVE_INFINITY;
       for (let j = 1; j < columns; j++) {
         const cost = a[i - 1] === b[j - 1] ? 0 : 1;
         let value = Math.min(
@@ -406,9 +405,7 @@ export class GraphRenderer {
           value = Math.min(value, distance[i - 2][j - 2] + 1);
         }
         distance[i][j] = value;
-        rowMinimum = Math.min(rowMinimum, value);
       }
-      if (rowMinimum > limit) return limit + 1;
     }
 
     return distance[a.length][b.length];
