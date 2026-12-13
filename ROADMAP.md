@@ -107,12 +107,13 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] User verified selection toggling, single-node dragging, canvas panning, and marquee selection remain unaffected.
 
 ### Milestone 6 — Automatic graph layout
-**Status: Planned.**
+**Status: Implemented in PR #13; awaiting user build and Obsidian verification.**
 
-- [ ] Add an “Organize Graph” action in an unobtrusive location, without reintroducing a persistent toolbar.
-- [ ] Reorganize nodes into a readable left-to-right layout while preserving parent-child relationships.
-- [ ] Reduce overlaps and edge crossings where practical.
-- [ ] Show an explicit confirmation before applying because manual node positions will be replaced.
+- [x] Add an “Organize current Garden” command in the Obsidian Command Palette without reintroducing a persistent toolbar.
+- [x] Reorganize nodes into a left-to-right tree layout while preserving all parent-child relationships.
+- [x] Measure rendered thought heights and allocate non-overlapping vertical subtree space; preserve existing sibling order to reduce unnecessary edge crossings and layout surprises.
+- [x] Show an explicit confirmation that manual node positions will be replaced while thought content and relationships remain unchanged.
+- [ ] User verification: build the plugin and test organization on a Garden with multiple branches and variable-length thought content.
 - [ ] Once undo/redo is implemented, ensure layout changes can be reversed.
 
 ### Milestone 7 — Distraction-free workspace, navigation, and search
