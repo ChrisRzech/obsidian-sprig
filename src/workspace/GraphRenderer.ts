@@ -2,7 +2,7 @@ import { App, Component, MarkdownRenderer, Menu, Modal, Notice } from 'obsidian'
 import type SprigPlugin from '../main';
 import type { Graph } from '../graph/Graph';
 import type { Thought } from '../graph/Thought';
-import { validateGraph, createChild, deleteThought, getDescendants, deleteAllChildren } from '../graph/GraphOperations';
+import { validateGraph, createChild, deleteThought, getDescendants, deleteAllChildren, calculateTreeLayout } from '../graph/GraphOperations';
 
 const NODE_WIDTH = 300;
 const WORLD_PADDING = 220;
@@ -128,6 +128,32 @@ export class GraphRenderer {
         }
       }
     }
+  }
+
+  organizeGraph(): void {
+    if (!this.graph || !this.world || this.graph.nodes.size < 2) {
+      new Notice('Add more thoughts before organizing this Garden.');
+      return;
+    }
+
+    new OrganizeGardenModal(this.plugin.app, this.graph.nodes.size, () => {
+      if (!this.graph || !this.world) return;
+      const heights = new Map<string, number>();
+      this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach(node => {
+        const id = node.dataset.thoughtId;
+        if (id) heights.set(id, node.offsetHeight);
+      });
+
+      const positions = calculateTreeLayout(this.graph, heights);
+      for (const [id, position] of positions) {
+        const thought = this.graph.nodes.get(id);
+        if (thought) thought.position = position;
+      }
+
+      this.requestSave();
+      void this.refresh();
+      new Notice(`Organized ${positions.size} thoughts.`);
+    }).open();
   }
 
   unload(): void {
@@ -704,3 +730,32 @@ class DeleteDescendantsModal extends Modal {
     this.contentEl.empty();
   }
 }
+\nclass OrganizeGardenModal extends Modal {
+  constructor(app: App, private thoughtCount: number, private onConfirm: () => void) {
+    super(app);
+  }
+
+  onOpen(): void {
+    const { contentEl } = this;
+    contentEl.empty();
+    contentEl.createEl('h2', { text: 'Organize this Garden?' });
+    contentEl.createEl('p', {
+      text: `This will automatically arrange all ${this.thoughtCount} thoughts into a left-to-right layout. Your current manual node positions will be replaced; thought content and parent-child relationships will remain unchanged.`
+    });
+
+    const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
+    const cancel = buttons.createEl('button', { text: 'Cancel' });
+    cancel.addEventListener('click', () => this.close());
+
+    const confirm = buttons.createEl('button', { text: 'Organize Garden', cls: 'mod-cta' });
+    confirm.addEventListener('click', () => {
+      this.close();
+      this.onConfirm();
+    });
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
+  }
+}
+
