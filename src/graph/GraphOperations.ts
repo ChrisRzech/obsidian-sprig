@@ -78,11 +78,17 @@ export function calculateTreeLayout(
   graph: Graph,
   nodeHeights: ReadonlyMap<string, number>,
   horizontalGap = 180,
-  verticalGap = 36
+  verticalGap = 36,
+  rootId?: string
 ): Map<string, { x: number; y: number }> {
-  const root = getRootThought(graph);
+  // With no rootId, organize the complete Garden from its true root. When a
+  // rootId is supplied, organize only that thought's descendants and keep
+  // the selected thought anchored at its existing position.
+  const root = rootId ? graph.nodes.get(rootId) : getRootThought(graph);
   const positions = new Map<string, { x: number; y: number }>();
   if (!root) return positions;
+  const originX = root.position.x;
+  const originY = root.position.y;
 
   const children = new Map<string, Thought[]>();
   for (const thought of graph.nodes.values()) {
@@ -120,19 +126,19 @@ export function calculateTreeLayout(
     const height = heights.get(thought.id) ?? 180;
     const subtreeHeight = subtreeHeights.get(thought.id) ?? height;
     positions.set(thought.id, {
-      x: depth * (300 + horizontalGap),
-      // The root defines the Garden's coordinate origin. Descendants remain
-      // centered within their allocated subtree bands.
-      y: thought.parentId === null ? 0 : top + (subtreeHeight - height) / 2
+      x: originX + depth * (300 + horizontalGap),
+      // The layout root stays anchored; descendants remain centered within
+      // their allocated subtree bands.
+      y: depth === 0 ? originY : top + (subtreeHeight - height) / 2
     });
 
     const descendants = children.get(thought.id) ?? [];
     const childrenHeight = descendants.reduce(
       (total, child) => total + (subtreeHeights.get(child.id) ?? 180), 0
     ) + Math.max(0, descendants.length - 1) * verticalGap;
-    // Center the complete child group on its parent node. The root is fixed
-    // at y=0, so its children may extend above or below that coordinate.
-    const parentY = thought.parentId === null ? 0 : top + (subtreeHeight - height) / 2;
+    // Center the complete child group on its parent node. The layout root
+    // remains fixed at its origin, while its children may extend either way.
+    const parentY = depth === 0 ? originY : top + (subtreeHeight - height) / 2;
     let childTop = parentY + (height - childrenHeight) / 2;
     for (const child of descendants) {
       const childHeight = subtreeHeights.get(child.id) ?? 180;
