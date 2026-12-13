@@ -64,8 +64,9 @@ class SprigView extends TextFileView {
   getIcon(): string { return 'git-branch'; }
 
   async onOpen(): Promise<void> {
-    // TextFileView can deliver data before or after onOpen. Both paths render.
-    this.renderView();
+    // If setViewData ran first, its render is already mounted. Avoid starting
+    // a second asynchronous GraphRenderer render over the same container.
+    if (!this.workspaceEl) this.renderView();
   }
 
   getViewData(): string {
