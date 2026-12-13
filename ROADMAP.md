@@ -32,6 +32,8 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Each file independently stores one graph, including thought content, relationships, and node positions. The file is the source of truth.
 - Garden files open in the graphical workspace automatically when selected in Obsidian's File Explorer; ordinary .md notes remain unaffected.
 - Renaming or moving a Garden file should not break its graph identity.
+- Garden metadata is standardized: `sprig-plugin: graph` is the canonical file discriminator; `sprig.version` is the data-format version; `sprig.id` is the stable Garden identifier. Legacy files without the discriminator remain supported only when they contain the historical Sprig metadata and thought-block markers, and are upgraded to the canonical discriminator when Sprig saves them.
+- New Garden files use data-format version 1. Unsupported future versions are rejected with a clear error instead of being parsed as version 1.
 - Initial graph structure has exactly one root and one parent per non-root thought. Multiple-parent thoughts are deferred.
 
 ## Milestones
@@ -56,22 +58,23 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add a safeguard/confirmation when deleting a substantial subtree (user-verified).
 
 ### Milestone 3 — Multiple Gardens
-**Status: Experimental Markdown routing implementation on a separate branch, following Kanban's TextFileView and selective view-routing pattern. PR #4 retains the user-tested .sprig implementation as the fallback. The new .md routing build and Obsidian verification are pending.**
+**Status: Markdown Garden routing and canonical metadata implementation are on PR #5. The user has confirmed that Markdown files are recognized and rendered as Gardens. Remaining routing, compatibility, persistence, and version-validation checks are pending. PR #4 retains the earlier .sprig implementation as a fallback until PR #5 is accepted.**
 
 - [x] Register Sprig's TextFileView with Obsidian's registerView().
 - [x] Keep graph data in Markdown frontmatter and thought-boundary blocks.
 - [x] Create new Gardens as uniquely named .md files at the vault root.
 - [x] Open newly created Gardens directly in Sprig's custom view.
-- [x] Add lifecycle-managed WorkspaceLeaf.setViewState() interception using monkey-around, selectively routing only marked Sprig files.
-- [ ] Verify the plugin builds with the Markdown routing patch.
-- [ ] Verify the command creates untitled-sprig-garden.md and numbered variants.
-- [ ] Verify a newly created Garden opens graphically and displays its empty root thought.
-- [ ] Verify an existing Garden opened from File Explorer routes to Sprig after Obsidian has loaded its metadata cache.
+- [x] Add lifecycle-managed WorkspaceLeaf.setViewState() interception using monkey-around, selectively routing Sprig Garden files.
+- [x] Define one canonical discriminator and separate data-format version and Garden identity metadata.
+- [x] Centralize canonical and legacy Garden recognition in the graph-file persistence layer.
+- [x] Upgrade legacy Garden metadata to the canonical discriminator on the next save.
+- [x] Reject unsupported declared data-format versions with a clear load error.
+- [ ] Verify legacy Gardens without the explicit discriminator still open graphically after an Obsidian restart.
 - [ ] Verify ordinary .md notes continue opening normally.
 - [ ] Verify multiple Gardens can be open independently.
 - [ ] Verify graph edits and node positions persist after closing and reopening.
 - [ ] Verify renaming/moving a Garden preserves its graph identity.
-- [ ] Preserve compatibility with existing Sprig graph serialization.
+- [ ] Build and test the updated routing and metadata implementation in Obsidian.
 
 ### Milestone 4 — Workspace interaction modes
 **Status: Planned.**
@@ -116,9 +119,9 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 ## Development and verification policy
 
-- Use trunk as the default integration branch. Implement changes on focused feature branches and submit pull requests against trunk; do not commit directly to trunk.
+- Use `trunk` as the default integration branch. Implement changes on focused feature branches and submit pull requests against `trunk`; do not commit directly to `trunk`.
 - Preserve the existing Git repository and history unless a separately approved history rewrite is requested.
-- Source deliveries must include this ROADMAP.md whenever status, priorities, or design decisions change.
+- Source deliveries must include this `ROADMAP.md` whenever status, priorities, or design decisions change.
 - Every source-code delivery must include the complete Ubuntu terminal commands needed to update the existing project, install dependencies, build, and package a deployable Obsidian plugin ZIP.
-- The deployable ZIP must contain a top-level sprig/ directory with manifest.json, main.js, and styles.css, ready to extract into .obsidian/plugins/.
+- The deployable ZIP must contain a top-level `sprig/` directory with `manifest.json`, `main.js`, and `styles.css`, ready to extract into `.obsidian/plugins/`.
 - Do not mark work complete or claim tests/builds passed unless they were actually run and verified.
