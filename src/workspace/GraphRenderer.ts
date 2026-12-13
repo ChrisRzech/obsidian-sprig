@@ -238,7 +238,7 @@ export class GraphRenderer {
       const width = container.clientWidth;
       const height = container.clientHeight;
       if (width <= 0 || height <= 0) return false;
-      const node = this.world.querySelector<HTMLElement>(\`[data-thought-id="\${CSS.escape(thought.id)}"]\`);
+      const node = this.world.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(thought.id)}"]`);
       const nodeHeight = node?.offsetHeight || 180;
       const thoughtCenterX = thought.position.x + this.offsetX + NODE_WIDTH / 2;
       const thoughtCenterY = thought.position.y + this.offsetY + nodeHeight / 2;
@@ -277,7 +277,7 @@ export class GraphRenderer {
     });
     results.createDiv({
       cls: 'sprig-search-count',
-      text: matches.length === 1 ? '1 matching thought' : \`\${matches.length} matching thoughts\`
+      text: matches.length === 1 ? '1 matching thought' : `${matches.length} matching thoughts`
     });
     if (matches.length === 0) {
       results.createDiv({ cls: 'sprig-search-empty', text: 'No matching thoughts' });
@@ -306,7 +306,7 @@ export class GraphRenderer {
     const firstMatch = positions.length ? Math.min(...positions) : 0;
     const start = Math.max(0, firstMatch - 42);
     const end = Math.min(normalized.length, start + 110);
-    return \`\${start > 0 ? '…' : ''}\${normalized.slice(start, end)}\${end < normalized.length ? '…' : ''}\`;
+    return `${start > 0 ? '…' : ''}${normalized.slice(start, end)}${end < normalized.length ? '…' : ''}`;
   }
 
   private getBounds() {
