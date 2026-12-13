@@ -730,7 +730,8 @@ class DeleteDescendantsModal extends Modal {
     this.contentEl.empty();
   }
 }
-\nclass OrganizeGardenModal extends Modal {
+
+class OrganizeGardenModal extends Modal {
   constructor(app: App, private thoughtCount: number, private onConfirm: () => void) {
     super(app);
   }
