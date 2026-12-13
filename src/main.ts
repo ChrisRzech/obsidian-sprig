@@ -2,6 +2,7 @@ import { Plugin, WorkspaceLeaf, TextFileView, Notice, TFile } from 'obsidian';
 import { around } from 'monkey-around';
 import { GraphRenderer } from './workspace/GraphRenderer';
 import { GraphManager } from './persistence/GraphManager';
+import { hasLegacySprigMetadata, isSprigGardenFrontmatter } from './persistence/GraphFile';
 
 export const SPRIG_VIEW_TYPE = 'sprig-workspace';
 
@@ -22,13 +23,9 @@ export default class SprigPlugin extends Plugin {
   }
 
   /**
-   * Markdown files normally open in Obsidian's built-in Markdown view.
-   * Follow Kanban's approach: intercept the leaf's view selection, inspect
-   * the target file's frontmatter, and substitute Sprig's TextFileView only
-   * when the file is explicitly marked as a Sprig graph.
-   *
-   * The patch is registered with the Plugin component so it is removed when
-   * Sprig unloads. All unrelated view changes pass through unchanged.
+   * Route only Sprig Garden files to the custom view. New files use the
+   * explicit sprig-plugin discriminator. Older files are checked against
+   * their historical metadata and thought-block signature before routing.
    */
   private registerMarkdownGardenRouting(): void {
     const app = this.app;
@@ -43,14 +40,16 @@ export default class SprigPlugin extends Plugin {
 
             if (abstractFile instanceof TFile) {
               const cache = app.metadataCache.getFileCache(abstractFile);
-              let isGarden = GraphManager.isGraphFrontmatter(cache?.frontmatter);
+              const frontmatter = cache?.frontmatter;
+              let isGarden = isSprigGardenFrontmatter(frontmatter);
 
-              // Metadata may not have been indexed yet during vault startup.
-              if (!cache) {
+              // Only read legacy candidates (or files not indexed yet). This
+              // keeps ordinary Markdown notes on Obsidian's normal path.
+              if (!isGarden && (!cache || hasLegacySprigMetadata(frontmatter))) {
                 try {
-                  isGarden = GraphManager.isGraphContent(
-                    await app.vault.cachedRead(abstractFile)
-                  );
+                  const content = await app.vault.cachedRead(abstractFile);
+                  const manager = new GraphManager(app);
+                  isGarden = manager.isGardenContent(content);
                 } catch {
                   // A failed read must not prevent Obsidian opening the note.
                 }
@@ -86,8 +85,6 @@ export default class SprigPlugin extends Plugin {
     }
 
     const leaf = this.app.workspace.getLeaf(true);
-    // New files are opened directly in Sprig. Later File Explorer opens are
-    // routed by registerMarkdownGardenRouting() using the frontmatter marker.
     await leaf.setViewState({
       type: SPRIG_VIEW_TYPE,
       state: { file: file.path }
