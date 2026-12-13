@@ -70,19 +70,26 @@ export class GraphRenderer {
       return;
     }
 
-    const organizeButton = container.createEl('button', {
-      cls: 'sprig-organize-button',
-      text: 'Organize Garden',
-      attr: {
-        'aria-label': 'Organize Garden',
-        title: 'Arrange thoughts into a left-to-right layout'
-      }
-    });
-    organizeButton.addEventListener('pointerdown', event => event.stopPropagation());
-    organizeButton.addEventListener('click', event => {
-      event.stopPropagation();
-      this.organizeGraph();
-    });
+    // Keep essential workspace navigation visible and self-explanatory.
+    // These controls are intentionally compact so they remain discoverable
+    // without competing with the Garden itself.
+    const actions = container.createDiv({ cls: 'sprig-workspace-actions' });
+    const addAction = (label: string, description: string, onClick: () => void): void => {
+      const button = actions.createEl('button', {
+        cls: 'sprig-workspace-action',
+        text: label,
+        attr: { 'aria-label': label, title: description }
+      });
+      button.addEventListener('pointerdown', event => event.stopPropagation());
+      button.addEventListener('click', event => {
+        event.stopPropagation();
+        onClick();
+      });
+    };
+
+    addAction('Go to Root', 'Center the view on the Garden root thought', () => this.goToRoot());
+    addAction('Fit Garden', 'Zoom and center the entire Garden in the available view', () => this.fitGarden());
+    addAction('Organize Garden', 'Arrange thoughts into a left-to-right layout', () => this.organizeGraph());
 
     const bounds = this.getBounds();
     const worldWidth = Math.max(1100, bounds.maxX - bounds.minX + WORLD_PADDING * 2);
