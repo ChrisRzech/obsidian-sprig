@@ -121,7 +121,9 @@ export function calculateTreeLayout(
     const subtreeHeight = subtreeHeights.get(thought.id) ?? height;
     positions.set(thought.id, {
       x: depth * (300 + horizontalGap),
-      y: top + (subtreeHeight - height) / 2
+      // The root defines the Garden's coordinate origin. Descendants remain
+      // centered within their allocated subtree bands.
+      y: thought.parentId === null ? 0 : top + (subtreeHeight - height) / 2
     });
 
     const descendants = children.get(thought.id) ?? [];
