@@ -2,23 +2,29 @@
 
 This project builds the Sprig Obsidian plugin.
 
-## Build
+## Build and package
 
-Requires Node.js and npm.
+Requires Node.js, npm, and the `zip` command.
 
-Run `npm install`, then `npm run build`.
+Run `npm install` once after cloning or updating dependencies. To build and package a deployable plugin archive, run:
 
-The build produces `main.js` alongside `manifest.json` and `styles.css`.
+```bash
+npm run package
+```
+
+This command runs the TypeScript checks and production build, then creates a versioned archive at `dist/sprig-<version>.zip`. The archive contains the required `sprig/` plugin directory with `manifest.json`, `main.js`, and `styles.css`. The `dist/` directory is generated output and is not committed.
+
+The ZIP is ready to extract into an Obsidian vault's `.obsidian/plugins/` directory or attach to a GitHub Release. The script does not publish a release or create a Git tag; those remain deliberate release actions.
 
 ## Install in Obsidian
 
-Copy `manifest.json`, `main.js`, and `styles.css` into:
+Extract the generated `dist/sprig-<version>.zip` into:
 
 ```text
-<Vault>/.obsidian/plugins/sprig/
+<Vault>/.obsidian/plugins/
 ```
 
-Enable Sprig in Obsidian's Community Plugins settings.
+This creates `<Vault>/.obsidian/plugins/sprig/`. Reload Obsidian and enable Sprig in Community Plugins if it is not already enabled.
 
 ## Creating and opening Gardens
 
