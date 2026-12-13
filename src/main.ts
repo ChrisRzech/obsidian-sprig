@@ -27,6 +27,28 @@ export default class SprigPlugin extends Plugin {
         return true;
       }
     });
+
+    this.addCommand({
+      id: 'fit-current-garden',
+      name: 'Fit current Garden to view',
+      checkCallback: checking => {
+        const view = this.app.workspace.getActiveViewOfType(SprigView);
+        if (!view) return false;
+        if (!checking) view.fitGarden();
+        return true;
+      }
+    });
+
+    this.addCommand({
+      id: 'go-to-garden-root',
+      name: 'Go to Garden root',
+      checkCallback: checking => {
+        const view = this.app.workspace.getActiveViewOfType(SprigView);
+        if (!view) return false;
+        if (!checking) view.goToRoot();
+        return true;
+      }
+    });
   }
 
   onunload(): void {
@@ -106,8 +128,6 @@ class SprigView extends TextFileView {
   private manager: GraphManager;
   private renderer: GraphRenderer | null = null;
   private workspaceEl: HTMLDivElement | null = null;
-  private titleEl: HTMLDivElement | null = null;
-  private subtitleEl: HTMLDivElement | null = null;
   private pendingLoadError: string | null = null;
 
   constructor(leaf: WorkspaceLeaf, private plugin: SprigPlugin) {
@@ -152,8 +172,6 @@ class SprigView extends TextFileView {
   async onClose(): Promise<void> {
     this.clear();
     this.workspaceEl = null;
-    this.titleEl = null;
-    this.subtitleEl = null;
     this.contentEl.empty();
   }
 
@@ -161,17 +179,18 @@ class SprigView extends TextFileView {
     this.renderer?.organizeGraph();
   }
 
+  fitGarden(): void {
+    this.renderer?.fitGarden();
+  }
+
+  goToRoot(): void {
+    this.renderer?.goToRoot();
+  }
+
   private renderView(): void {
     this.contentEl.empty();
     this.contentEl.addClass('sprig-view');
-    const header = this.contentEl.createDiv({ cls: 'sprig-header' });
-    this.titleEl = header.createDiv({ cls: 'sprig-header-title', text: 'Sprig' });
-    this.subtitleEl = header.createDiv({
-      cls: 'sprig-header-subtitle',
-      text: 'Explore the connections between your thoughts.'
-    });
     this.workspaceEl = this.contentEl.createDiv({ cls: 'sprig-workspace' });
-    this.updateHeader();
     if (this.pendingLoadError) {
       this.showError(this.pendingLoadError);
     } else if (this.manager.graph) {
@@ -189,11 +208,6 @@ class SprigView extends TextFileView {
     } catch (error) {
       this.showError(error instanceof Error ? error.message : String(error));
     }
-  }
-
-  private updateHeader(): void {
-    if (this.titleEl) this.titleEl.setText(this.file?.basename ?? 'Sprig');
-    if (this.subtitleEl) this.subtitleEl.setText(this.file?.path ?? 'No garden selected');
   }
 
   private showError(message: string): void {
