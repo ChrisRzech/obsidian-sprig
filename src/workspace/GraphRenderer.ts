@@ -596,7 +596,7 @@ export class GraphRenderer {
         .setDisabled(descendantCount === 0)
         .onClick(() => this.confirmDeleteAllChildren(thought)));
       menu.addSeparator();
-      menu.addItem(item => item.setTitle('Delete thought').setIcon('trash').onClick(() => this.removeThought(thought)));
+      menu.addItem(item => item.setTitle('Delete thought').setIcon('trash').onClick(() => this.confirmDeleteThought(thought)));
       menu.showAtMouseEvent(e as MouseEvent);
     });
 
@@ -756,7 +756,7 @@ export class GraphRenderer {
     }).open();
   }
 
-  private removeThought(thought: Thought): void {
+  private confirmDeleteThought(thought: Thought): void {
     if (!this.graph || this.graph.nodes.size <= 1) {
       new Notice('The root thought cannot be deleted while it is the only thought.');
       return;
@@ -765,10 +765,18 @@ export class GraphRenderer {
       new Notice('The root thought cannot be deleted.');
       return;
     }
-    this.history.record(this.graph);
-    deleteThought(this.graph, thought);
-    this.requestSave();
-    void this.refresh();
+
+    const directChildCount = [...this.graph.nodes.values()]
+      .filter(candidate => candidate.parentId === thought.id).length;
+
+    new DeleteThoughtModal(this.plugin.app, directChildCount, () => {
+      if (!this.graph || !this.graph.nodes.has(thought.id) || thought.parentId === null) return;
+      this.history.record(this.graph);
+      deleteThought(this.graph, thought);
+      this.selectedThoughtIds.delete(thought.id);
+      this.requestSave();
+      void this.refresh();
+    }).open();
   }
 
   private async refresh(): Promise<void> {
@@ -1094,6 +1102,39 @@ export class GraphRenderer {
     this.translateY = py - worldY * nextZoom;
     this.updateTransform();
   };
+}
+
+class DeleteThoughtModal extends Modal {
+  constructor(app: App, private directChildCount: number, private onConfirm: () => void) {
+    super(app);
+  }
+
+  onOpen(): void {
+    const { contentEl } = this;
+    contentEl.empty();
+    contentEl.createEl('h2', { text: 'Delete this thought?' });
+
+    const impact = this.directChildCount > 0
+      ? `Its ${this.directChildCount} direct ${this.directChildCount === 1 ? 'child' : 'children'} will be reconnected to its parent. All descendant thoughts and their content will be preserved.`
+      : 'No other thoughts will be deleted.';
+    contentEl.createEl('p', {
+      text: `This will permanently delete the selected thought. ${impact} You can undo this action with Undo.`
+    });
+
+    const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
+    const cancel = buttons.createEl('button', { text: 'Cancel' });
+    cancel.addEventListener('click', () => this.close());
+
+    const confirm = buttons.createEl('button', { text: 'Delete thought', cls: 'mod-warning' });
+    confirm.addEventListener('click', () => {
+      this.close();
+      this.onConfirm();
+    });
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
+  }
 }
 
 class DeleteDescendantsModal extends Modal {
