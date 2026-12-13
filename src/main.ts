@@ -8,49 +8,23 @@ export default class SprigPlugin extends Plugin {
   async onload(): Promise<void> {
     this.registerView(SPRIG_VIEW_TYPE, leaf => new SprigView(leaf, this));
 
-    this.addRibbonIcon('git-branch', 'Open Sprig workspace', () => {
-      void this.openCurrentOrCreate();
-    });
-
-    this.addCommand({
-      id: 'open-sprig-workspace',
-      name: 'Open Sprig workspace',
-      callback: () => { void this.openCurrentOrCreate(); }
-    });
-
+    // Garden creation is the only user-facing Sprig command.
     this.addCommand({
       id: 'create-new-garden',
       name: 'Create new garden',
       callback: () => { void this.createNewGraph(); }
     });
 
-    this.addCommand({
-      id: 'convert-current-note-to-garden',
-      name: 'Convert current note to garden',
-      callback: () => { void this.convertCurrentNote(); }
-    });
-
-    this.addCommand({
-      id: 'open-current-garden',
-      name: 'Open current note as garden',
-      callback: () => { void this.openCurrentGraph(); }
-    });
+    // Ordinary Markdown notes stay in the Markdown view. Garden files
+    // automatically open in the graph workspace when selected in Obsidian.
+    this.registerEvent(this.app.workspace.on('file-open', file => {
+      if (!file || file.extension !== 'md') return;
+      void this.openGardenInActiveLeaf(file);
+    }));
   }
 
   onunload(): void {
     this.app.workspace.detachLeavesOfType(SPRIG_VIEW_TYPE);
-  }
-
-  private async openCurrentOrCreate(): Promise<void> {
-    const file = this.app.workspace.getActiveFile();
-    if (file?.extension === 'md') {
-      const content = await this.app.vault.cachedRead(file);
-      if (GraphManager.isGraphContent(content)) {
-        await this.openGraph(file);
-        return;
-      }
-    }
-    await this.createNewGraph();
   }
 
   private async createNewGraph(): Promise<void> {
@@ -63,37 +37,32 @@ export default class SprigPlugin extends Plugin {
     }
   }
 
-  private async convertCurrentNote(): Promise<void> {
-    const file = this.app.workspace.getActiveFile();
-    if (!file || file.extension !== 'md') {
-      new Notice('Open a Markdown note before converting it to a garden.');
-      return;
-    }
-
+  private async openGardenInActiveLeaf(file: TFile): Promise<void> {
     try {
-      const manager = new GraphManager(this.app);
-      await manager.convert(file);
-      await this.openGraph(file);
-      new Notice(`Converted "${file.basename}" into a garden.`);
+      const content = await this.app.vault.cachedRead(file);
+      if (!GraphManager.isGraphContent(content)) return;
+
+      const targetLeaf = this.app.workspace.activeLeaf;
+      if (!targetLeaf) return;
+
+      const existing = this.app.workspace.getLeavesOfType(SPRIG_VIEW_TYPE)
+        .find(leaf => leaf.view instanceof SprigView && leaf.view.file?.path === file.path);
+
+      if (existing && existing !== targetLeaf) {
+        this.app.workspace.revealLeaf(existing);
+        return;
+      }
+
+      if (targetLeaf.view.getViewType() === SPRIG_VIEW_TYPE) return;
+
+      await targetLeaf.setViewState({
+        type: SPRIG_VIEW_TYPE,
+        state: { file: file.path },
+        active: true
+      });
     } catch (error) {
-      new Notice(`Sprig could not convert this note: ${String(error)}`);
+      new Notice(`Sprig could not open this garden: ${String(error)}`);
     }
-  }
-
-  private async openCurrentGraph(): Promise<void> {
-    const file = this.app.workspace.getActiveFile();
-    if (!file || file.extension !== 'md') {
-      new Notice('Open a garden file first.');
-      return;
-    }
-
-    const content = await this.app.vault.cachedRead(file);
-    if (!GraphManager.isGraphContent(content)) {
-      new Notice('The current note is not a garden. Use "Convert current note to garden" first.');
-      return;
-    }
-
-    await this.openGraph(file);
   }
 
   private async openGraph(file: TFile): Promise<void> {
