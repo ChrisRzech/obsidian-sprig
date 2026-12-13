@@ -27,10 +27,10 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Deleting a non-root node reconnects its children to its parent. For multiple children, each is reparented to the deleted node's parent.
 - Root deletion requires separate behavior and is not part of the current prototype.
 - A future “move under another thought” action may change a node's parent.
-- A Garden is an independent thought graph stored in its own readable Markdown-based `.sprig` file. Obsidian's native extension registration associates `.sprig` files with Sprig's TextFileView.
-- Users create Gardens from Obsidian's Command Palette with the sole Sprig command `Sprig: Create new garden`. Each invocation creates a new, uniquely named `.sprig` file at the vault root; multiple Gardens may coexist.
+- A Garden is an independent thought graph stored in its own readable Markdown .md file. Sprig selectively routes files marked with sprig-plugin: graph frontmatter to its custom TextFileView.
+- Users create Gardens from Obsidian's Command Palette with the sole Sprig command Sprig: Create new garden. Each invocation creates a new, uniquely named .md file at the vault root; multiple Gardens may coexist.
 - Each file independently stores one graph, including thought content, relationships, and node positions. The file is the source of truth.
-- Garden files open in the graphical workspace automatically when selected in Obsidian's File Explorer; ordinary `.md` notes remain unaffected.
+- Garden files open in the graphical workspace automatically when selected in Obsidian's File Explorer; ordinary .md notes remain unaffected.
 - Renaming or moving a Garden file should not break its graph identity.
 - Initial graph structure has exactly one root and one parent per non-root thought. Multiple-parent thoughts are deferred.
 
@@ -56,18 +56,19 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add a safeguard/confirmation when deleting a substantial subtree (user-verified).
 
 ### Milestone 3 — Multiple Gardens
-**Status: Reworked to use Obsidian's native custom-extension association, matching the core Kanban TextFileView architecture. Implementation is on PR #4; build and Obsidian verification are pending.**
+**Status: Experimental Markdown routing implementation on a separate branch, following Kanban's TextFileView and selective view-routing pattern. PR #4 retains the user-tested .sprig implementation as the fallback. The new .md routing build and Obsidian verification are pending.**
 
 - [x] Register Sprig's TextFileView with Obsidian's registerView().
-- [x] Register the .sprig extension with registerExtensions() so Obsidian selects Sprig's view natively.
-- [x] Remove workspace setViewState interception and MetadataCache-based Markdown rerouting.
-- [x] Create new Gardens as uniquely named .sprig files at the vault root and open them through leaf.openFile(file).
-- [x] Parse supplied file data and render from setViewData(), while also rendering on onOpen() to tolerate either lifecycle order.
-- [ ] Verify the plugin loads without errors and Obsidian opens .sprig files in the graphical view.
-- [ ] Verify the command creates the expected file; repeated invocations create unique files.
-- [ ] Verify an empty root thought is visible and ready for typing.
-- [ ] Verify existing .sprig files open from the File Explorer and multiple files can be open in separate leaves.
+- [x] Keep graph data in Markdown frontmatter and thought-boundary blocks.
+- [x] Create new Gardens as uniquely named .md files at the vault root.
+- [x] Open newly created Gardens directly in Sprig's custom view.
+- [x] Add lifecycle-managed WorkspaceLeaf.setViewState() interception using monkey-around, selectively routing only marked Sprig files.
+- [ ] Verify the plugin builds with the Markdown routing patch.
+- [ ] Verify the command creates untitled-sprig-garden.md and numbered variants.
+- [ ] Verify a newly created Garden opens graphically and displays its empty root thought.
+- [ ] Verify an existing Garden opened from File Explorer routes to Sprig after Obsidian has loaded its metadata cache.
 - [ ] Verify ordinary .md notes continue opening normally.
+- [ ] Verify multiple Gardens can be open independently.
 - [ ] Verify graph edits and node positions persist after closing and reopening.
 - [ ] Verify renaming/moving a Garden preserves its graph identity.
 - [ ] Preserve compatibility with existing Sprig graph serialization.
@@ -110,14 +111,14 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - **Move thought under another thought — Medium / unprioritized.** A future action to change a node's parent.
 - **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
 - **Undo/redo for graph operations — Future consideration.** Not yet committed to an active milestone.
-- **Additional graph navigation and management improvements — Unprioritized.
+- **Additional graph navigation and management improvements — Unprioritized.**
 - **Keyboard selection shortcuts — Low priority / supplementary.** Toolbar interactions remain the discoverable primary method.
 
 ## Development and verification policy
 
-- Use `trunk` as the default integration branch. Implement changes on focused feature branches and submit pull requests against `trunk`; do not commit directly to `trunk`.
+- Use trunk as the default integration branch. Implement changes on focused feature branches and submit pull requests against trunk; do not commit directly to trunk.
 - Preserve the existing Git repository and history unless a separately approved history rewrite is requested.
-- Source deliveries must include this `ROADMAP.md` whenever status, priorities, or design decisions change.
+- Source deliveries must include this ROADMAP.md whenever status, priorities, or design decisions change.
 - Every source-code delivery must include the complete Ubuntu terminal commands needed to update the existing project, install dependencies, build, and package a deployable Obsidian plugin ZIP.
-- The deployable ZIP must contain a top-level `sprig/` directory with `manifest.json`, `main.js`, and `styles.css`, ready to extract into `.obsidian/plugins/`.
+- The deployable ZIP must contain a top-level sprig/ directory with manifest.json, main.js, and styles.css, ready to extract into .obsidian/plugins/.
 - Do not mark work complete or claim tests/builds passed unless they were actually run and verified.
