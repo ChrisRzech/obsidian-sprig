@@ -1,4 +1,4 @@
-import { Plugin, WorkspaceLeaf, ItemView, Notice, TFile, ViewState } from 'obsidian';
+import { Plugin, WorkspaceLeaf, FileView, Notice, TFile, ViewState } from 'obsidian';
 import { around } from 'monkey-around';
 import { GraphRenderer } from './workspace/GraphRenderer';
 import { GraphManager } from './persistence/GraphManager';
@@ -16,31 +16,45 @@ export default class SprigPlugin extends Plugin {
       callback: () => { void this.createNewGraph(); }
     });
 
-    // Intercept Obsidian's view selection before it creates a Markdown view.
-    // This is the same integration point used by Obsidian's Kanban plugin:
-    // marked garden files open directly in Sprig, while ordinary notes remain
-    // in the built-in Markdown view.
+    // Obsidian does not expose a frontmatter-conditional view registration API.
+    // Route marked Markdown files before the Markdown view is constructed.
+    // MetadataCache is a fast positive lookup; read the file when it has no
+    // confirmed marker so startup/cache timing cannot silently bypass Sprig.
     const app = this.app;
     this.register(around(WorkspaceLeaf.prototype, {
       setViewState(next: WorkspaceLeaf['setViewState']) {
-        return function (
+        return async function (
           this: WorkspaceLeaf,
           state: ViewState,
           eState?: Record<string, unknown>
         ): Promise<void> {
           const filePath = state.type === 'markdown' && state.state?.file;
           if (typeof filePath === 'string') {
-            const frontmatter = app.metadataCache.getCache(filePath)?.frontmatter;
-            if (frontmatter?.['sprig-plugin'] === 'graph') {
-              const sprigState: ViewState = {
-                ...state,
-                type: SPRIG_VIEW_TYPE
-              };
-              return next.call(this, sprigState, eState);
+            const cachedFrontmatter = app.metadataCache.getCache(filePath)?.frontmatter;
+            let isGarden = cachedFrontmatter?.['sprig-plugin'] === 'graph';
+
+            if (!isGarden) {
+              const abstractFile = app.vault.getAbstractFileByPath(filePath);
+              if (abstractFile instanceof TFile) {
+                try {
+                  const content = await app.vault.cachedRead(abstractFile);
+                  isGarden = GraphManager.isGraphContent(content);
+                } catch (error) {
+                  // A failed detection must not prevent an ordinary Markdown
+                  // file from opening in Obsidian's native view.
+                  console.error('Sprig could not inspect a Markdown file:', filePath, error);
+                }
+              }
+            }
+
+            if (isGarden) {
+              const sprigState: ViewState = { ...state, type: SPRIG_VIEW_TYPE };
+              await next.call(this, sprigState, eState);
+              return;
             }
           }
 
-          return next.call(this, state, eState);
+          await next.call(this, state, eState);
         };
       }
     }));
@@ -79,8 +93,7 @@ export default class SprigPlugin extends Plugin {
   }
 }
 
-class SprigView extends ItemView {
-  file: TFile | null = null;
+class SprigView extends FileView {
   private manager: GraphManager;
   private renderer: GraphRenderer | null = null;
   private workspaceEl: HTMLDivElement | null = null;
@@ -99,21 +112,6 @@ class SprigView extends ItemView {
 
   getState(): Record<string, unknown> {
     return { file: this.file?.path ?? null };
-  }
-
-  async setState(state: unknown): Promise<void> {
-    const path = typeof state === 'object' && state !== null && 'file' in state
-      ? (state as { file?: unknown }).file
-      : null;
-    if (typeof path !== 'string') return;
-
-    const file = this.app.vault.getFileByPath(path);
-    if (!file) {
-      this.file = null;
-      this.showError(`The Sprig file "${path}" could not be found.`);
-      return;
-    }
-    await this.loadFile(file);
   }
 
   async onOpen(): Promise<void> {
@@ -136,7 +134,6 @@ class SprigView extends ItemView {
     }));
     this.registerEvent(this.app.vault.on('delete', file => {
       if (file === this.file) {
-        this.file = null;
         this.renderer?.unload();
         this.renderer = null;
         this.manager.clear();
@@ -144,7 +141,29 @@ class SprigView extends ItemView {
       }
     }));
 
+    // FileView may deliver the file before or after onOpen, depending on the
+    // workspace restoration path. onLoadFile also renders when the view exists.
     if (this.file) await this.loadFile(this.file);
+  }
+
+  async onLoadFile(file: TFile): Promise<void> {
+    await this.loadFile(file);
+  }
+
+  async onUnloadFile(file: TFile): Promise<void> {
+    if (this.file !== file) return;
+    try {
+      await this.manager.save();
+    } catch (error) {
+      new Notice(`Sprig could not save: ${String(error)}`);
+    }
+    this.renderer?.unload();
+    this.renderer = null;
+    this.manager.clear();
+  }
+
+  async onRename(file: TFile): Promise<void> {
+    if (this.file === file) this.updateHeader();
   }
 
   async onClose(): Promise<void> {
@@ -160,7 +179,6 @@ class SprigView extends ItemView {
   }
 
   private async loadFile(file: TFile): Promise<void> {
-    this.file = file;
     this.updateHeader();
     if (!this.workspaceEl) return;
 
