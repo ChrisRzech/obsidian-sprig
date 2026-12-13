@@ -125,7 +125,8 @@ export function parseGraph(markdown: string): Graph {
 export function isSprigFile(content: string): boolean {
   const frontmatter = getGraphFrontmatter(content);
   if (isSprigGardenFrontmatter(frontmatter)) return true;
-  return hasLegacySprigMetadata(frontmatter) && content.includes(BEGIN);
+  return hasLegacySprigMetadata(frontmatter) &&
+    content.includes(BEGIN) && content.includes(END);
 }
 
 export function getNoteBody(markdown: string): string {
