@@ -14,8 +14,9 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Opening a graph starts at its root thought, centered in the viewport.
 - A thought node has content, not a separate title field. Content may be a sentence, question, fragment, or longer Markdown.
 - Thought content is real selectable and editable text, not a rasterized image.
-- Clicking thought content enters inline editing.
-- Creating a child from a node-local plus button places it to the right of its parent, spaces siblings, and immediately enters editing mode.
+- Editing existing thought content requires an explicit Edit button; clicking or dragging over the body must not enter edit mode.
+- Edit mode exposes explicit Save and Cancel controls. Unsaved edits are committed only by Save; Cancel discards them.
+- Creating a child from a node-local plus button places it to the right of its parent, spaces siblings, and immediately enters editing mode as a direct capture action.
 - Nodes grow to accommodate content within reasonable layout limits.
 - Nodes can be freely repositioned; positions persist.
 - A dedicated node drag bar separates node movement from text selection and editing.
@@ -30,16 +31,16 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Multiple Sprig files may exist anywhere in a vault; no special folder or extension is required.
 - Each file independently stores one graph, including thought content, relationships, and node positions. The Markdown file is the source of truth; Graph and Text views operate on the same file without duplicate content.
 - Renaming or moving a Sprig file should not break its graph identity.
-- Initial graph structure has exactly one root and one parent per non-root thought. Multiple-parent thoughts are deferred research.
+- Initial graph structure has exactly one root and one parent per non-root thought. Multiple-parent thoughts are deferred.
 
 ## Milestones
 
 ### Milestone 1 — Core functionality stabilization
-**Status: In progress; reported issues remain unresolved.**
+**Status: In progress; viewport stability, node sizing, and the explicit editing workflow have been confirmed in Obsidian. Graph integrity and save/reopen persistence remain to be verified.**
 
-- [ ] Preserve the exact viewport transform when nodes are deleted or graph data is otherwise mutated.
-- [ ] Keep node dimensions and content layout consistent between display and inline-edit modes, including long thoughts.
-- [ ] Isolate text selection to the individual node being interacted with; prevent selection from flowing across adjacent nodes.
+- [x] Preserve the viewport when nodes are deleted (user-tested).
+- [x] Keep node dimensions from shrinking when editing long content (user-tested).
+- [x] Require explicit Edit, Save, and Cancel actions for editing existing thought content (user-tested).
 - [ ] Ensure text editing, text selection, node dragging, and canvas panning do not interfere with one another.
 - [ ] Verify graph integrity after create, edit, delete, and reparent operations.
 - [ ] Verify graph and node-position persistence after closing and reopening the workspace.
@@ -96,7 +97,10 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 ## Deferred backlog
 
+- **Cross-node text selection — Deferred; tracked by [Issue #2](https://github.com/ChrisRzech/sprig/issues/2).** Drag-selecting text from one thought into another can select text in the second node. The attempted boundary-handling implementation was removed from the active code because it did not resolve the issue. Preserve normal text selection within a thought when revisiting this bug.
 - **Multi-node deletion — Low priority / nice-to-have.** Explicitly deferred until core interactions and higher-priority graph features mature.
+- **Horizontal node resizing — Low priority / usability issue.** Nodes currently have a fixed width; long unwrapped content such as fenced code blocks can overflow the right edge. Allowing users to resize node width is useful but does not block current functionality.
+- **Delete confirmation — Planned usability safeguard.** Show a confirmation dialog whenever a node deletion is requested, before changing the graph. This applies to every supported node-deletion action; deleting a subtree should also clearly communicate the scope of what will be removed.
 - **Move thought under another thought — Medium / unprioritized.** A future action to change a node's parent.
 - **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
 - **Undo/redo for graph operations — Future consideration.** Not yet committed to an active milestone.
@@ -105,7 +109,8 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 ## Development and verification policy
 
-- Preserve the existing Git repository and history when applying updates.
+- Use `trunk` as the default integration branch. Implement changes on focused feature branches and submit pull requests against `trunk`; do not commit directly to `trunk`.
+- Preserve the existing Git repository and history unless a separately approved history rewrite is requested.
 - Source deliveries must include this `ROADMAP.md` whenever status, priorities, or design decisions change.
 - Every source-code delivery must include the complete Ubuntu terminal commands needed to update the existing project, install dependencies, build, and package a deployable Obsidian plugin ZIP.
 - The deployable ZIP must contain a top-level `sprig/` directory with `manifest.json`, `main.js`, and `styles.css`, ready to extract into `.obsidian/plugins/`.
