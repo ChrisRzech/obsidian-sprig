@@ -5,6 +5,7 @@ import {
   serializeGraph,
   parseGraph,
   isSprigFile,
+  getGraphFrontmatter,
   type SprigFrontmatter
 } from './GraphFile';
 
@@ -47,7 +48,7 @@ export class GraphManager {
   async load(file: TFile): Promise<Graph> {
     const content = await this.app.vault.cachedRead(file);
     if (!isSprigFile(content)) {
-      throw new Error('This note is not marked as a garden. Convert it first using the Sprig command.');
+      throw new Error('This file is not a Sprig garden.');
     }
 
     this.file = file;
@@ -110,14 +111,4 @@ export class GraphManager {
     }
   }
 
-  private async writeInitial(content: string): Promise<void> {
-    if (!this.file) return;
-    this.writing = true;
-    try {
-      await this.app.vault.modify(this.file, content);
-      this.lastSavedContent = content;
-    } finally {
-      this.writing = false;
-    }
-  }
 }
