@@ -55,9 +55,10 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add a safeguard/confirmation when deleting a substantial subtree (user-verified).
 
 ### Milestone 3 — Multiple Gardens
-**Status: Reworked on the current feature branch to use Obsidian's TextFileView lifecycle and deferred MetadataCache routing; build and Obsidian verification are pending.**
+**Status: Reworked on the current feature branch to use Obsidian's TextFileView lifecycle and deferred MetadataCache routing; build and Obsidian verification are pending. Load errors are now retained until the view is mounted, preventing silent blank views when a Garden cannot be parsed.**
 
 - [ ] Recognize garden files using YAML frontmatter metadata (`sprig-plugin: graph`).
+- [x] Retain parse/render errors across TextFileView initialization so early file-load failures are displayed rather than silently producing a blank view.
 - [ ] Make the sole command, `Sprig: Create new garden`, create a uniquely named standalone Markdown file at the vault root (`untitled-sprig-garden.md`, then numbered suffixes), open it immediately, and support unlimited independent gardens in one vault.
 - [ ] Store each graph's content, parent-child relationships, and node positions in its own Markdown file.
 - [ ] Automatically route marked files to the graphical view using cached frontmatter; if cache data is not ready at click time, reroute after MetadataCache reports the file's parsed metadata. Also inspect already-open leaves after workspace layout restoration.
