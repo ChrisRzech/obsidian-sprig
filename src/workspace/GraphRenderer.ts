@@ -186,6 +186,13 @@ export class GraphRenderer {
       e.stopPropagation();
       const menu = new Menu();
       menu.addItem(item => item.setTitle('Create child thought').setIcon('plus').onClick(() => void this.addChild(thought)));
+      const descendantCount = this.graph ? getDescendants(this.graph, thought.id).length : 0;
+      menu.addItem(item => item
+        .setTitle('Delete all children')
+        .setIcon('trash-2')
+        .setDisabled(descendantCount === 0)
+        .onClick(() => this.confirmDeleteAllChildren(thought)));
+      menu.addSeparator();
       menu.addItem(item => item.setTitle('Delete thought').setIcon('trash').onClick(() => this.removeThought(thought)));
       menu.showAtMouseEvent(e as MouseEvent);
     });
