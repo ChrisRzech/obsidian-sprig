@@ -857,6 +857,7 @@ export class GraphRenderer {
     document.addEventListener('pointermove', this.onPointerMove, true);
     document.addEventListener('pointerup', this.onPointerUp, true);
     document.addEventListener('pointercancel', this.onPointerUp, true);
+    document.addEventListener('keydown', this.onKeyDown, true);
     window.addEventListener('blur', this.onWindowBlur);
     this.viewport.addEventListener('wheel', this.onWheel, { passive: false, capture: true });
   }
@@ -866,9 +867,43 @@ export class GraphRenderer {
     document.removeEventListener('pointermove', this.onPointerMove, true);
     document.removeEventListener('pointerup', this.onPointerUp, true);
     document.removeEventListener('pointercancel', this.onPointerUp, true);
+    document.removeEventListener('keydown', this.onKeyDown, true);
     window.removeEventListener('blur', this.onWindowBlur);
     this.viewport?.removeEventListener('wheel', this.onWheel, true);
   }
+
+  private onKeyDown = (event: KeyboardEvent): void => {
+    if (!this.viewport || event.defaultPrevented || event.isComposing) return;
+
+    // Shortcuts are active only for the currently focused Garden view. A
+    // document-level listener also works when the canvas itself has focus
+    // implicitly (for example, after clicking empty background).
+    const activeView = this.plugin.app.workspace.activeLeaf?.view;
+    if (!activeView?.containerEl.contains(this.viewport)) return;
+
+    const target = event.target;
+    const activeElement = document.activeElement;
+    const isEditable = (element: EventTarget | Element | null): boolean =>
+      element instanceof HTMLElement && !!element.closest(
+        'input, textarea, select, [contenteditable="true"], [role="textbox"], .cm-content'
+      );
+    if (isEditable(target) || isEditable(activeElement)) return;
+
+    // Ignore shortcuts originating in Obsidian chrome or modal dialogs. The
+    // body is allowed because clicking the canvas often leaves it focused.
+    if (target instanceof Node && target !== document.body && !this.viewport.contains(target)) return;
+
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const key = event.key.toLowerCase();
+    const isUndo = key === 'z' && !event.shiftKey;
+    const isRedo = key === 'y' || (key === 'z' && event.shiftKey);
+    if (!isUndo && !isRedo) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    if (isUndo) this.undo();
+    else this.redo();
+  };
 
   private onPointerDown = (event: PointerEvent): void => {
     if (!this.viewport || event.button !== 0 || this.interaction) return;
