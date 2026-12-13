@@ -9,19 +9,8 @@ export class GraphManager {
 
   constructor(private app: App) {}
 
-  static isGraphContent(content: string): boolean {
+  isGardenContent(content: string): boolean {
     return isSprigFile(content);
-  }
-
-  static isGraphFrontmatter(frontmatter: unknown): boolean {
-    if (typeof frontmatter !== 'object' || frontmatter === null || Array.isArray(frontmatter)) {
-      return false;
-    }
-    const data = frontmatter as Record<string, unknown>;
-    if (data['sprig-plugin'] === 'graph') return true;
-    const sprig = data.sprig;
-    return typeof sprig === 'object' && sprig !== null &&
-      typeof (sprig as Record<string, unknown>).id === 'string';
   }
 
   async createNew(): Promise<TFile> {
