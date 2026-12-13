@@ -31,24 +31,25 @@ export default class SprigPlugin extends Plugin {
    * Sprig unloads. All unrelated view changes pass through unchanged.
    */
   private registerMarkdownGardenRouting(): void {
+    const app = this.app;
     this.register(around(WorkspaceLeaf.prototype as any, {
       setViewState: (next: (...args: any[]) => Promise<void>) =>
         async function (this: WorkspaceLeaf, state: any, ...args: any[]): Promise<void> {
           if (state?.type === 'markdown') {
             const filePath = state.state?.file;
             const abstractFile = typeof filePath === 'string'
-              ? this.view.app.vault.getAbstractFileByPath(filePath)
+              ? app.vault.getAbstractFileByPath(filePath)
               : null;
 
             if (abstractFile instanceof TFile) {
-              const cache = this.view.app.metadataCache.getFileCache(abstractFile);
+              const cache = app.metadataCache.getFileCache(abstractFile);
               let isGarden = GraphManager.isGraphFrontmatter(cache?.frontmatter);
 
               // Metadata may not have been indexed yet during vault startup.
               if (!cache) {
                 try {
                   isGarden = GraphManager.isGraphContent(
-                    await this.view.app.vault.cachedRead(abstractFile)
+                    await app.vault.cachedRead(abstractFile)
                   );
                 } catch {
                   // A failed read must not prevent Obsidian opening the note.
