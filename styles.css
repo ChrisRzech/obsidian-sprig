@@ -5,26 +5,6 @@
   overflow: hidden;
 }
 
-.sprig-header {
-  flex: 0 0 auto;
-  padding: 20px 24px 16px;
-  border-bottom: 1px solid var(--background-modifier-border);
-  background: var(--background-primary);
-  z-index: 2;
-}
-
-.sprig-header-title {
-  font-size: 1.35em;
-  font-weight: 650;
-  color: var(--text-normal);
-}
-
-.sprig-header-subtitle {
-  margin-top: 4px;
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
-}
-
 .sprig-workspace {
   position: relative;
   flex: 1 1 auto;
