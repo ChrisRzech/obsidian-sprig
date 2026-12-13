@@ -29,7 +29,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 
 - Dragging empty canvas pans the workspace; holding Shift while dragging empty canvas marquee-selects thoughts. Shift-click adds or toggles a thought in the selection.
-- Clicking empty background or pressing Escape clears the selection. There are no persistent interaction modes or mode toolbar.
+- Clicking empty background without dragging clears the selection; dragging the background pans while preserving selection. Escape does not clear workspace selection. There are no persistent interaction modes or mode toolbar.
 - Editing, text selection, node dragging, and canvas panning must have deliberate interaction boundaries. Do not globally disable text selection.
 - Deleting a non-root node reconnects its children to its parent. For multiple children, each is reparented to the deleted node's parent.
 - Root deletion requires separate behavior and is not part of the current prototype.
@@ -83,15 +83,15 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [ ] Exercise unsupported future data-format versions in Obsidian and confirm the load error behavior.
 
 ### Milestone 4 — Workspace interactions
-**Status: Implemented; pending user verification in Obsidian.**
+**Status: Implemented and user-verified in Obsidian (PR #9 merged).**
 
 - [x] Remove the interaction-mode toolbar; canvas behavior is gesture-driven.
 - [x] Drag empty canvas to pan; hold Shift while dragging empty canvas to marquee-select.
 - [x] Shift-click adds or toggles thoughts in the selection.
 - [x] Select thoughts by clicking their content or top bar; dragging the top bar also moves the thought.
-- [x] Clear selection by clicking empty background or pressing Escape.
+- [x] Clear selection only on a background click; background drags pan without deselecting.
 - [x] Keep node-local controls functional and preserve native text editing/selection.
-- [ ] Verify selection, panning, and their interaction boundaries in Obsidian.
+- [x] User verified selection, panning, click-versus-drag distinction, and interaction boundaries in Obsidian.
 
 ### Milestone 5 — Group movement
 **Status: Planned.**
@@ -127,6 +127,6 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Use `trunk` as the default integration branch. Implement changes on focused feature branches and submit pull requests against `trunk`; do not commit directly to `trunk`.
 - Preserve the existing Git repository and history unless a separately approved history rewrite is requested.
 - Source deliveries must include this `ROADMAP.md` whenever status, priorities, or design decisions change.
-- Every source-code delivery must include the complete Ubuntu terminal commands needed to update the existing project, install dependencies, build, and package a deployable Obsidian plugin ZIP.
-- The deployable ZIP must contain a top-level `sprig/` directory with `manifest.json`, `main.js`, and `styles.css`, ready to extract into `.obsidian/plugins/`.
+- Use `npm run package` to build and create a versioned deployable ZIP under `dist/`.
+- The packaging script validates required deployment files and creates an archive containing a top-level `sprig/` directory with `manifest.json`, `main.js`, and `styles.css`, ready to extract into `.obsidian/plugins/`.
 - Do not mark work complete or claim tests/builds passed unless they were actually run and verified.
