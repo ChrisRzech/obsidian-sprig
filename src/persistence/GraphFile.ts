@@ -28,7 +28,7 @@ export function getGraphFrontmatter(markdown: string): SprigFrontmatter {
  * The schema version is deliberately separate, under the sprig namespace.
  */
 export function isSprigGardenFrontmatter(frontmatter: unknown): boolean {
-  return asRecord(frontmatter)['sprig-plugin'] === 'graph';
+  return asRecord(frontmatter)['sprig-plugin'] === 'garden';
 }
 
 /**
@@ -44,7 +44,7 @@ export function serializeGraph(graph: Graph, existingFrontmatter: SprigFrontmatt
   const existingSprig = asRecord(existingFrontmatter.sprig);
   const frontmatter: SprigFrontmatter = {
     ...existingFrontmatter,
-    'sprig-plugin': 'graph',
+    'sprig-plugin': 'garden',
     sprig: { ...existingSprig, version: 1, id: graph.id }
   };
   const yaml = stringifyYaml(frontmatter).trimEnd();
