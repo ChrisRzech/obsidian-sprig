@@ -377,4 +377,28 @@
 
 .sprig-search-results {
   overscroll-behavior: contain;
+  scrollbar-width: auto;
+  scrollbar-color: var(--scrollbar-thumb-bg) var(--scrollbar-bg);
+}
+
+.sprig-search-results::-webkit-scrollbar {
+  width: 12px;
+}
+
+.sprig-search-results::-webkit-scrollbar-track {
+  background: var(--scrollbar-bg);
+  border-radius: 8px;
+}
+
+.sprig-search-results::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background: var(--scrollbar-thumb-bg);
+  background-clip: content-box;
+}
+
+.sprig-search-results::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-bg-hover);
+  background-clip: content-box;
 }
