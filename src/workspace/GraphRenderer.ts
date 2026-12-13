@@ -627,6 +627,18 @@ export class GraphRenderer {
       && Boolean(target.closest('textarea, input, select, [contenteditable="true"], .cm-content'));
   }
 
+  private onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || this.isEditableTarget(event.target)) return;
+    const workspaceActive = Boolean(this.viewport?.matches(':hover')
+      || (event.target instanceof Node && this.viewport?.contains(event.target)));
+    if (!workspaceActive) return;
+    this.clearSelection();
+    if (this.interaction?.kind === 'marquee') {
+      this.finishMarquee();
+      this.interaction = null;
+    }
+  };
+
   private onWindowBlur = (): void => {
     if (this.interaction?.kind === 'marquee') this.finishMarquee();
     this.interaction = null;
