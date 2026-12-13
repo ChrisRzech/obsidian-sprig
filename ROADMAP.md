@@ -11,6 +11,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 ## Confirmed product and interaction decisions
 
 - The graph workspace is strictly 2D and uses a dedicated Obsidian workspace view.
+- The Garden view should be distraction-free: remove the filename banner and avoid persistent interface chrome that competes with the Garden and its thought nodes.
 - Opening a graph starts at its root thought, centered in the viewport.
 - A thought node has content, not a separate title field. Content may be a sentence, question, fragment, or longer Markdown.
 - Thought content is real selectable and editable text, not a rasterized image.
@@ -105,11 +106,30 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 ### Milestone 6 — Automatic graph layout
 **Status: Planned.**
 
-- [ ] Add an “Organize Graph” action in the toolbar or menu.
+- [ ] Add an “Organize Graph” action in an unobtrusive location, without reintroducing a persistent toolbar.
 - [ ] Reorganize nodes into a readable left-to-right layout while preserving parent-child relationships.
 - [ ] Reduce overlaps and edge crossings where practical.
 - [ ] Show an explicit confirmation before applying because manual node positions will be replaced.
-- [ ] Consider undo support for layout changes as a future safeguard.
+- [ ] Once undo/redo is implemented, ensure layout changes can be reversed.
+
+### Milestone 7 — Distraction-free workspace, navigation, and search
+**Status: Planned.**
+
+- [ ] Remove the Garden filename banner so the Garden and its thought nodes occupy the workspace without unnecessary interface chrome.
+- [ ] Provide a command/control to fit the entire Garden within the current viewport.
+- [ ] Provide a command/control to recenter the viewport on the Garden's root thought.
+- [ ] Search the text of all thoughts in the current Garden and present matching thoughts as navigable results.
+- [ ] Investigate fuzzy matching for approximate words, partial recollections, and misspellings.
+- [ ] Investigate semantic search so users can find thoughts by remembering the underlying idea rather than the exact wording.
+- [ ] Evaluate implementation options with attention to local/offline operation, privacy, responsiveness, and avoiding a mandatory external AI service.
+
+### Milestone 8 — Undo and redo
+**Status: Planned.**
+
+- [ ] Provide undo and redo for thought-content edits.
+- [ ] Extend undo and redo to graph operations, including thought creation, deletion, and node movement (including group movement).
+- [ ] Preserve parent-child relationships, node positions, and serialized Garden data when operations are undone or redone.
+- [ ] Ensure undo/redo history behaves predictably across save operations and Garden close/reopen lifecycle.
 
 ## Deferred backlog
 
@@ -119,8 +139,6 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - **Delete confirmation — Planned usability safeguard.** Subtree deletion now has a confirmation dialog that states the number and scope of descendants and preserves the selected thought. A confirmation safeguard for the separate single-node deletion action remains to be implemented.
 - **Move thought under another thought — Medium / unprioritized.** A future action to change a node's parent.
 - **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
-- **Undo/redo for graph operations — Future consideration.** Not yet committed to an active milestone.
-- **Additional graph navigation and management improvements — Unprioritized.**
 
 ## Development and verification policy
 
