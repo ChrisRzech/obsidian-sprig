@@ -36,7 +36,8 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Root deletion requires separate behavior and is not part of the current prototype.
 - A future “move under another thought” action may change a node's parent.
 - A Garden is an independent thought graph stored in its own readable Markdown .md file. Sprig selectively routes files marked with sprig-plugin: garden frontmatter to its custom TextFileView.
-- Users create Gardens from Obsidian's Command Palette with the sole Sprig command Sprig: Create new garden. Each invocation creates a new, uniquely named .md file at the vault root; multiple Gardens may coexist.
+- Users create Gardens from Obsidian's Command Palette using Sprig: Create new garden. This is the only Command Palette action intended to remain. Existing legacy Sprig commands are temporary and should be removed as their functionality is made available through visible workspace controls or the view's pane menu. Each invocation creates a new, uniquely named .md file at the vault root; multiple Gardens may coexist.
+- Garden-level actions should be discoverable through visible workspace controls or the Garden view's existing Obsidian pane ellipsis menu. Do not add Command Palette commands without the user's explicit approval.
 - Each file independently stores one graph, including thought content, relationships, and node positions. The file is the source of truth.
 - Garden files open in the graphical workspace automatically when selected in Obsidian's File Explorer; ordinary .md notes remain unaffected.
 - Renaming or moving a Garden file should not break its graph identity.
@@ -109,7 +110,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 ### Milestone 6 — Automatic graph layout
 **Status: User-verified; merged through PR #13.**
 
-- [x] Add an unobtrusive “Organize Garden” button in the upper-right of the Garden viewport; retain the Command Palette command as a secondary access path.
+- [x] Add an unobtrusive “Organize Garden” button in the upper-right of the Garden viewport.
 - [x] Reorganize nodes into a left-to-right tree layout while preserving all parent-child relationships.
 - [x] Anchor the root thought at coordinate `(0, 0)`; calculate descendant positions relative to that fixed origin.
 - [x] Center each parent’s child group vertically around that parent, including the root, while allocating non-overlapping subtree space.
@@ -124,8 +125,9 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 **Status: In progress; workspace cleanup and viewport navigation are implemented in PR #14 and await user verification. Search remains the next implementation step.**
 
 - [ ] Remove the Garden filename banner so the Garden and its thought nodes occupy the workspace without unnecessary interface chrome (implemented in PR #14; awaiting user verification).
-- [ ] Provide a command/control to fit the entire Garden within the current viewport (visible workspace button implemented in PR #14; awaiting user verification).
-- [ ] Provide a command/control to recenter the viewport on the Garden's root thought (Command Palette action implemented in PR #14; awaiting user verification).
+- [ ] Provide a visible control and pane-menu action to fit the entire Garden within the current viewport (implemented in PR #14; awaiting user verification).
+- [ ] Provide a visible control and pane-menu action to recenter the viewport on the Garden's root thought (implemented in PR #14; awaiting user verification).
+- [ ] Add Garden-specific actions to the existing Obsidian pane ellipsis menu (Go to Garden root, Fit Garden to view, Organize Garden; implemented in PR #14; awaiting user verification).
 - [ ] Search the text of all thoughts in the current Garden and present matching thoughts as navigable results.
 - [ ] Investigate fuzzy matching for approximate words, partial recollections, and misspellings.
 - [ ] Investigate semantic search so users can find thoughts by remembering the underlying idea rather than the exact wording.
