@@ -27,10 +27,11 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Deleting a non-root node reconnects its children to its parent. For multiple children, each is reparented to the deleted node's parent.
 - Root deletion requires separate behavior and is not part of the current prototype.
 - A future “move under another thought” action may change a node's parent.
-- A garden is an independent thought graph stored in its own ordinary Markdown file, identified by YAML frontmatter containing `sprig-plugin: graph`.
-- Users create gardens from Obsidian's Command Palette with the sole Sprig command `Sprig: Create new garden`. Each invocation creates a new, independent Markdown file at the vault root; multiple gardens may coexist.
-- Each file independently stores one graph, including thought content, relationships, and node positions. The Markdown file is the source of truth. Garden files open in the graphical workspace automatically when selected in Obsidian's File Explorer; ordinary Markdown files remain unaffected. A text-view toggle is deferred.
-- Renaming or moving a garden file should not break its graph identity.
+- A Garden is an independent thought graph stored in its own readable Markdown-based `.sprig` file. Obsidian's native extension registration associates `.sprig` files with Sprig's TextFileView.
+- Users create Gardens from Obsidian's Command Palette with the sole Sprig command `Sprig: Create new garden`. Each invocation creates a new, uniquely named `.sprig` file at the vault root; multiple Gardens may coexist.
+- Each file independently stores one graph, including thought content, relationships, and node positions. The file is the source of truth.
+- Garden files open in the graphical workspace automatically when selected in Obsidian's File Explorer; ordinary `.md` notes remain unaffected.
+- Renaming or moving a Garden file should not break its graph identity.
 - Initial graph structure has exactly one root and one parent per non-root thought. Multiple-parent thoughts are deferred.
 
 ## Milestones
@@ -55,19 +56,21 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add a safeguard/confirmation when deleting a substantial subtree (user-verified).
 
 ### Milestone 3 — Multiple Gardens
-**Status: Reworked on the current feature branch to use Obsidian's TextFileView lifecycle and deferred MetadataCache routing; build and Obsidian verification are pending. Load errors are now retained until the view is mounted, preventing silent blank views when a Garden cannot be parsed.**
+**Status: Reworked to use Obsidian's native custom-extension association, matching the core Kanban TextFileView architecture. Implementation is on PR #4; build and Obsidian verification are pending.**
 
-- [ ] Recognize garden files using YAML frontmatter metadata (`sprig-plugin: graph`).
-- [x] Retain parse/render errors across TextFileView initialization so early file-load failures are displayed rather than silently producing a blank view.
-- [ ] Make the sole command, `Sprig: Create new garden`, create a uniquely named standalone Markdown file at the vault root (`untitled-sprig-garden.md`, then numbered suffixes), open it immediately, and support unlimited independent gardens in one vault.
-- [ ] Store each graph's content, parent-child relationships, and node positions in its own Markdown file.
-- [ ] Automatically route marked files to the graphical view using cached frontmatter; if cache data is not ready at click time, reroute after MetadataCache reports the file's parsed metadata. Also inspect already-open leaves after workspace layout restoration.
-- [ ] Use `TextFileView` so Obsidian owns file association, loading, saving, save debounce, and unload behavior; Sprig supplies graph serialization through `getViewData`, `setViewData`, and `clear`.
-- [ ] Preserve graph identity and data when a file is renamed or moved.
-- [ ] Initialize each new garden with one empty root thought and put it immediately into editing mode.
-- [ ] Keep the raw serialized Markdown hidden from the normal workflow; a text-view toggle is deferred.
-- [ ] Leave ordinary Markdown files unaffected unless they carry the Sprig marker.
-- [ ] Preserve compatibility with graph files created before the explicit frontmatter marker was introduced.
+- [x] Register Sprig's TextFileView with Obsidian's registerView().
+- [x] Register the .sprig extension with registerExtensions() so Obsidian selects Sprig's view natively.
+- [x] Remove workspace setViewState interception and MetadataCache-based Markdown rerouting.
+- [x] Create new Gardens as uniquely named .sprig files at the vault root and open them through leaf.openFile(file).
+- [x] Parse supplied file data and render from setViewData(), while also rendering on onOpen() to tolerate either lifecycle order.
+- [ ] Verify the plugin loads without errors and Obsidian opens .sprig files in the graphical view.
+- [ ] Verify the command creates the expected file; repeated invocations create unique files.
+- [ ] Verify an empty root thought is visible and ready for typing.
+- [ ] Verify existing .sprig files open from the File Explorer and multiple files can be open in separate leaves.
+- [ ] Verify ordinary .md notes continue opening normally.
+- [ ] Verify graph edits and node positions persist after closing and reopening.
+- [ ] Verify renaming/moving a Garden preserves its graph identity.
+- [ ] Preserve compatibility with existing Sprig graph serialization.
 
 ### Milestone 4 — Workspace interaction modes
 **Status: Planned.**
@@ -107,7 +110,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - **Move thought under another thought — Medium / unprioritized.** A future action to change a node's parent.
 - **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
 - **Undo/redo for graph operations — Future consideration.** Not yet committed to an active milestone.
-- **Additional graph navigation and management improvements — Unprioritized.**
+- **Additional graph navigation and management improvements — Unprioritized.
 - **Keyboard selection shortcuts — Low priority / supplementary.** Toolbar interactions remain the discoverable primary method.
 
 ## Development and verification policy
