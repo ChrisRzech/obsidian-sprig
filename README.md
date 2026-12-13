@@ -23,9 +23,9 @@ Copy `manifest.json`, `main.js`, and `styles.css` into:
 
 Enable Sprig in Obsidian's Community Plugins settings.
 
-## Working with Sprig graphs
+## Working with gardens
 
-A Sprig graph is an ordinary Markdown file with this YAML property:
+A garden is an ordinary Markdown file with this YAML property:
 
 ```yaml
 ---
@@ -33,15 +33,15 @@ sprig-plugin: graph
 ---
 ```
 
-Use **Create new Sprig graph** to create a graph in the `Sprig/` folder, or open any Markdown note and run **Convert current note to Sprig graph**. Conversion keeps the note's existing frontmatter properties and uses its current Markdown body as the root thought.
+Use **Sprig: Create new garden** in Obsidian's Command Palette (`Ctrl + P`) to create a new garden in the `Sprig/` folder, or open any Markdown note and run **Sprig: Convert current note to garden**. Conversion keeps the note's existing frontmatter properties and uses its current Markdown body as the root thought.
 
-Use **Open current note as Sprig graph** to open an already-designated graph in the graph workspace. The **Open Sprig workspace** command opens the active note if it is a Sprig graph; otherwise, it creates a new graph.
+Use **Sprig: Open current note as garden** to open an already-designated graph in the graph workspace. The **Open Sprig workspace** command opens the active note if it is a Sprig graph; otherwise, it creates a new graph.
 
-Each graph remains in its own Markdown file. Its YAML frontmatter stores the graph identity, and JSON thought-boundary comments store node IDs, parent relationships, and positions. The graph workspace and Obsidian's Markdown view operate on that same file.
+Each garden is stored in its own Markdown file. Repeating the creation command creates another independent garden (for example, `Garden.md`, `Garden 2.md`, and so on). Its YAML frontmatter stores the graph identity, and JSON thought-boundary comments store node IDs, parent relationships, and positions. The graph workspace and Obsidian's Markdown view operate on that same file.
 
-Older Sprig graph files created before the `sprig-plugin: graph` property was introduced remain supported. The next save adds the explicit marker.
+Older Sprig garden files created before the `sprig-plugin: graph` property was introduced remain supported. The next save adds the explicit marker.
 
-## Current graph interactions
+## Garden interactions
 
 - Create child thoughts from a node's plus button; new children enter inline editing immediately.
 - Edit existing thoughts with the explicit Edit button, then Save or Cancel.
