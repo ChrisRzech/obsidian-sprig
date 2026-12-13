@@ -240,22 +240,32 @@
   margin-top: 0;
 }
 
-.sprig-organize-button {
+.sprig-workspace-actions {
   position: absolute;
   top: 14px;
   right: 14px;
   z-index: 5;
-  padding: 7px 11px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
   border: 1px solid var(--background-modifier-border);
-  border-radius: 7px;
-  background: var(--background-secondary);
+  border-radius: 9px;
+  background: var(--background-primary);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+}
+
+.sprig-workspace-action {
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
   color: var(--text-muted);
   font-size: var(--font-ui-small);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   cursor: pointer;
 }
 
-.sprig-organize-button:hover {
+.sprig-workspace-action:hover {
   background: var(--background-modifier-hover);
   color: var(--text-normal);
 }
