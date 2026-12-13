@@ -373,6 +373,11 @@ export class GraphRenderer {
       menu.addItem(item => item.setTitle('Create child thought').setIcon('plus').onClick(() => void this.addChild(thought)));
       const descendantCount = this.graph ? getDescendants(this.graph, thought.id).length : 0;
       menu.addItem(item => item
+        .setTitle('Organize children')
+        .setIcon('git-branch')
+        .setDisabled(descendantCount === 0)
+        .onClick(() => this.confirmOrganizeChildren(thought)));
+      menu.addItem(item => item
         .setTitle('Delete all children')
         .setIcon('trash-2')
         .setDisabled(descendantCount === 0)
@@ -483,6 +488,35 @@ export class GraphRenderer {
     if (content && edit && save && cancel) {
       this.beginEditing(content, child, { edit, save, cancel });
     }
+  }
+
+  private confirmOrganizeChildren(thought: Thought): void {
+    if (!this.graph) return;
+    const descendantCount = getDescendants(this.graph, thought.id).length;
+    if (descendantCount === 0) return;
+
+    new OrganizeChildrenModal(this.plugin.app, descendantCount, () => {
+      if (!this.graph || !this.world || !this.graph.nodes.has(thought.id)) return;
+      const heights = new Map<string, number>();
+      this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach(node => {
+        const id = node.dataset.thoughtId;
+        if (id) heights.set(id, node.offsetHeight);
+      });
+
+      // The selected thought stays exactly where it is. Only its descendants
+      // receive new positions, with each child branch laid out to its right.
+      const positions = calculateTreeLayout(this.graph, heights, 180, 36, thought.id);
+      for (const [id, position] of positions) {
+        if (id === thought.id) continue;
+        const descendant = this.graph.nodes.get(id);
+        if (descendant) descendant.position = position;
+      }
+
+      this.requestSave();
+      void this.refresh().then(() => {
+        new Notice(`Organized ${descendantCount} thoughts beneath this thought.`);
+      });
+    }).open();
   }
 
   private confirmDeleteAllChildren(thought: Thought): void {
@@ -797,6 +831,36 @@ class DeleteDescendantsModal extends Modal {
     cancel.addEventListener('click', () => this.close());
 
     const confirm = buttons.createEl('button', { text: 'Delete all children', cls: 'mod-warning' });
+    confirm.addEventListener('click', () => {
+      this.close();
+      this.onConfirm();
+    });
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
+  }
+}
+
+class OrganizeChildrenModal extends Modal {
+  constructor(app: App, private descendantCount: number, private onConfirm: () => void) {
+    super(app);
+  }
+
+  onOpen(): void {
+    const { contentEl } = this;
+    contentEl.empty();
+    contentEl.createEl('h2', { text: 'Organize children?' });
+    const noun = this.descendantCount === 1 ? 'thought' : 'thoughts';
+    contentEl.createEl('p', {
+      text: `This will arrange all ${this.descendantCount} descendant ${noun} beneath the selected thought into a left-to-right layout. The selected thought will remain in its current position; only the positions of its descendants will change. Thought content and parent-child relationships will remain unchanged.`
+    });
+
+    const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
+    const cancel = buttons.createEl('button', { text: 'Cancel' });
+    cancel.addEventListener('click', () => this.close());
+
+    const confirm = buttons.createEl('button', { text: 'Organize children', cls: 'mod-cta' });
     confirm.addEventListener('click', () => {
       this.close();
       this.onConfirm();
