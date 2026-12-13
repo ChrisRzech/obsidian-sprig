@@ -122,15 +122,15 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Ensure layout changes can be reversed through undo/redo (PR #17; user-verified).
 
 ### Milestone 7 — Distraction-free workspace, navigation, and search
-**Status: In progress; workspace cleanup and viewport navigation are user-verified and merged through PR #14. Local substring search is user-verified; typo-tolerant fuzzy matching is in implementation and awaiting user testing.**
+**Status: Complete; workspace cleanup, viewport navigation, local substring search, and typo-tolerant fuzzy search are implemented, merged, and user-verified. Semantic search remains deferred.**
 
 - [x] Remove the Garden filename banner so the Garden and its thought nodes occupy the workspace without unnecessary interface chrome (PR #14; user-verified).
 - [x] Provide a visible control and pane-menu action to fit the entire Garden within the current viewport (PR #14; user-verified).
 - [x] Provide a visible control and pane-menu action to recenter the viewport on the Garden's root thought (PR #14; user-verified).
 - [x] Add Garden-specific actions to the existing Obsidian pane ellipsis menu (Go to Garden root, Fit Garden to view, Organize Garden; PR #14; user-verified).
 - [x] Search the text of all thoughts in the current Garden and present matching thoughts as navigable results (local, offline substring search; PR #15 merged and user-verified).
-- [ ] Add local fuzzy matching for approximate words and misspellings; preserve exact-match priority and rank approximate matches by closeness (implementation in progress).
-- [ ] Semantic search is deferred: revisit only if real usage demonstrates a need that local keyword and fuzzy matching cannot meet.
+- [x] Add local fuzzy matching for approximate words and misspellings; preserve exact-match priority and rank approximate matches by closeness (PR #18; merged and user-verified).
+- [x] Defer semantic search unless real usage demonstrates a need that local keyword and fuzzy matching cannot meet; preserve offline operation and avoid a mandatory cloud service.
 - [x] Evaluate the initial search approach for local/offline operation, privacy, and responsiveness: substring matching runs in memory against the open Garden, with no external service or indexing dependency. Fuzzy and semantic search remain separate investigations.
 
 ### Milestone 8 — Undo and redo
