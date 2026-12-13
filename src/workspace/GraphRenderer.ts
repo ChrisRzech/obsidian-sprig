@@ -33,6 +33,7 @@ export class GraphRenderer {
   private zoom = 1;
   private interaction: Interaction = null;
   private mode: InteractionMode = 'pan';
+  private spacePanActive = false;
   private selectedThoughtIds = new Set<string>();
   private modeToolbar: HTMLDivElement | null = null;
   private marqueeElement: HTMLDivElement | null = null;
@@ -585,6 +586,9 @@ export class GraphRenderer {
     document.addEventListener('pointermove', this.onPointerMove, true);
     document.addEventListener('pointerup', this.onPointerUp, true);
     document.addEventListener('pointercancel', this.onPointerUp, true);
+    window.addEventListener('keydown', this.onKeyDown, true);
+    window.addEventListener('keyup', this.onKeyUp, true);
+    window.addEventListener('blur', this.onWindowBlur);
     this.viewport.addEventListener('wheel', this.onWheel, { passive: false, capture: true });
   }
 
@@ -593,6 +597,10 @@ export class GraphRenderer {
     document.removeEventListener('pointermove', this.onPointerMove, true);
     document.removeEventListener('pointerup', this.onPointerUp, true);
     document.removeEventListener('pointercancel', this.onPointerUp, true);
+    window.removeEventListener('keydown', this.onKeyDown, true);
+    window.removeEventListener('keyup', this.onKeyUp, true);
+    window.removeEventListener('blur', this.onWindowBlur);
+    this.spacePanActive = false;
     this.viewport?.removeEventListener('wheel', this.onWheel, true);
   }
 
@@ -600,24 +608,25 @@ export class GraphRenderer {
     if (!this.viewport || event.button !== 0 || this.interaction) return;
     const target = event.target as HTMLElement;
     if (target.closest('.sprig-mode-toolbar')) return;
+    // Let editors and rendered Markdown retain native text selection and input behavior.
+    if (target.closest('textarea, input, select, [contenteditable="true"], .cm-content')) return;
 
     const node = target.closest<HTMLElement>('.sprig-thought-node');
-    if (this.mode === 'select') {
-      if (node) {
-        if (!target.closest('button')) {
-          this.selectThought(node.dataset.thoughtId ?? '', event.shiftKey || event.ctrlKey || event.metaKey);
-        }
-        return;
-      }
-      this.startMarquee(event, event.shiftKey || event.ctrlKey || event.metaKey);
+    if (node) {
+      // The dedicated node bar remains the only node-movement handle.
+      // Its own pointer handler starts a node drag after this capture handler returns.
+      if (target.closest('.sprig-node-bar')) return;
+      this.selectThought(node.dataset.thoughtId ?? '', event.shiftKey || event.ctrlKey || event.metaKey);
       return;
     }
 
-    if (node) {
-      this.selectedThoughtIds.clear();
-      this.updateSelectedNodes();
+    const additive = event.shiftKey || event.ctrlKey || event.metaKey;
+    const shouldMarquee = !this.spacePanActive && (this.mode === 'select' || additive);
+    if (shouldMarquee) {
+      this.startMarquee(event, additive);
       return;
     }
+
     this.interaction = {
       kind: 'pan',
       pointerId: event.pointerId,
@@ -654,6 +663,39 @@ export class GraphRenderer {
     if (!this.interaction || event.pointerId !== this.interaction.pointerId) return;
     if (this.interaction.kind === 'node') this.requestSave();
     if (this.interaction.kind === 'marquee') this.finishMarquee();
+    this.interaction = null;
+    this.viewport?.removeClass('is-panning');
+  };
+
+  private isEditableTarget(target: EventTarget | null): boolean {
+    return target instanceof HTMLElement
+      && Boolean(target.closest('textarea, input, select, [contenteditable="true"], .cm-content'));
+  }
+
+  private onKeyDown = (event: KeyboardEvent): void => {
+    if (this.isEditableTarget(event.target)) return;
+    if (event.code === 'Space' || event.key === ' ') {
+      this.spacePanActive = true;
+      if (this.viewport) event.preventDefault();
+      return;
+    }
+    if (event.key === 'Escape' && this.selectedThoughtIds.size > 0) {
+      this.selectedThoughtIds.clear();
+      this.updateSelectedNodes();
+      if (this.interaction?.kind === 'marquee') {
+        this.finishMarquee();
+        this.interaction = null;
+      }
+    }
+  };
+
+  private onKeyUp = (event: KeyboardEvent): void => {
+    if (event.code === 'Space' || event.key === ' ') this.spacePanActive = false;
+  };
+
+  private onWindowBlur = (): void => {
+    this.spacePanActive = false;
+    if (this.interaction?.kind === 'marquee') this.finishMarquee();
     this.interaction = null;
     this.viewport?.removeClass('is-panning');
   };
