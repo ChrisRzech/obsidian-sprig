@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
 DIST_DIR="$ROOT_DIR/dist"
 STAGING_DIR="$DIST_DIR/.staging"
 PLUGIN_DIR="$STAGING_DIR/sprig"
