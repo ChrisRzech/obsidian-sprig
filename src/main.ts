@@ -2,11 +2,24 @@ import { Plugin, WorkspaceLeaf, TextFileView, Notice, TFile, Menu } from 'obsidi
 import { around } from 'monkey-around';
 import { GraphRenderer } from './workspace/GraphRenderer';
 import { GraphManager } from './persistence/GraphManager';
+import { GraphHistory } from './graph/GraphHistory';
+import type { Graph } from './graph/Graph';
 import { hasLegacySprigMetadata, isSprigGardenFrontmatter, isSprigFile } from './persistence/GraphFile';
 
 export const SPRIG_VIEW_TYPE = 'sprig-workspace';
 
 export default class SprigPlugin extends Plugin {
+  private readonly graphHistories = new Map<string, GraphHistory>();
+
+  getGraphHistory(graphId: string): GraphHistory {
+    let history = this.graphHistories.get(graphId);
+    if (!history) {
+      history = new GraphHistory();
+      this.graphHistories.set(graphId, history);
+    }
+    return history;
+  }
+
   async onload(): Promise<void> {
     this.registerView(SPRIG_VIEW_TYPE, leaf => new SprigView(leaf, this));
     this.registerMarkdownGardenRouting();
@@ -133,6 +146,19 @@ class SprigView extends TextFileView {
       .onClick(() => this.fitGarden()));
 
     menu.addItem(item => item
+      .setTitle('Undo')
+      .setIcon('undo')
+      .setDisabled(!this.renderer?.canUndo)
+      .onClick(() => this.undo()));
+
+    menu.addItem(item => item
+      .setTitle('Redo')
+      .setIcon('redo')
+      .setDisabled(!this.renderer?.canRedo)
+      .onClick(() => this.redo()));
+
+    menu.addSeparator();
+    menu.addItem(item => item
       .setTitle('Organize Garden')
       .setIcon('git-branch')
       .onClick(() => this.organizeGraph()));
@@ -173,6 +199,10 @@ class SprigView extends TextFileView {
     this.contentEl.empty();
   }
 
+  undo(): void { this.renderer?.undo(); }
+
+  redo(): void { this.renderer?.redo(); }
+
   organizeGraph(): void {
     this.renderer?.organizeGraph();
   }
@@ -201,7 +231,11 @@ class SprigView extends TextFileView {
   private async renderGraph(preserveViewport = false): Promise<void> {
     if (!this.workspaceEl || !this.manager.graph) return;
     try {
-      if (!this.renderer) this.renderer = new GraphRenderer(this.plugin, () => this.requestSave());
+      if (!this.renderer) this.renderer = new GraphRenderer(
+        this.plugin,
+        () => this.requestSave(),
+        this.plugin.getGraphHistory(this.manager.graph.id)
+      );
       await this.renderer.render(this.workspaceEl, this.manager.graph, preserveViewport);
     } catch (error) {
       this.showError(error instanceof Error ? error.message : String(error));

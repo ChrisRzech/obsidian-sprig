@@ -2,6 +2,7 @@ import { App, Component, MarkdownRenderer, Menu, Modal, Notice } from 'obsidian'
 import type SprigPlugin from '../main';
 import type { Graph } from '../graph/Graph';
 import type { Thought } from '../graph/Thought';
+import { GraphHistory, type GraphSnapshot } from '../graph/GraphHistory';
 import { validateGraph, createChild, deleteThought, getDescendants, deleteAllChildren, calculateTreeLayout } from '../graph/GraphOperations';
 
 const NODE_WIDTH = 300;
@@ -16,6 +17,7 @@ type Interaction =
       x: number;
       y: number;
       thoughts: Array<{ thought: Thought; startX: number; startY: number }>;
+      before: GraphSnapshot;
     }
   | { kind: 'marquee'; pointerId: number; x: number; y: number; additive: boolean; initialSelection: Set<string> }
   | null;
@@ -41,7 +43,28 @@ export class GraphRenderer {
   private marqueeElement: HTMLDivElement | null = null;
   private pendingCenterObserver: ResizeObserver | null = null;
 
-  constructor(private plugin: SprigPlugin, private onChange: () => void) { this.component.load(); }
+  constructor(
+    private plugin: SprigPlugin,
+    private onChange: () => void,
+    private history: GraphHistory
+  ) { this.component.load(); }
+
+  get canUndo(): boolean { return this.history.canUndo; }
+  get canRedo(): boolean { return this.history.canRedo; }
+
+  undo(): void {
+    if (!this.graph || !this.history.undo(this.graph)) return;
+    this.selectedThoughtIds = new Set([...this.selectedThoughtIds].filter(id => this.graph?.nodes.has(id)));
+    this.requestSave();
+    void this.refresh();
+  }
+
+  redo(): void {
+    if (!this.graph || !this.history.redo(this.graph)) return;
+    this.selectedThoughtIds = new Set([...this.selectedThoughtIds].filter(id => this.graph?.nodes.has(id)));
+    this.requestSave();
+    void this.refresh();
+  }
 
   async render(container: HTMLElement, graph: Graph, preserveViewport = false): Promise<void> {
     const hadViewport = preserveViewport && this.world !== null;
@@ -123,7 +146,7 @@ export class GraphRenderer {
     // These controls are intentionally compact so they remain discoverable
     // without competing with the Garden itself.
     const actions = container.createDiv({ cls: 'sprig-workspace-actions' });
-    const addAction = (label: string, description: string, onClick: () => void): void => {
+    const addAction = (label: string, description: string, onClick: () => void): HTMLButtonElement => {
       const button = actions.createEl('button', {
         cls: 'sprig-workspace-action',
         text: label,
@@ -134,8 +157,13 @@ export class GraphRenderer {
         event.stopPropagation();
         onClick();
       });
+      return button;
     };
 
+    const undoButton = addAction('Undo', 'Undo the most recent Garden change', () => this.undo());
+    undoButton.disabled = !this.history.canUndo;
+    const redoButton = addAction('Redo', 'Redo the most recently undone Garden change', () => this.redo());
+    redoButton.disabled = !this.history.canRedo;
     addAction('Go to Root', 'Center the view on the Garden root thought', () => this.goToRoot());
     addAction('Fit Garden', 'Zoom and center the entire Garden in the available view', () => this.fitGarden());
     addAction('Organize Garden', 'Arrange thoughts into a left-to-right layout', () => this.organizeGraph());
@@ -215,6 +243,10 @@ export class GraphRenderer {
       });
 
       const positions = calculateTreeLayout(this.graph, heights);
+      if ([...positions].some(([id, position]) => {
+        const current = this.graph?.nodes.get(id)?.position;
+        return current && (current.x !== position.x || current.y !== position.y);
+      })) this.history.record(this.graph);
       for (const [id, position] of positions) {
         const thought = this.graph.nodes.get(id);
         if (thought) thought.position = position;
@@ -560,6 +592,7 @@ export class GraphRenderer {
     editor: HTMLTextAreaElement,
     controls: NodeEditControls
   ): Promise<void> {
+    if (thought.content !== editor.value && this.graph) this.history.record(this.graph);
     thought.content = editor.value;
     content.removeClass('is-editing');
     controls.edit.hidden = false;
@@ -579,6 +612,7 @@ export class GraphRenderer {
 
   private async addChild(parent: Thought): Promise<void> {
     if (!this.graph || !this.world) return;
+    this.history.record(this.graph);
     const child = createChild(this.graph, parent);
     const layer = this.world.querySelector<HTMLElement>('.sprig-nodes-layer');
     if (!layer) return;
@@ -614,6 +648,11 @@ export class GraphRenderer {
       // The selected thought stays exactly where it is. Only its descendants
       // receive new positions, with each child branch laid out to its right.
       const positions = calculateTreeLayout(this.graph, heights, 180, 36, thought.id);
+      if ([...positions].some(([id, position]) => {
+        if (id === thought.id) return false;
+        const current = this.graph?.nodes.get(id)?.position;
+        return current && (current.x !== position.x || current.y !== position.y);
+      })) this.history.record(this.graph);
       for (const [id, position] of positions) {
         if (id === thought.id) continue;
         const descendant = this.graph.nodes.get(id);
@@ -634,6 +673,8 @@ export class GraphRenderer {
 
     new DeleteDescendantsModal(this.plugin.app, descendantCount, () => {
       if (!this.graph || !this.graph.nodes.has(thought.id)) return;
+      if (getDescendants(this.graph, thought.id).length === 0) return;
+      this.history.record(this.graph);
       const deletedCount = deleteAllChildren(this.graph, thought.id);
       if (deletedCount === 0) return;
       this.requestSave();
@@ -651,6 +692,7 @@ export class GraphRenderer {
       new Notice('The root thought cannot be deleted.');
       return;
     }
+    this.history.record(this.graph);
     deleteThought(this.graph, thought);
     this.requestSave();
     void this.refresh();
@@ -794,7 +836,8 @@ export class GraphRenderer {
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
-      thoughts: selectedThoughts
+      thoughts: selectedThoughts,
+      before: this.graph ? this.history.capture(this.graph) : { id: '', nodes: [] }
     };
     event.preventDefault();
     event.stopPropagation();
@@ -890,7 +933,7 @@ export class GraphRenderer {
 
   private onPointerUp = (event: PointerEvent): void => {
     if (!this.interaction || event.pointerId !== this.interaction.pointerId) return;
-    if (this.interaction.kind === 'node') this.requestSave();
+    if (this.interaction.kind === 'node') this.finishNodeMove(this.interaction);
     if (this.interaction.kind === 'marquee') this.finishMarquee();
     if (this.interaction.kind === 'pan') {
       const distance = Math.hypot(event.clientX - this.interaction.x, event.clientY - this.interaction.y);
@@ -900,11 +943,20 @@ export class GraphRenderer {
     this.viewport?.removeClass('is-panning');
   };
 
+  private finishNodeMove(interaction: Extract<Interaction, { kind: 'node' }>): void {
+    const moved = interaction.thoughts.some(item =>
+      item.thought.position.x !== item.startX || item.thought.position.y !== item.startY
+    );
+    if (!moved) return;
+    this.history.recordSnapshot(interaction.before);
+    this.requestSave();
+  }
+
   private onWindowBlur = (): void => {
     if (this.interaction?.kind === 'marquee') this.finishMarquee();
     // A window losing focus can interrupt the normal pointer-up lifecycle.
     // Persist any movement completed up to this point before clearing it.
-    if (this.interaction?.kind === 'node') this.requestSave();
+    if (this.interaction?.kind === 'node') this.finishNodeMove(this.interaction);
     this.interaction = null;
     this.viewport?.removeClass('is-panning');
   };
