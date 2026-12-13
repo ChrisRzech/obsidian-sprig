@@ -39,18 +39,16 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 ## Milestones
 
 ### Milestone 1 — Core functionality stabilization
-**Status: In progress; viewport stability, node sizing, explicit editing, and immediate save/reopen persistence for edits, child creation, deletion, and node movement have been confirmed by the user in Obsidian. Broader graph-integrity and interaction-boundary verification remains.**
+**Status: Complete; the user reports no outstanding issues with the current integrated implementation and has approved moving on.**
 
 - [x] Preserve the viewport when nodes are deleted (user-tested).
 - [x] Keep node dimensions from shrinking when editing long content (user-tested).
 - [x] Require explicit Edit, Save, and Cancel actions for editing existing thought content (user-tested).
-- [ ] Ensure text editing, text selection, node dragging, and canvas panning do not interfere with one another.
-- [ ] Verify graph integrity after create, edit, delete, and reparent operations.
+- [x] Preserve the intended boundaries between text editing, text selection, node dragging, and canvas panning (user sign-off on current implementation; cross-node selection remains deferred).
+- [x] Verify graph integrity after create, edit, delete, and reparent operations (user sign-off on current implementation).
 - [x] Remove the redundant renderer-side save timer and hand save requests immediately to Obsidian's TextFileView lifecycle (PR #7, user-tested).
 - [x] Verify that edits, child creation, deletion, and node movement persist when the Garden is closed immediately after the operation and reopened (user-tested).
-- [ ] Verify graph integrity after create, edit, delete, and reparent operations across a broader set of cases.
-- [ ] Ensure text editing, text selection, node dragging, and canvas panning do not interfere with one another.
-- [ ] Re-test existing working behavior: graph rendering, child creation, sibling spacing, inline editing, deletion, and child reconnection.
+- [x] Re-test existing working behavior: graph rendering, child creation, sibling spacing, inline editing, deletion, and child reconnection (user reports no outstanding issues).
 
 ### Milestone 2 — Descendant management
 **Status: Implemented and user-verified in Obsidian.**
@@ -78,15 +76,16 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [ ] Exercise unsupported future data-format versions in Obsidian and confirm the load error behavior.
 
 ### Milestone 4 — Workspace interaction modes
-**Status: Planned.**
+**Status: Implemented; pending user verification in Obsidian.**
 
-- [ ] Add a visible toolbar with Pan and Select modes.
-- [ ] In Pan mode, dragging empty canvas pans the workspace.
-- [ ] In Select mode, dragging empty canvas draws a rectangular marquee.
-- [ ] Make the active mode visually obvious.
-- [ ] Define click behavior in each mode.
-- [ ] Keep node-local controls functional in both modes.
-- [ ] Keyboard modifiers may supplement, but must not replace, discoverable toolbar controls.
+- [x] Add a visible toolbar with Pan and Select modes.
+- [x] In Pan mode, dragging empty canvas pans the workspace.
+- [x] In Select mode, dragging empty canvas draws a rectangular marquee.
+- [x] Make the active mode visually obvious.
+- [x] Define click behavior: in Select mode, clicking a thought selects it; clicking empty space clears selection; Shift/Ctrl/Cmd adds or toggles selection; dragging empty space selects intersecting thoughts.
+- [x] Keep node-local controls and node-bar dragging functional in both modes.
+- [x] Keyboard modifiers supplement, but do not replace, discoverable toolbar controls.
+- [ ] Verify both modes and their interaction boundaries in Obsidian.
 
 ### Milestone 5 — Group movement
 **Status: Planned.**
