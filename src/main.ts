@@ -20,6 +20,7 @@ export default class SprigPlugin extends Plugin {
     // Keep this interception synchronous: delaying the original view transition
     // while reading the file can prevent File Explorer opens from completing.
     const app = this.app;
+    const plugin = this;
     this.register(around(WorkspaceLeaf.prototype, {
       setViewState(next: WorkspaceLeaf['setViewState']) {
         return function (
