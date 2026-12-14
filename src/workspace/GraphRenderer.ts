@@ -41,6 +41,8 @@ export class GraphRenderer {
   private interaction: Interaction = null;
   private selectedThoughtIds = new Set<string>();
   private moveThoughtId: string | null = null;
+  private textSelectionPointerId: number | null = null;
+  private textSelectionThoughtId: string | null = null;
   private marqueeElement: HTMLDivElement | null = null;
   private pendingCenterObserver: ResizeObserver | null = null;
 
@@ -1041,6 +1043,7 @@ export class GraphRenderer {
   }
 
   private detachInteractions(): void {
+    this.endTextSelectionTracking();
     this.viewport?.removeEventListener('pointerdown', this.onPointerDown, true);
     document.removeEventListener('pointermove', this.onPointerMove, true);
     document.removeEventListener('pointerup', this.onPointerUp, true);
@@ -1089,6 +1092,28 @@ export class GraphRenderer {
     else this.redo();
   };
 
+  private beginTextSelectionTracking(pointerId: number, sourceNode: HTMLElement): void {
+    this.endTextSelectionTracking();
+    const thoughtId = sourceNode.dataset.thoughtId;
+    if (!thoughtId || !this.viewport) return;
+
+    this.textSelectionPointerId = pointerId;
+    this.textSelectionThoughtId = thoughtId;
+    sourceNode.addClass('is-text-selection-source');
+    this.viewport.addClass('is-selecting-thought-text');
+  }
+
+  private endTextSelectionTracking(): void {
+    if (this.textSelectionThoughtId) {
+      this.world
+        ?.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(this.textSelectionThoughtId)}"]`)
+        ?.removeClass('is-text-selection-source');
+    }
+    this.viewport?.removeClass('is-selecting-thought-text');
+    this.textSelectionPointerId = null;
+    this.textSelectionThoughtId = null;
+  }
+
   private onPointerDown = (event: PointerEvent): void => {
     if (!this.viewport || event.button !== 0 || this.interaction) return;
     const target = event.target as HTMLElement;
@@ -1123,6 +1148,11 @@ export class GraphRenderer {
       // thought so its drag bar can move the whole group.
       if (additive) this.selectThought(thoughtId, true);
       else if (!this.selectedThoughtIds.has(thoughtId)) this.selectThought(thoughtId, false);
+      // A native text-selection gesture is temporarily confined to its
+      // originating thought. Other nodes become non-selectable until release.
+      if (target.closest('.sprig-thought-content')) {
+        this.beginTextSelectionTracking(event.pointerId, node);
+      }
       // The dedicated node bar starts movement in its bubbling pointer handler.
       return;
     }
@@ -1172,6 +1202,7 @@ export class GraphRenderer {
   };
 
   private onPointerUp = (event: PointerEvent): void => {
+    if (this.textSelectionPointerId === event.pointerId) this.endTextSelectionTracking();
     if (!this.interaction || event.pointerId !== this.interaction.pointerId) return;
     if (this.interaction.kind === 'node') this.finishNodeMove(this.interaction);
     if (this.interaction.kind === 'marquee') this.finishMarquee();
@@ -1193,6 +1224,7 @@ export class GraphRenderer {
   }
 
   private onWindowBlur = (): void => {
+    this.endTextSelectionTracking();
     if (this.moveThoughtId) this.cancelMoveThought();
     if (this.interaction?.kind === 'marquee') this.finishMarquee();
     // A window losing focus can interrupt the normal pointer-up lifecycle.
