@@ -184,7 +184,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 These items are newly captured from user feedback. They are proposals, not implementation commitments; agree on behavior and priority before scheduling implementation.
 
-- **Center connection-line anchors — Proposed.** Attach each incoming/outgoing connection to the vertical midpoint of the relevant node edge (left or right), rather than a position biased toward the top. Recalculate anchors as node height or position changes.
+- **Center connection-line anchors — Implemented; pending user verification.** Connections attach to the vertical midpoint of each node's left/right edge, using rendered node heights. A `ResizeObserver` keeps endpoints aligned as thought content changes height, including while editing.
 - **Cycle through search results — Proposed.** Let users move to the previous and next matching thought from the search interface, navigating the Garden to each result in turn. Show the current result index and total (for example, “2 of 5”) and define whether navigation wraps at either end.
 - **Organize Garden tooltip wording and capitalization — Proposed / small polish.** Replace the current “Optimize” tooltip with “Organize Garden”. Audit action tooltips for consistent title-style capitalization, without changing the underlying action labels or behavior.
 - **Organize Garden icon — Proposed / design decision.** Evaluate Lucide's `arrow-down-wide-narrow` icon, a familiar sort-control metaphor. Because this action arranges a graph rather than sorting a list, compare it against a graph/layout-oriented icon (such as `workflow`) before choosing. No icon change is committed yet.
