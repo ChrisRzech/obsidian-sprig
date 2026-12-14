@@ -231,8 +231,11 @@ export class GraphRenderer {
       () => this.redo(),
     );
     redoButton.disabled = !this.history.canRedo;
-    addAction('Go to Root', 'crosshair', 'Center the view on the Garden root thought', () =>
-      this.goToRoot(),
+    addAction(
+      'Go to Root',
+      'crosshair',
+      'Center the view on the Garden root thought',
+      () => this.goToRoot(),
     );
     addAction(
       'Fit Garden',
