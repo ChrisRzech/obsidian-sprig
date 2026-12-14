@@ -19,6 +19,7 @@ function cloneThought(thought: Thought): Thought {
     parentId: thought.parentId,
     position: { x: thought.position.x, y: thought.position.y },
     content: thought.content,
+    outlineColor: thought.outlineColor,
   };
 }
 

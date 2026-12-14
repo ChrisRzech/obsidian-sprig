@@ -117,6 +117,22 @@ test('calculateTreeLayout keeps the root anchored and places descendants by dept
   assert.equal(positions.size, graph.nodes.size);
 });
 
+test('GraphHistory restores thought outline colors through undo and redo', () => {
+  const graph = createGraph();
+  const history = new GraphHistory();
+  const child = graph.nodes.get('child-a')!;
+
+  child.outlineColor = 'teal';
+  history.record(graph);
+  child.outlineColor = 'rose';
+
+  assert.equal(history.undo(graph), true);
+  assert.equal(graph.nodes.get('child-a')!.outlineColor, 'teal');
+
+  assert.equal(history.redo(graph), true);
+  assert.equal(graph.nodes.get('child-a')!.outlineColor, 'rose');
+});
+
 test('GraphHistory restores graph state through undo and redo', () => {
   const graph = createGraph();
   const history = new GraphHistory();

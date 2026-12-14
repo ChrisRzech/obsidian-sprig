@@ -1,5 +1,6 @@
 import { getFrontMatterInfo, parseYaml, stringifyYaml } from 'obsidian';
 import type { Graph } from '../graph/Graph';
+import { isThoughtOutlineColor } from '../graph/Thought';
 import type { Thought } from '../graph/Thought';
 
 const BEGIN = '<!-- {"sprig:thought:begin":';
@@ -48,7 +49,12 @@ export function serializeGraph(graph: Graph, existingFrontmatter: SprigFrontmatt
   const lines = ['---', yaml, '---', ''];
 
   for (const thought of graph.nodes.values()) {
-    const metadata = { id: thought.id, parent: thought.parentId, position: thought.position };
+    const metadata = {
+      id: thought.id,
+      parent: thought.parentId,
+      position: thought.position,
+      outlineColor: thought.outlineColor,
+    };
     lines.push(`${BEGIN}${JSON.stringify(metadata)}} -->`, '', thought.content, '', END, '');
   }
   return lines.join('\n');
@@ -77,6 +83,7 @@ export function parseGraph(markdown: string): Graph {
     id: string;
     parentId: string | null;
     position: { x: number; y: number };
+    outlineColor?: unknown;
     contentLines: string[];
   } | null = null;
   let inFence = false;
@@ -90,6 +97,7 @@ export function parseGraph(markdown: string): Graph {
         id: string;
         parent: string | null;
         position: { x: number; y: number };
+        outlineColor?: unknown;
       };
       if (
         !meta.id ||
@@ -103,6 +111,7 @@ export function parseGraph(markdown: string): Graph {
         id: meta.id,
         parentId: meta.parent,
         position: meta.position,
+        outlineColor: meta.outlineColor,
         contentLines: [],
       };
       continue;
@@ -115,6 +124,9 @@ export function parseGraph(markdown: string): Graph {
         parentId: current.parentId,
         position: current.position,
         content: current.contentLines.join('\n').replace(/^\n+|\n+$/g, ''),
+        ...(isThoughtOutlineColor(current.outlineColor)
+          ? { outlineColor: current.outlineColor }
+          : {}),
       });
       current = null;
       continue;
