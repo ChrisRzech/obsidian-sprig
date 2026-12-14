@@ -158,7 +158,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 ## Post-milestone enhancements
 
 ### File Explorer Garden creation
-**Status: User-verified; ready to merge.**
+**Status: Complete (user-verified).**
 
 - [x] Add **New Sprig Garden** to the File Explorer's vault-root context menu, matching the placement of Kanban's **New kanban board** action.
 - [x] Reuse the existing Garden creation workflow; new Gardens continue to be created as uniquely named Markdown files at the vault root and open immediately.
