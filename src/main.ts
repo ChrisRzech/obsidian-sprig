@@ -1,4 +1,4 @@
-import { Plugin, WorkspaceLeaf, TextFileView, Notice, TFile, Menu } from 'obsidian';
+import { Plugin, WorkspaceLeaf, TextFileView, Notice, TFile, TFolder, Menu } from 'obsidian';
 import { around } from 'monkey-around';
 import { GraphRenderer } from './workspace/GraphRenderer';
 import { GraphManager } from './persistence/GraphManager';
@@ -38,18 +38,16 @@ export default class SprigPlugin extends Plugin {
   }
 
   /**
-   * Add Garden creation to File Explorer context menus for individual and
-   * multi-selected files. The new Garden is still created at the vault root.
+   * Add Garden creation to the File Explorer's empty-area context menu.
+   * Obsidian raises this menu for the vault root with the
+   * 'file-explorer-context-menu' source.
    */
   private registerGardenContextMenus(): void {
     this.registerEvent(
-      this.app.workspace.on('file-menu', (menu, _file, source) => {
-        if (source === 'file-explorer') this.addCreateGardenMenuItem(menu);
-      }),
-    );
-    this.registerEvent(
-      this.app.workspace.on('files-menu', (menu, _files, source) => {
-        if (source === 'file-explorer') this.addCreateGardenMenuItem(menu);
+      this.app.workspace.on('file-menu', (menu, file, source) => {
+        if (source === 'file-explorer-context-menu' && file instanceof TFolder && file.path === '') {
+          this.addCreateGardenMenuItem(menu);
+        }
       }),
     );
   }
