@@ -70,7 +70,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Keep individual thought deletion undoable through the existing per-Garden history system (PR #20; user-tested).
 
 ### Milestone 3 — Multiple Gardens
-**Status: Implemented and user-tested. PR #5 is merged into `trunk`; the earlier `.sprig` fallback PR #4 was closed as superseded. The user verified Garden creation and persistence, renaming, and continued recognition when the canonical discriminator is removed. Moving files, restart behavior for historical Garden files, and unsupported-version error handling remain unverified.**
+**Status: Complete; implemented in PR #5 and exercised successfully in the user's ongoing Obsidian use. The user has verified Garden creation and persistence, renaming, continued recognition without the canonical discriminator, and moving a Garden file without losing its identity or graph. The remaining historical-file/restart and unsupported-version edge cases are not release gates and are deferred unless a concrete compatibility issue arises.**
 
 - [x] Register Sprig's TextFileView with Obsidian's registerView().
 - [x] Keep graph data in Markdown frontmatter and thought-boundary blocks.
@@ -84,9 +84,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] User-built and tested the updated branch in Obsidian; no issues were observed with the tested Garden creation, Markdown routing, metadata, and persistence workflow.
 - [x] Verify a Garden continues to open when `sprig-plugin: garden` is removed from its frontmatter (user-tested; legacy detection fallback works for the tested file).
 - [x] Verify renaming a Garden preserves its graph identity (user-tested).
-- [ ] Verify moving a Garden preserves its graph identity.
-- [ ] Verify a historical Garden without the canonical discriminator opens after an Obsidian restart; removing the marker from a current test file does not establish this older-file/restart case.
-- [ ] Exercise unsupported future data-format versions in Obsidian and confirm the load error behavior.
+- [x] Verify moving a Garden preserves its graph identity (user-tested; the Garden reopened with its graph intact and continued to save changes).
 
 ### Milestone 4 — Workspace interactions
 **Status: Implemented and user-verified in Obsidian (PR #9 merged).**
@@ -166,6 +164,9 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Verify behavior in Obsidian's embedded Chromium environment (user-tested; PR #23).
 
 ## Deferred backlog
+
+- **Legacy Garden restart compatibility — Deferred / defensive verification.** The routing implementation supports historical Garden metadata without the canonical discriminator. A dedicated restart test against a genuinely old file has not been performed; revisit only if a real compatibility problem is reported or a suitable historical fixture becomes available.
+- **Unsupported future format-version UI verification — Deferred / defensive verification.** The parser rejects declared versions it does not support. A dedicated Obsidian UI test has not been performed; revisit if version-mismatch handling becomes a practical concern.
 
 - **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
 
