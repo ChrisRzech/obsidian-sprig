@@ -1202,7 +1202,13 @@ export class GraphRenderer {
   };
 
   private onPointerUp = (event: PointerEvent): void => {
-    if (this.textSelectionPointerId === event.pointerId) this.endTextSelectionTracking();
+    if (this.textSelectionPointerId === event.pointerId) {
+      // Let the browser finish its native pointer-up selection update before
+      // restoring selectability on the other thought nodes.
+      requestAnimationFrame(() => {
+        if (this.textSelectionPointerId === event.pointerId) this.endTextSelectionTracking();
+      });
+    }
     if (!this.interaction || event.pointerId !== this.interaction.pointerId) return;
     if (this.interaction.kind === 'node') this.finishNodeMove(this.interaction);
     if (this.interaction.kind === 'marquee') this.finishMarquee();
