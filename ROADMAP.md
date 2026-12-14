@@ -53,7 +53,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Preserve the viewport when nodes are deleted (user-tested).
 - [x] Keep node dimensions from shrinking when editing long content (user-tested).
 - [x] Require explicit Edit, Save, and Cancel actions for editing existing thought content (user-tested).
-- [x] Preserve the intended boundaries between text editing, text selection, node dragging, and canvas panning (user sign-off on current implementation; cross-node selection remains deferred).
+- [x] Preserve the intended boundaries between text editing, text selection, node dragging, and canvas panning, including confining text-selection gestures to their originating thought (PR #23; user-tested).
 - [x] Verify graph integrity after create, edit, delete, and reparent operations (user sign-off on current implementation).
 - [x] Remove the redundant renderer-side save timer and hand save requests immediately to Obsidian's TextFileView lifecycle (PR #7, user-tested).
 - [x] Verify that edits, child creation, deletion, and node movement persist when the Garden is closed immediately after the operation and reopened (user-tested).
@@ -157,13 +157,13 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Verify in-canvas target selection, cycle prevention, subtree preservation, persistence, and undo/redo in Obsidian.
 
 ### Milestone 10 — Thought-local text selection
-**Status: In progress; implementation under development for [Issue #2](https://github.com/ChrisRzech/sprig/issues/2).**
+**Status: Complete; implemented in PR #23, merged into `trunk`, and user-tested in Obsidian. Issue #2 is closed.**
 
-- [ ] Constrain a text-selection gesture to the thought where it began, including when the pointer crosses other thoughts.
-- [ ] Preserve native text selection within the originating thought, including rendered Markdown.
-- [ ] Restore text selectability on other thoughts when the gesture ends or is cancelled.
-- [ ] Preserve editing, node selection, node dragging, canvas panning, and other workspace interactions.
-- [ ] Verify behavior in Obsidian's embedded Chromium environment.
+- [x] Constrain a text-selection gesture to the thought where it began, including when the pointer crosses other thoughts.
+- [x] Preserve native text selection within the originating thought, including rendered Markdown.
+- [x] Restore text selectability on other thoughts when the gesture ends or is cancelled.
+- [x] Preserve editing, node selection, node dragging, canvas panning, and other workspace interactions.
+- [x] Verify behavior in Obsidian's embedded Chromium environment (user-tested; PR #23).
 
 ## Deferred backlog
 
