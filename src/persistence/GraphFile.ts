@@ -10,7 +10,7 @@ export type SprigFrontmatter = Record<string, unknown>;
 
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
+    ? (value as Record<string, unknown>)
     : {};
 }
 
@@ -24,7 +24,10 @@ export function getGraphFrontmatter(markdown: string): SprigFrontmatter {
   }
 }
 
-/** The canonical file discriminator for Sprig Garden Markdown files. */
+/**
+ * Canonical file discriminator for all newly written Garden files.
+ * The schema version is deliberately separate, under the sprig namespace.
+ */
 export function isSprigGardenFrontmatter(frontmatter: unknown): boolean {
   return asRecord(frontmatter)['sprig-plugin'] === 'garden';
 }
@@ -39,7 +42,7 @@ export function serializeGraph(graph: Graph, existingFrontmatter: SprigFrontmatt
   const frontmatter: SprigFrontmatter = {
     ...existingFrontmatter,
     'sprig-plugin': 'garden',
-    sprig: { ...existingSprig, version: GARDEN_FORMAT_VERSION, id: graph.id }
+    sprig: { ...existingSprig, version: GARDEN_FORMAT_VERSION, id: graph.id },
   };
   const yaml = stringifyYaml(frontmatter).trimEnd();
   const lines = ['---', yaml, '---', ''];
@@ -63,7 +66,9 @@ export function parseGraph(markdown: string): Graph {
 
   const version = sprig.version;
   if (version !== GARDEN_FORMAT_VERSION) {
-    throw new Error(`This Garden uses an unsupported Sprig data format version: ${String(version)}.`);
+    throw new Error(
+      `This Garden uses an unsupported Sprig data format version: ${String(version)}.`,
+    );
   }
 
   const lines = markdown.split(/\r?\n/);
@@ -86,14 +91,19 @@ export function parseGraph(markdown: string): Graph {
         parent: string | null;
         position: { x: number; y: number };
       };
-      if (!meta.id || !meta.position || !Number.isFinite(meta.position.x) || !Number.isFinite(meta.position.y)) {
+      if (
+        !meta.id ||
+        !meta.position ||
+        !Number.isFinite(meta.position.x) ||
+        !Number.isFinite(meta.position.y)
+      ) {
         throw new Error('Invalid thought metadata.');
       }
       current = {
         id: meta.id,
         parentId: meta.parent,
         position: meta.position,
-        contentLines: []
+        contentLines: [],
       };
       continue;
     }
@@ -104,7 +114,7 @@ export function parseGraph(markdown: string): Graph {
         id: current.id,
         parentId: current.parentId,
         position: current.position,
-        content: current.contentLines.join('\n').replace(/^\n+|\n+$/g, '')
+        content: current.contentLines.join('\n').replace(/^\n+|\n+$/g, ''),
       });
       current = null;
       continue;
