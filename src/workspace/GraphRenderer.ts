@@ -69,6 +69,7 @@ export class GraphRenderer {
   private textSelectionThoughtId: string | null = null;
   private marqueeElement: HTMLDivElement | null = null;
   private pendingCenterObserver: ResizeObserver | null = null;
+  private nodeResizeObserver: ResizeObserver | null = null;
 
   constructor(
     private plugin: SprigPlugin,
@@ -114,6 +115,8 @@ export class GraphRenderer {
     this.detachInteractions();
     this.pendingCenterObserver?.disconnect();
     this.pendingCenterObserver = null;
+    this.nodeResizeObserver?.disconnect();
+    this.nodeResizeObserver = null;
 
     this.graph = graph;
     container.empty();
@@ -250,6 +253,7 @@ export class GraphRenderer {
     world.appendChild(svg);
 
     const layer = world.createDiv({ cls: 'sprig-nodes-layer' });
+    this.nodeResizeObserver = new ResizeObserver(() => this.updateEdges());
     for (const thought of graph.nodes.values()) await this.renderNode(layer, thought);
 
     if (hadViewport) {
@@ -598,6 +602,7 @@ export class GraphRenderer {
   private async renderNode(layer: HTMLElement, thought: Thought): Promise<void> {
     const node = layer.createDiv({ cls: 'sprig-thought-node' });
     node.dataset.thoughtId = thought.id;
+    this.nodeResizeObserver?.observe(node);
     if (this.selectedThoughtIds.has(thought.id)) node.addClass('is-selected');
     if (this.moveThoughtId && this.graph) {
       const descendants = new Set(
@@ -1095,18 +1100,28 @@ export class GraphRenderer {
   }
 
   private updateEdges(): void {
-    if (!this.svg || !this.graph) return;
+    if (!this.svg || !this.graph || !this.world) return;
     while (this.svg.firstChild) this.svg.removeChild(this.svg.firstChild);
+
+    const nodeHeights = new Map<string, number>();
+    this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
+      const id = node.dataset.thoughtId;
+      if (id) nodeHeights.set(id, node.offsetHeight);
+    });
 
     for (const thought of this.graph.nodes.values()) {
       if (!thought.parentId) continue;
       const parent = this.graph.nodes.get(thought.parentId);
       if (!parent) continue;
 
+      const parentHeight = nodeHeights.get(parent.id);
+      const thoughtHeight = nodeHeights.get(thought.id);
+      if (parentHeight === undefined || thoughtHeight === undefined) continue;
+
       const x1 = parent.position.x + this.offsetX + NODE_WIDTH;
-      const y1 = parent.position.y + this.offsetY + 65;
+      const y1 = parent.position.y + this.offsetY + parentHeight / 2;
       const x2 = thought.position.x + this.offsetX;
-      const y2 = thought.position.y + this.offsetY + 65;
+      const y2 = thought.position.y + this.offsetY + thoughtHeight / 2;
       const curve = Math.max(45, Math.abs(x2 - x1) * 0.45);
 
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
