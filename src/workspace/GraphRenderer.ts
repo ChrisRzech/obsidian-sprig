@@ -123,6 +123,10 @@ export class GraphRenderer {
     this.nodeResizeObserver = null;
 
     this.graph = graph;
+    this.searchMatches = [];
+    this.activeSearchResultIndex = -1;
+    this.searchResultPosition = null;
+    this.searchNavigation = null;
     container.empty();
     container.addClass('sprig-graph-viewport');
     this.viewport = container as HTMLDivElement;
@@ -192,7 +196,7 @@ export class GraphRenderer {
       searchInput.focus();
     });
     searchInput.addEventListener('focus', () => {
-      if (searchInput.value.trim() && this.searchMatches.length > 0) searchResults.hidden = false;
+      if (searchInput.value.trim()) searchResults.hidden = false;
     });
     searchInput.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
@@ -427,7 +431,7 @@ export class GraphRenderer {
     results.empty();
     this.searchMatches = [];
     this.activeSearchResultIndex = -1;
-    const terms = query.toLocaleLowerCase().trim().split(/\\s+/).filter(Boolean);
+    const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
     if (terms.length === 0 || !this.graph) {
       results.hidden = true;
       this.updateSearchNavigation();
@@ -441,7 +445,7 @@ export class GraphRenderer {
     const matches = [...this.graph.nodes.values()]
       .map((thought, index) => {
         const content = thought.content.toLocaleLowerCase();
-        const words = content.match(/[\\p{L}\\p{N}]+/gu) ?? [];
+        const words = content.match(/[\p{L}\p{N}]+/gu) ?? [];
         let fuzzyScore = 0;
 
         for (const term of terms) {
