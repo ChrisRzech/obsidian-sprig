@@ -165,6 +165,13 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Keep **Sprig: Create new garden** as the only Command Palette command.
 - [x] Do not add the action to individual file, folder, or multi-selection context menus.
 
+### Icon-based Garden actions
+**Status: Implemented and user-verified (PR #32).**
+
+- [x] Replace text labels on thought and workspace action buttons with recognizable icons.
+- [x] Use native Obsidian-styled tooltips with concise action names, while preserving accessible `aria-label` values.
+- [x] Retain existing action behavior and placement.
+
 ## Deferred backlog
 
 - **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
@@ -182,10 +189,3 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Use `npm run package` to build and create a versioned deployable ZIP under `dist/`.
 - The packaging script validates required deployment files and creates an archive containing a top-level `sprig/` directory with `manifest.json`, `main.js`, and `styles.css`, ready to extract into `.obsidian/plugins/`.
 - Do not mark work complete or claim tests/builds passed unless they were actually run and verified.
-
-### Icon-based Garden actions
-**Status: Implemented in PR (awaiting user verification).**
-
-- [x] Replace text labels on thought and workspace action buttons with recognizable icons.
-- [x] Use native Obsidian-styled tooltips with concise action names, while preserving accessible `aria-label` values.
-- [x] Retain existing action behavior and placement.
