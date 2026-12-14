@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Graph } from '../src/graph/Graph';
+import { GraphHistory } from '../src/graph/GraphHistory';
+import {
+  calculateTreeLayout,
+  deleteAllChildren,
+  deleteThought,
+  getDescendants,
+  reparentThought,
+  validateGraph,
+} from '../src/graph/GraphOperations';
+import type { Thought } from '../src/graph/Thought';
+
+function thought(
+  id: string,
+  parentId: string | null,
+  x = 0,
+  y = 0,
+  content = id,
+): Thought {
+  return { id, parentId, position: { x, y }, content };
+}
+
+function createGraph(): Graph {
+  const nodes = [
+    thought('root', null),
+    thought('child-a', 'root', 480, -100),
+    thought('child-b', 'root', 480, 100),
+    thought('grandchild', 'child-a', 960, -100),
+  ];
+  return { id: 'garden-1', nodes: new Map(nodes.map((node) => [node.id, node])) };
+}
+
+test('validateGraph accepts a valid rooted tree', () => {
+  assert.deepEqual(validateGraph(createGraph()), []);
+});
+
+test('validateGraph reports missing parents and invalid positions', () => {
+  const graph = createGraph();
+  const child = graph.nodes.get('child-a')!;
+  child.parentId = 'missing';
+  child.position.x = Number.NaN;
+
+  const errors = validateGraph(graph);
+  assert.ok(errors.some((error) => error.includes('references missing parent')));
+  assert.ok(errors.some((error) => error.includes('invalid position')));
+});
+
+test('validateGraph detects cycles', () => {
+  const graph = createGraph();
+  graph.nodes.get('root')!.parentId = 'child-a';
+
+  assert.ok(validateGraph(graph).some((error) => error.includes('Cycle detected')));
+});
+
+test('getDescendants returns every descendant but not the parent', () => {
+  const graph = createGraph();
+  const descendants = getDescendants(graph, 'child-a').map((node) => node.id);
+
+  assert.deepEqual(descendants.sort(), ['grandchild']);
+  assert.equal(descendants.includes('child-a'), false);
+});
+
+test('deleteThought reconnects direct children and preserves their descendants', () => {
+  const graph = createGraph();
+
+  deleteThought(graph, graph.nodes.get('child-a')!);
+
+  assert.equal(graph.nodes.has('child-a'), false);
+  assert.equal(graph.nodes.get('grandchild')!.parentId, 'root');
+  assert.equal(graph.nodes.has('grandchild'), true);
+  assert.deepEqual(validateGraph(graph), []);
+});
+
+test('deleteAllChildren removes the complete descendant subtree', () => {
+  const graph = createGraph();
+
+  assert.equal(deleteAllChildren(graph, 'child-a'), 1);
+  assert.equal(graph.nodes.has('child-a'), true);
+  assert.equal(graph.nodes.has('grandchild'), false);
+  assert.deepEqual(validateGraph(graph), []);
+});
+
+test('reparentThought changes the parent while preserving the subtree', () => {
+  const graph = createGraph();
+  const moved = graph.nodes.get('child-a')!;
+  const originalPosition = { ...moved.position };
+  const originalContent = moved.content;
+
+  assert.equal(reparentThought(graph, 'child-a', 'child-b'), true);
+  assert.equal(moved.parentId, 'child-b');
+  assert.deepEqual(moved.position, originalPosition);
+  assert.equal(moved.content, originalContent);
+  assert.equal(graph.nodes.get('grandchild')!.parentId, 'child-a');
+  assert.deepEqual(validateGraph(graph), []);
+});
+
+test('reparentThought rejects root moves, self-parenting, and cycles', () => {
+  const graph = createGraph();
+
+  assert.equal(reparentThought(graph, 'root', 'child-a'), false);
+  assert.equal(reparentThought(graph, 'child-a', 'child-a'), false);
+  assert.equal(reparentThought(graph, 'child-a', 'grandchild'), false);
+  assert.equal(graph.nodes.get('child-a')!.parentId, 'root');
+});
+
+test('calculateTreeLayout keeps the root anchored and places descendants by depth', () => {
+  const graph = createGraph();
+  const positions = calculateTreeLayout(
+    graph,
+    new Map([
+      ['root', 140],
+      ['child-a', 120],
+      ['child-b', 120],
+      ['grandchild', 120],
+    ]),
+  );
+
+  assert.deepEqual(positions.get('root'), { x: 0, y: 0 });
+  assert.equal(positions.get('child-a')!.x, 480);
+  assert.equal(positions.get('grandchild')!.x, 960);
+  assert.equal(positions.size, graph.nodes.size);
+});
+
+test('GraphHistory restores graph state through undo and redo', () => {
+  const graph = createGraph();
+  const history = new GraphHistory();
+
+  history.record(graph);
+  graph.nodes.get('child-a')!.content = 'updated content';
+  graph.nodes.delete('child-b');
+
+  assert.equal(history.canUndo, true);
+  assert.equal(history.undo(graph), true);
+  assert.equal(graph.nodes.get('child-a')!.content, 'child-a');
+  assert.equal(graph.nodes.has('child-b'), true);
+  assert.equal(history.canRedo, true);
+
+  assert.equal(history.redo(graph), true);
+  assert.equal(graph.nodes.get('child-a')!.content, 'updated content');
+  assert.equal(graph.nodes.has('child-b'), false);
+});
