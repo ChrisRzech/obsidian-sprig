@@ -187,5 +187,5 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 **Status: Implemented in PR (awaiting user verification).**
 
 - [x] Replace text labels on thought and workspace action buttons with recognizable icons.
-- [x] Preserve descriptive hover tooltips and accessible button labels.
+- [x] Use native Obsidian-styled tooltips with concise action names, while preserving accessible `aria-label` values.
 - [x] Retain existing action behavior and placement.
