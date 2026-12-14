@@ -195,7 +195,7 @@ class SprigView extends TextFileView {
     menu.addItem((item) =>
       item
         .setTitle('Organize Garden')
-        .setIcon('git-branch')
+        .setIcon('workflow')
         .onClick(() => this.organizeGraph()),
     );
   }
