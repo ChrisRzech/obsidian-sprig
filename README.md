@@ -27,15 +27,16 @@ Because each Garden is a regular Markdown file, your thinking remains stored in 
 
 ## Getting Started
 
-### Install Sprig
+### Install a local build
 
-1. Download the latest Sprig plugin ZIP.
-2. Extract the archive into your vault's plugin directory:
+1. From the repository root, run `npm install` and then `npm run package`.
+2. Open the generated archive under `dist/` (for example, `dist/sprig-0.1.0.zip`).
+3. Extract it into your vault's plugin directory:
    `.obsidian/plugins/`
-3. Confirm the extracted folder is named `sprig` and contains `manifest.json`, `main.js`, and `styles.css`.
-4. In Obsidian, open **Settings → Community plugins** and enable **Sprig**.
+4. Confirm the extracted folder is named `sprig` and contains `manifest.json`, `main.js`, and `styles.css`.
+5. In Obsidian, open **Settings → Community plugins** and enable **Sprig**.
 
-The ZIP produced by the packaging instructions below is structured for this installation method.
+This project does not yet publish a downloadable release. The local packaging process creates the same plugin folder structure needed for manual installation.
 
 ### Create a Garden
 
