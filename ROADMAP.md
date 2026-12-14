@@ -182,3 +182,10 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Use `npm run package` to build and create a versioned deployable ZIP under `dist/`.
 - The packaging script validates required deployment files and creates an archive containing a top-level `sprig/` directory with `manifest.json`, `main.js`, and `styles.css`, ready to extract into `.obsidian/plugins/`.
 - Do not mark work complete or claim tests/builds passed unless they were actually run and verified.
+
+### Icon-based Garden actions
+**Status: Implemented in PR (awaiting user verification).**
+
+- [x] Replace text labels on thought and workspace action buttons with recognizable icons.
+- [x] Preserve descriptive hover tooltips and accessible button labels.
+- [x] Retain existing action behavior and placement.
