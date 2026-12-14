@@ -70,6 +70,10 @@ export class GraphRenderer {
   private marqueeElement: HTMLDivElement | null = null;
   private pendingCenterObserver: ResizeObserver | null = null;
   private nodeResizeObserver: ResizeObserver | null = null;
+  private searchMatches: Thought[] = [];
+  private activeSearchResultIndex = -1;
+  private searchResultPosition: HTMLElement | null = null;
+  private searchNavigation: HTMLElement | null = null;
 
   constructor(
     private plugin: SprigPlugin,
@@ -150,6 +154,29 @@ export class GraphRenderer {
       attr: { type: 'button', 'aria-label': 'Clear search', title: 'Clear search' },
     });
     clearSearch.hidden = true;
+    this.searchNavigation = searchBar.createDiv({ cls: 'sprig-search-navigation' });
+    this.searchNavigation.hidden = true;
+    const previousResult = this.searchNavigation.createEl('button', {
+      cls: 'sprig-search-nav-button',
+      text: '‹',
+      attr: { type: 'button', 'aria-label': 'Previous search result', title: 'Previous result' },
+    });
+    this.searchResultPosition = this.searchNavigation.createSpan({ cls: 'sprig-search-position' });
+    const nextResult = this.searchNavigation.createEl('button', {
+      cls: 'sprig-search-nav-button',
+      text: '›',
+      attr: { type: 'button', 'aria-label': 'Next search result', title: 'Next result' },
+    });
+    previousResult.addEventListener('pointerdown', (event) => event.stopPropagation());
+    nextResult.addEventListener('pointerdown', (event) => event.stopPropagation());
+    previousResult.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.moveToAdjacentSearchResult(-1);
+    });
+    nextResult.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.moveToAdjacentSearchResult(1);
+    });
     const searchResults = search.createDiv({ cls: 'sprig-search-results' });
     searchResults.hidden = true;
     searchInput.addEventListener('input', () => {
@@ -165,7 +192,7 @@ export class GraphRenderer {
       searchInput.focus();
     });
     searchInput.addEventListener('focus', () => {
-      if (searchInput.value.trim()) this.updateSearchResults(searchInput.value, searchResults);
+      if (searchInput.value.trim() && this.searchMatches.length > 0) searchResults.hidden = false;
     });
     searchInput.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
@@ -184,10 +211,9 @@ export class GraphRenderer {
           firstResult.focus();
         }
       } else if (event.key === 'Enter') {
-        const firstResult = searchResults.querySelector<HTMLButtonElement>('.sprig-search-result');
-        if (firstResult) {
+        if (this.searchMatches.length > 0) {
           event.preventDefault();
-          firstResult.click();
+          this.moveToAdjacentSearchResult(event.shiftKey ? -1 : 1);
         }
       }
     });
@@ -399,9 +425,12 @@ export class GraphRenderer {
 
   private updateSearchResults(query: string, results: HTMLElement): void {
     results.empty();
-    const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+    this.searchMatches = [];
+    this.activeSearchResultIndex = -1;
+    const terms = query.toLocaleLowerCase().trim().split(/\\s+/).filter(Boolean);
     if (terms.length === 0 || !this.graph) {
       results.hidden = true;
+      this.updateSearchNavigation();
       return;
     }
     results.hidden = false;
@@ -412,7 +441,7 @@ export class GraphRenderer {
     const matches = [...this.graph.nodes.values()]
       .map((thought, index) => {
         const content = thought.content.toLocaleLowerCase();
-        const words = content.match(/[\p{L}\p{N}]+/gu) ?? [];
+        const words = content.match(/[\\p{L}\\p{N}]+/gu) ?? [];
         let fuzzyScore = 0;
 
         for (const term of terms) {
@@ -438,6 +467,8 @@ export class GraphRenderer {
       )
       .sort((a, b) => a.fuzzyScore - b.fuzzyScore || a.index - b.index);
 
+    this.searchMatches = matches.map(({ thought }) => thought);
+    this.updateSearchNavigation();
     results.createDiv({
       cls: 'sprig-search-count',
       text: matches.length === 1 ? '1 matching thought' : `${matches.length} matching thoughts`,
@@ -446,7 +477,7 @@ export class GraphRenderer {
       results.createDiv({ cls: 'sprig-search-empty', text: 'No matching thoughts' });
       return;
     }
-    for (const { thought } of matches) {
+    for (const [index, { thought }] of matches.entries()) {
       const result = results.createEl('button', {
         cls: 'sprig-search-result',
         attr: { type: 'button', 'aria-label': 'Go to matching thought' },
@@ -456,14 +487,47 @@ export class GraphRenderer {
         text: this.getSearchSnippet(thought.content, terms),
       });
       result.addEventListener('click', () => {
-        const viewport = this.viewport;
-        if (!viewport) return;
-        this.selectThought(thought.id, false);
-        this.centerOnThoughtWhenReady(viewport, thought);
-        const resultList = viewport.querySelector<HTMLElement>('.sprig-search-results');
+        this.goToSearchResult(index);
+        const resultList = this.viewport?.querySelector<HTMLElement>('.sprig-search-results');
         if (resultList) resultList.hidden = true;
       });
     }
+  }
+
+  private updateSearchNavigation(): void {
+    if (!this.searchNavigation || !this.searchResultPosition) return;
+    const count = this.searchMatches.length;
+    this.searchNavigation.hidden = count === 0;
+    this.searchResultPosition.setText(
+      this.activeSearchResultIndex < 0
+        ? `${count} results`
+        : `${this.activeSearchResultIndex + 1}/${count}`,
+    );
+    this.searchNavigation.querySelectorAll<HTMLButtonElement>('.sprig-search-nav-button').forEach((button) => {
+      button.disabled = count <= 1;
+    });
+  }
+
+  private moveToAdjacentSearchResult(direction: -1 | 1): void {
+    const count = this.searchMatches.length;
+    if (count === 0) return;
+    const nextIndex =
+      this.activeSearchResultIndex < 0
+        ? direction > 0
+          ? 0
+          : count - 1
+        : (this.activeSearchResultIndex + direction + count) % count;
+    this.goToSearchResult(nextIndex);
+  }
+
+  private goToSearchResult(index: number): void {
+    const thought = this.searchMatches[index];
+    const viewport = this.viewport;
+    if (!thought || !viewport) return;
+    this.activeSearchResultIndex = index;
+    this.updateSearchNavigation();
+    this.selectThought(thought.id, false);
+    this.centerOnThoughtWhenReady(viewport, thought);
   }
 
   private getEditDistance(a: string, b: string): number {
