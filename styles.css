@@ -471,3 +471,14 @@
   opacity: 0.38;
   filter: grayscale(0.75);
 }
+
+
+/* Keep native text selection inside the thought where the gesture began.
+   This is enabled only for the duration of an active text-selection gesture. */
+.sprig-graph-viewport.is-selecting-thought-text
+  .sprig-thought-node:not(.is-text-selection-source),
+.sprig-graph-viewport.is-selecting-thought-text
+  .sprig-thought-node:not(.is-text-selection-source) * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
