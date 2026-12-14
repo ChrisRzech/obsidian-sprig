@@ -155,6 +155,15 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Preserve editing, node selection, node dragging, canvas panning, and other workspace interactions.
 - [x] Verify behavior in Obsidian's embedded Chromium environment (user-tested; PR #23).
 
+## Post-milestone enhancements
+
+### File Explorer Garden creation
+**Status: Implemented in PR (awaiting user verification).**
+
+- [x] Add **New Sprig Garden** to Obsidian's File Explorer context menu for individual files and multi-selected files.
+- [x] Reuse the existing Garden creation workflow; new Gardens continue to be created as uniquely named Markdown files at the vault root.
+- [x] Keep **Sprig: Create new garden** as the only Command Palette command.
+
 ## Deferred backlog
 
 - **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
