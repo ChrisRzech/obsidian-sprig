@@ -231,7 +231,7 @@ export class GraphRenderer {
     redoButton.disabled = !this.history.canRedo;
     addAction('Go to Garden Root', 'crosshair', () => this.goToRoot());
     addAction('Fit Garden to View', 'maximize', () => this.fitGarden());
-    addAction('Organize Garden', 'git-branch', () => this.organizeGraph());
+    addAction('Organize Garden', 'workflow', () => this.organizeGraph());
 
     const bounds = this.getBounds();
     const worldWidth = Math.max(1100, bounds.maxX - bounds.minX + WORLD_PADDING * 2);
