@@ -25,11 +25,6 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=moderate
 
-      - name: Diagnose formatting
-        run: |
-          npx prettier --write "src/**/*.ts" "tests/**/*.ts" "*.mjs" "styles.css"
-          git diff -- src/workspace/GraphRenderer.ts
-
       - name: Check formatting
         run: npm run format:check
 
