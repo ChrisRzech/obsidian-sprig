@@ -783,11 +783,7 @@ export class GraphRenderer {
         item
           .setTitle('Change outline color')
           .setIcon('palette')
-          .onClick(() =>
-            new ThoughtOutlineColorModal(this.plugin.app, thought.outlineColor, (color) =>
-              this.setThoughtOutlineColor(thought.id, color),
-            ).open(),
-          ),
+          .onClick(() => this.openThoughtOutlineColorModal(thought)),
       );
       menu.addItem((item) =>
         item
@@ -812,6 +808,15 @@ export class GraphRenderer {
       if ((e.target as HTMLElement).closest('button')) return;
       this.startNodeDrag(e, thought);
     });
+  }
+
+  private openThoughtOutlineColorModal(thought: Thought): void {
+    const modal = new ThoughtOutlineColorModal(
+      this.plugin.app,
+      thought.outlineColor,
+      (color) => this.setThoughtOutlineColor(thought.id, color),
+    );
+    modal.open();
   }
 
   private setThoughtOutlineColor(
