@@ -229,9 +229,9 @@ export class GraphRenderer {
     undoButton.disabled = !this.history.canUndo;
     const redoButton = addAction('Redo', 'redo', () => this.redo());
     redoButton.disabled = !this.history.canRedo;
-    addAction('Go to Root', 'crosshair', () => this.goToRoot());
-    addAction('Fit Garden', 'maximize', () => this.fitGarden());
-    addAction('Optimize garden', 'git-branch', () => this.organizeGraph());
+    addAction('Go to Garden Root', 'crosshair', () => this.goToRoot());
+    addAction('Fit Garden to View', 'maximize', () => this.fitGarden());
+    addAction('Organize Garden', 'git-branch', () => this.organizeGraph());
 
     const bounds = this.getBounds();
     const worldWidth = Math.max(1100, bounds.maxX - bounds.minX + WORLD_PADDING * 2);
@@ -630,7 +630,7 @@ export class GraphRenderer {
       attr: { type: 'button', 'aria-label': 'Create child thought' },
     });
     setIcon(add, 'plus');
-    setTooltip(add, 'Create child thought');
+    setTooltip(add, 'Create Child Thought');
     add.addEventListener('pointerdown', (e) => e.stopPropagation());
     add.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -657,16 +657,16 @@ export class GraphRenderer {
     setIcon(edit, 'pencil');
     setIcon(save, 'check');
     setIcon(cancel, 'x');
-    setTooltip(edit, 'Edit thought');
-    setTooltip(save, 'Save changes');
-    setTooltip(cancel, 'Cancel editing');
+    setTooltip(edit, 'Edit Thought');
+    setTooltip(save, 'Save Changes');
+    setTooltip(cancel, 'Cancel Editing');
 
     const more = actions.createEl('button', {
       cls: 'sprig-node-button',
       attr: { type: 'button', 'aria-label': 'More thought actions' },
     });
     setIcon(more, 'ellipsis');
-    setTooltip(more, 'More actions');
+    setTooltip(more, 'More Actions');
     for (const button of [edit, save, cancel, more]) {
       button.addEventListener('pointerdown', (e) => e.stopPropagation());
     }
