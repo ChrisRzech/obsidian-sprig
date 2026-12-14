@@ -785,6 +785,7 @@ export class GraphRenderer {
           type: 'button',
           'aria-label': `${option.label} outline`,
           'aria-pressed': String(thought.outlineColor === option.color),
+          'data-color': option.color ?? 'default',
           title: option.label,
         },
       });
@@ -879,6 +880,14 @@ export class GraphRenderer {
     if (node) {
       if (color) node.dataset.outlineColor = color;
       else delete node.dataset.outlineColor;
+
+      // The palette remains mounted while the thought is open. Keep its
+      // selected state synchronized with the graph model after each choice.
+      node.querySelectorAll<HTMLButtonElement>('.sprig-outline-color-swatch-button').forEach((button) => {
+        const isActive = button.dataset.color === (color ?? 'default');
+        button.classList.toggle('is-active', isActive);
+        button.setAttribute('aria-pressed', String(isActive));
+      });
     }
     this.requestSave();
   }
