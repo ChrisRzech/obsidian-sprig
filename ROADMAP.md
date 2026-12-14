@@ -181,6 +181,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Use `trunk` as the default integration branch. Implement changes on focused feature branches and submit pull requests against `trunk`; do not commit directly to `trunk`.
 - Preserve the existing Git repository and history unless a separately approved history rewrite is requested.
 - Source deliveries must include this `ROADMAP.md` whenever status, priorities, or design decisions change.
+- Run `npm test` for automated graph-core unit tests.
 - Use `npm run package` to build and create a versioned deployable ZIP under `dist/`.
 - The packaging script validates required deployment files and creates an archive containing a top-level `sprig/` directory with `manifest.json`, `main.js`, and `styles.css`, ready to extract into `.obsidian/plugins/`.
 - Do not mark work complete or claim tests/builds passed unless they were actually run and verified.
