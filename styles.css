@@ -420,49 +420,54 @@
   background-clip: content-box;
 }
 
-.sprig-move-search {
-  box-sizing: border-box;
-  display: block;
-  width: 100%;
-  margin: 12px 0;
-}
-
-.sprig-move-results {
+.sprig-move-prompt {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 8;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: min(50vh, 420px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 13px;
+  transform: translateX(-50%);
+  border: 1px solid var(--interactive-accent);
+  border-radius: 9px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.16);
+  font-size: var(--font-ui-small);
+  pointer-events: auto;
 }
 
-.sprig-move-option {
-  width: 100%;
-  padding: 9px 10px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 6px;
-  background: var(--background-secondary);
+.sprig-move-prompt button {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--background-modifier-hover);
   color: var(--text-normal);
-  text-align: left;
-  white-space: normal;
   cursor: pointer;
 }
 
-.sprig-move-option:hover,
-.sprig-move-option:focus-visible {
-  border-color: var(--interactive-accent);
+.sprig-thought-node.is-move-source {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 4px;
+  opacity: 0.72;
+}
+
+.sprig-thought-node.is-move-target {
+  cursor: pointer;
+  outline: 2px dashed var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+.sprig-thought-node.is-move-target:hover {
+  outline-style: solid;
   background: var(--background-modifier-hover);
-  outline: none;
+  box-shadow: 0 0 0 4px var(--background-modifier-hover);
 }
 
-.sprig-move-option-text {
-  overflow-wrap: anywhere;
-  font-size: var(--font-ui-small);
-  line-height: 1.45;
-}
-
-.sprig-move-empty {
-  padding: 10px;
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
+.sprig-thought-node.is-move-unavailable {
+  cursor: not-allowed;
+  opacity: 0.38;
+  filter: grayscale(0.75);
 }
