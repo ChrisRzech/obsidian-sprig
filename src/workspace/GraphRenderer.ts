@@ -1,4 +1,4 @@
-import { App, Component, MarkdownRenderer, Menu, Modal, Notice, setIcon } from 'obsidian';
+import { App, Component, MarkdownRenderer, Menu, Modal, Notice, setIcon, setTooltip } from 'obsidian';
 import type SprigPlugin from '../main';
 import type { Graph } from '../graph/Graph';
 import type { Thought } from '../graph/Thought';
@@ -201,14 +201,14 @@ export class GraphRenderer {
     const addAction = (
       label: string,
       icon: string,
-      description: string,
       onClick: () => void,
     ): HTMLButtonElement => {
       const button = actions.createEl('button', {
         cls: 'sprig-workspace-action',
-        attr: { type: 'button', 'aria-label': label, title: description },
+        attr: { type: 'button', 'aria-label': label },
       });
       setIcon(button, icon);
+      setTooltip(button, label);
       button.addEventListener('pointerdown', (event) => event.stopPropagation());
       button.addEventListener('click', (event) => {
         event.stopPropagation();
@@ -217,29 +217,13 @@ export class GraphRenderer {
       return button;
     };
 
-    const undoButton = addAction('Undo', 'undo', 'Undo the most recent Garden change', () =>
-      this.undo(),
-    );
+    const undoButton = addAction('Undo', 'undo', () => this.undo());
     undoButton.disabled = !this.history.canUndo;
-    const redoButton = addAction(
-      'Redo',
-      'redo',
-      'Redo the most recently undone Garden change',
-      () => this.redo(),
-    );
+    const redoButton = addAction('Redo', 'redo', () => this.redo());
     redoButton.disabled = !this.history.canRedo;
-    addAction('Go to Root', 'crosshair', 'Center the view on the Garden root thought', () =>
-      this.goToRoot(),
-    );
-    addAction(
-      'Fit Garden',
-      'maximize',
-      'Zoom and center the entire Garden in the available view',
-      () => this.fitGarden(),
-    );
-    addAction('Organize Garden', 'git-branch', 'Arrange thoughts into a left-to-right layout', () =>
-      this.organizeGraph(),
-    );
+    addAction('Go to Root', 'crosshair', () => this.goToRoot());
+    addAction('Fit Garden', 'maximize', () => this.fitGarden());
+    addAction('Optimize garden', 'git-branch', () => this.organizeGraph());
 
     const bounds = this.getBounds();
     const worldWidth = Math.max(1100, bounds.maxX - bounds.minX + WORLD_PADDING * 2);
@@ -634,10 +618,10 @@ export class GraphRenderer {
       attr: {
         type: 'button',
         'aria-label': 'Create child thought',
-        title: 'Create child thought',
       },
     });
     setIcon(add, 'plus');
+    setTooltip(add, 'Create child thought');
     add.addEventListener('pointerdown', (e) => e.stopPropagation());
     add.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -646,30 +630,34 @@ export class GraphRenderer {
 
     const edit = actions.createEl('button', {
       cls: 'sprig-node-button sprig-node-edit-button',
-      attr: { type: 'button', 'aria-label': 'Edit thought', title: 'Edit thought' },
+      attr: { type: 'button', 'aria-label': 'Edit thought' },
     });
 
     const save = actions.createEl('button', {
       cls: 'sprig-node-button sprig-node-save-button',
-      attr: { type: 'button', 'aria-label': 'Save thought', title: 'Save changes' },
+      attr: { type: 'button', 'aria-label': 'Save thought' },
     });
     save.hidden = true;
 
     const cancel = actions.createEl('button', {
       cls: 'sprig-node-button sprig-node-cancel-button',
-      attr: { type: 'button', 'aria-label': 'Cancel editing', title: 'Discard changes' },
+      attr: { type: 'button', 'aria-label': 'Cancel editing' },
     });
     cancel.hidden = true;
 
     setIcon(edit, 'pencil');
     setIcon(save, 'check');
     setIcon(cancel, 'x');
+    setTooltip(edit, 'Edit thought');
+    setTooltip(save, 'Save changes');
+    setTooltip(cancel, 'Cancel editing');
 
     const more = actions.createEl('button', {
       cls: 'sprig-node-button',
-      attr: { type: 'button', 'aria-label': 'More thought actions', title: 'More actions' },
+      attr: { type: 'button', 'aria-label': 'More thought actions' },
     });
     setIcon(more, 'ellipsis');
+    setTooltip(more, 'More actions');
     for (const button of [edit, save, cancel, more]) {
       button.addEventListener('pointerdown', (e) => e.stopPropagation());
     }
