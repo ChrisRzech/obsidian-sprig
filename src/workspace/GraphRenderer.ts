@@ -710,6 +710,17 @@ export class GraphRenderer {
       attr: { type: 'button', 'aria-label': 'Edit thought' },
     });
 
+    const colorToggle = actions.createEl('button', {
+      cls: 'sprig-node-button sprig-outline-color-toggle',
+      attr: {
+        type: 'button',
+        'aria-label': 'Change thought outline color',
+        'aria-expanded': 'false',
+      },
+    });
+    setIcon(colorToggle, 'palette');
+    setTooltip(colorToggle, 'Change Outline Color');
+
     const save = actions.createEl('button', {
       cls: 'sprig-node-button sprig-node-save-button',
       attr: { type: 'button', 'aria-label': 'Save thought' },
@@ -735,7 +746,7 @@ export class GraphRenderer {
     });
     setIcon(more, 'ellipsis');
     setTooltip(more, 'More Actions');
-    for (const button of [edit, save, cancel, more]) {
+    for (const button of [edit, colorToggle, save, cancel, more]) {
       button.addEventListener('pointerdown', (e) => e.stopPropagation());
     }
     edit.addEventListener('click', (e) => {
@@ -753,6 +764,55 @@ export class GraphRenderer {
       e.stopPropagation();
       const content = node.querySelector<HTMLElement>('.sprig-thought-content');
       if (content) this.cancelEditing(content, thought, { edit, save, cancel });
+    });
+
+    const colorPane = node.createDiv({
+      cls: 'sprig-outline-color-pane',
+      attr: { hidden: '', role: 'group', 'aria-label': 'Choose thought outline color' },
+    });
+    colorPane.createDiv({ cls: 'sprig-outline-color-pane-title', text: 'Choose outline color' });
+    const colorOptions: Array<{ color: ThoughtOutlineColor | undefined; label: string }> = [
+      { color: undefined, label: 'Default' },
+      ...THOUGHT_OUTLINE_COLORS.map((color) => ({
+        color,
+        label: color.charAt(0).toUpperCase() + color.slice(1),
+      })),
+    ];
+    for (const option of colorOptions) {
+      const optionButton = colorPane.createEl('button', {
+        cls: 'sprig-outline-color-swatch-button',
+        attr: {
+          type: 'button',
+          'aria-label': `${option.label} outline`,
+          'aria-pressed': String(thought.outlineColor === option.color),
+          title: option.label,
+        },
+      });
+      if (thought.outlineColor === option.color) optionButton.addClass('is-active');
+      optionButton.createSpan({
+        cls: 'sprig-outline-color-swatch',
+        attr: { 'data-color': option.color ?? 'default', 'aria-hidden': 'true' },
+      });
+      optionButton.addEventListener('pointerdown', (event) => event.stopPropagation());
+      optionButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+        this.setThoughtOutlineColor(thought.id, option.color);
+        colorPane.hidden = true;
+        colorToggle.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    colorToggle.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const shouldOpen = colorPane.hidden;
+      this.world?.querySelectorAll<HTMLElement>('.sprig-outline-color-pane').forEach((pane) => {
+        pane.hidden = true;
+      });
+      this.world
+        ?.querySelectorAll<HTMLButtonElement>('.sprig-outline-color-toggle')
+        .forEach((button) => button.setAttribute('aria-expanded', 'false'));
+      colorPane.hidden = !shouldOpen;
+      colorToggle.setAttribute('aria-expanded', String(shouldOpen));
     });
 
     more.addEventListener('click', (e) => {
@@ -781,12 +841,6 @@ export class GraphRenderer {
       );
       menu.addItem((item) =>
         item
-          .setTitle('Change outline color')
-          .setIcon('palette')
-          .onClick(() => this.openThoughtOutlineColorModal(thought)),
-      );
-      menu.addItem((item) =>
-        item
           .setTitle('Delete all children')
           .setIcon('trash-2')
           .setDisabled(descendantCount === 0)
@@ -808,13 +862,6 @@ export class GraphRenderer {
       if ((e.target as HTMLElement).closest('button')) return;
       this.startNodeDrag(e, thought);
     });
-  }
-
-  private openThoughtOutlineColorModal(thought: Thought): void {
-    const modal = new ThoughtOutlineColorModal(this.plugin.app, thought.outlineColor, (color) =>
-      this.setThoughtOutlineColor(thought.id, color),
-    );
-    modal.open();
   }
 
   private setThoughtOutlineColor(thoughtId: string, color: ThoughtOutlineColor | undefined): void {
@@ -1287,6 +1334,20 @@ export class GraphRenderer {
 
   private onKeyDown = (event: KeyboardEvent): void => {
     if (!this.viewport || event.defaultPrevented || event.isComposing) return;
+    if (event.key === 'Escape') {
+      const openPanes = this.world?.querySelectorAll<HTMLElement>(
+        '.sprig-outline-color-pane:not([hidden])',
+      );
+      if (openPanes?.length) {
+        openPanes.forEach((pane) => (pane.hidden = true));
+        this.world
+          ?.querySelectorAll<HTMLButtonElement>('.sprig-outline-color-toggle')
+          .forEach((button) => button.setAttribute('aria-expanded', 'false'));
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+    }
     if (this.moveThoughtId && event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -1353,6 +1414,14 @@ export class GraphRenderer {
   private onPointerDown = (event: PointerEvent): void => {
     if (!this.viewport || event.button !== 0 || this.interaction) return;
     const target = event.target as HTMLElement;
+    if (!target.closest('.sprig-outline-color-pane, .sprig-outline-color-toggle')) {
+      this.world?.querySelectorAll<HTMLElement>('.sprig-outline-color-pane').forEach((pane) => {
+        pane.hidden = true;
+      });
+      this.world
+        ?.querySelectorAll<HTMLButtonElement>('.sprig-outline-color-toggle')
+        .forEach((button) => button.setAttribute('aria-expanded', 'false'));
+    }
     const searchResults = this.viewport.querySelector<HTMLElement>('.sprig-search-results');
     // Clicking outside search dismisses results without clearing the query.
     if (searchResults && !target.closest('.sprig-search') && !searchResults.hidden) {
@@ -1361,7 +1430,7 @@ export class GraphRenderer {
     // Let editors and rendered Markdown retain native text selection and input behavior.
     if (
       target.closest(
-        '.sprig-search, .sprig-workspace-actions, .sprig-move-prompt, textarea, input, select, [contenteditable="true"], .cm-content',
+        '.sprig-search, .sprig-workspace-actions, .sprig-move-prompt, .sprig-outline-color-pane, .sprig-outline-color-toggle, textarea, input, select, [contenteditable="true"], .cm-content',
       )
     )
       return;
@@ -1512,64 +1581,6 @@ export class GraphRenderer {
     this.translateY = py - worldY * nextZoom;
     this.updateTransform();
   };
-}
-
-class ThoughtOutlineColorModal extends Modal {
-  constructor(
-    app: App,
-    private currentColor: ThoughtOutlineColor | undefined,
-    private onSelect: (color: ThoughtOutlineColor | undefined) => void,
-  ) {
-    super(app);
-  }
-
-  onOpen(): void {
-    const { contentEl } = this;
-    contentEl.empty();
-    contentEl.createEl('h2', { text: 'Thought outline color' });
-    contentEl.createEl('p', {
-      text: 'Choose a subtle outline color. The thought fill and text will remain unchanged.',
-      cls: 'sprig-outline-color-description',
-    });
-
-    const options: Array<{ color: ThoughtOutlineColor | undefined; label: string }> = [
-      { color: undefined, label: 'Default' },
-      ...THOUGHT_OUTLINE_COLORS.map((color) => ({
-        color,
-        label: color.charAt(0).toUpperCase() + color.slice(1),
-      })),
-    ];
-    const grid = contentEl.createDiv({
-      cls: 'sprig-outline-color-grid',
-      attr: { role: 'group', 'aria-label': 'Available outline colors' },
-    });
-
-    for (const option of options) {
-      const button = grid.createEl('button', {
-        cls: 'sprig-outline-color-option',
-        attr: {
-          type: 'button',
-          'aria-label': `${option.label} outline`,
-          'aria-pressed': String(this.currentColor === option.color),
-          title: option.label,
-        },
-      });
-      if (this.currentColor === option.color) button.addClass('is-active');
-      button.createSpan({
-        cls: 'sprig-outline-color-swatch',
-        attr: { 'data-color': option.color ?? 'default', 'aria-hidden': 'true' },
-      });
-      button.createSpan({ cls: 'sprig-outline-color-label', text: option.label });
-      button.addEventListener('click', () => {
-        this.close();
-        this.onSelect(option.color);
-      });
-    }
-  }
-
-  onClose(): void {
-    this.contentEl.empty();
-  }
 }
 
 class DeleteThoughtModal extends Modal {
