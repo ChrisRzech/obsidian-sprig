@@ -146,14 +146,22 @@ export function calculateTreeLayout(
   const subtreeHeights = new Map<string, number>();
   const depthWidths = new Map<number, number>();
   const measureWidths = (thought: Thought, depth: number): void => {
-    depthWidths.set(depth, Math.max(depthWidths.get(depth) ?? 0, nodeWidths.get(thought.id) ?? 300));
+    depthWidths.set(
+      depth,
+      Math.max(depthWidths.get(depth) ?? 0, nodeWidths.get(thought.id) ?? 300),
+    );
     for (const child of children.get(thought.id) ?? []) measureWidths(child, depth + 1);
   };
   measureWidths(root, 0);
   const depthOffsets = new Map<number, number>([[0, originX]]);
   const maxDepth = Math.max(0, ...depthWidths.keys());
   for (let depth = 1; depth <= maxDepth; depth++) {
-    depthOffsets.set(depth, (depthOffsets.get(depth - 1) ?? originX) + (depthWidths.get(depth - 1) ?? 300) + horizontalGap);
+    depthOffsets.set(
+      depth,
+      (depthOffsets.get(depth - 1) ?? originX) +
+        (depthWidths.get(depth - 1) ?? 300) +
+        horizontalGap,
+    );
   }
 
   const measure = (thought: Thought): number => {

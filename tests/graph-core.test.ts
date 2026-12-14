@@ -138,7 +138,10 @@ test('calculateTreeLayout accounts for resized node widths', () => {
     180,
     36,
     undefined,
-    new Map([['root', 520], ['child-a', 420]]),
+    new Map([
+      ['root', 520],
+      ['child-a', 420],
+    ]),
   );
 
   assert.equal(positions.get('child-a')!.x, 700);
