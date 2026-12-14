@@ -1,7 +1,13 @@
 import { TFile, normalizePath, type App } from 'obsidian';
 import type { Graph } from '../graph/Graph';
 import type { Thought } from '../graph/Thought';
-import { serializeGraph, parseGraph, isSprigGardenFile, getGraphFrontmatter, type SprigFrontmatter } from './GraphFile';
+import {
+  serializeGraph,
+  parseGraph,
+  isSprigGardenFile,
+  getGraphFrontmatter,
+  type SprigFrontmatter,
+} from './GraphFile';
 
 export class GraphManager {
   graph: Graph | null = null;
@@ -15,7 +21,12 @@ export class GraphManager {
     while (this.app.vault.getAbstractFileByPath(path)) {
       path = normalizePath('untitled-sprig-garden-' + suffix++ + '.md');
     }
-    const root: Thought = { id: crypto.randomUUID(), parentId: null, position: { x: 0, y: 0 }, content: '' };
+    const root: Thought = {
+      id: crypto.randomUUID(),
+      parentId: null,
+      position: { x: 0, y: 0 },
+      content: '',
+    };
     const graph: Graph = { id: crypto.randomUUID(), nodes: new Map([[root.id, root]]) };
     return this.app.vault.create(path, serializeGraph(graph));
   }

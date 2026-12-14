@@ -2,11 +2,11 @@ import type { Graph } from './Graph';
 import type { Thought } from './Thought';
 
 export function getRootThought(graph: Graph): Thought | undefined {
-  return [...graph.nodes.values()].find(t => t.parentId === null);
+  return [...graph.nodes.values()].find((t) => t.parentId === null);
 }
 
 export function getChildren(graph: Graph, parentId: string): Thought[] {
-  return [...graph.nodes.values()].filter(t => t.parentId === parentId);
+  return [...graph.nodes.values()].filter((t) => t.parentId === parentId);
 }
 
 export function getDescendants(graph: Graph, parentId: string): Thought[] {
@@ -33,18 +33,25 @@ export function deleteAllChildren(graph: Graph, parentId: string): number {
 
 export function validateGraph(graph: Graph): string[] {
   const errors: string[] = [];
-  const roots = [...graph.nodes.values()].filter(t => t.parentId === null);
+  const roots = [...graph.nodes.values()].filter((t) => t.parentId === null);
   if (roots.length !== 1) errors.push(`Expected exactly one root thought; found ${roots.length}.`);
   for (const [key, t] of graph.nodes) {
     if (key !== t.id) errors.push(`Map key does not match thought ID ${t.id}.`);
-    if (t.parentId !== null && !graph.nodes.has(t.parentId)) errors.push(`Thought ${t.id} references missing parent ${t.parentId}.`);
-    if (!Number.isFinite(t.position.x) || !Number.isFinite(t.position.y)) errors.push(`Thought ${t.id} has an invalid position.`);
+    if (t.parentId !== null && !graph.nodes.has(t.parentId))
+      errors.push(`Thought ${t.id} references missing parent ${t.parentId}.`);
+    if (!Number.isFinite(t.position.x) || !Number.isFinite(t.position.y))
+      errors.push(`Thought ${t.id} has an invalid position.`);
   }
   for (const t of graph.nodes.values()) {
-    const seen = new Set<string>(); let current: Thought | undefined = t;
+    const seen = new Set<string>();
+    let current: Thought | undefined = t;
     while (current) {
-      if (seen.has(current.id)) { errors.push(`Cycle detected involving thought ${current.id}.`); break; }
-      seen.add(current.id); current = current.parentId ? graph.nodes.get(current.parentId) : undefined;
+      if (seen.has(current.id)) {
+        errors.push(`Cycle detected involving thought ${current.id}.`);
+        break;
+      }
+      seen.add(current.id);
+      current = current.parentId ? graph.nodes.get(current.parentId) : undefined;
     }
   }
   return [...new Set(errors)];
@@ -54,11 +61,20 @@ export function createChild(graph: Graph, parent: Thought): Thought {
   const siblings = getChildren(graph, parent.id);
   const id = crypto.randomUUID();
   const child: Thought = {
-    id, parentId: parent.id,
-    position: { x: parent.position.x + 420, y: parent.position.y + (siblings.length === 0 ? 0 : (siblings.length % 2 ? 1 : -1) * Math.ceil(siblings.length / 2) * 190) },
-    content: ''
+    id,
+    parentId: parent.id,
+    position: {
+      x: parent.position.x + 420,
+      y:
+        parent.position.y +
+        (siblings.length === 0
+          ? 0
+          : (siblings.length % 2 ? 1 : -1) * Math.ceil(siblings.length / 2) * 190),
+    },
+    content: '',
   };
-  graph.nodes.set(id, child); return child;
+  graph.nodes.set(id, child);
+  return child;
 }
 
 export function deleteThought(graph: Graph, thought: Thought): void {
@@ -76,13 +92,14 @@ export function reparentThought(graph: Graph, thoughtId: string, newParentId: st
   if (!thought || !newParent || thought.parentId === null) return false;
   if (thoughtId === newParentId || thought.parentId === newParentId) return false;
 
-  const descendantIds = new Set(getDescendants(graph, thoughtId).map(descendant => descendant.id));
+  const descendantIds = new Set(
+    getDescendants(graph, thoughtId).map((descendant) => descendant.id),
+  );
   if (descendantIds.has(newParentId)) return false;
 
   thought.parentId = newParentId;
   return true;
 }
-
 
 /**
  * Calculate a deterministic, left-to-right tree layout.
@@ -96,7 +113,7 @@ export function calculateTreeLayout(
   nodeHeights: ReadonlyMap<string, number>,
   horizontalGap = 180,
   verticalGap = 36,
-  rootId?: string
+  rootId?: string,
 ): Map<string, { x: number; y: number }> {
   // With no rootId, organize the complete Garden from its true root. When a
   // rootId is supplied, organize only that thought's descendants and keep
@@ -118,10 +135,9 @@ export function calculateTreeLayout(
   }
 
   for (const siblings of children.values()) {
-    siblings.sort((a, b) =>
-      a.position.y - b.position.y ||
-      a.position.x - b.position.x ||
-      a.id.localeCompare(b.id)
+    siblings.sort(
+      (a, b) =>
+        a.position.y - b.position.y || a.position.x - b.position.x || a.id.localeCompare(b.id),
     );
   }
 
@@ -132,8 +148,9 @@ export function calculateTreeLayout(
     const height = Math.max(120, nodeHeights.get(thought.id) ?? 180);
     heights.set(thought.id, height);
     const descendants = children.get(thought.id) ?? [];
-    const childHeight = descendants.reduce((total, child) => total + measure(child), 0)
-      + Math.max(0, descendants.length - 1) * verticalGap;
+    const childHeight =
+      descendants.reduce((total, child) => total + measure(child), 0) +
+      Math.max(0, descendants.length - 1) * verticalGap;
     const totalHeight = Math.max(height, childHeight);
     subtreeHeights.set(thought.id, totalHeight);
     return totalHeight;
@@ -148,13 +165,13 @@ export function calculateTreeLayout(
       x: originX + depth * (300 + horizontalGap),
       // The layout root stays anchored; descendants remain centered within
       // their allocated subtree bands.
-      y: depth === 0 ? originY : top + (subtreeHeight - height) / 2
+      y: depth === 0 ? originY : top + (subtreeHeight - height) / 2,
     });
 
     const descendants = children.get(thought.id) ?? [];
-    const childrenHeight = descendants.reduce(
-      (total, child) => total + (subtreeHeights.get(child.id) ?? 180), 0
-    ) + Math.max(0, descendants.length - 1) * verticalGap;
+    const childrenHeight =
+      descendants.reduce((total, child) => total + (subtreeHeights.get(child.id) ?? 180), 0) +
+      Math.max(0, descendants.length - 1) * verticalGap;
     // Center the complete child group on its parent node. The layout root
     // remains fixed at its origin, while its children may extend either way.
     const parentY = depth === 0 ? originY : top + (subtreeHeight - height) / 2;

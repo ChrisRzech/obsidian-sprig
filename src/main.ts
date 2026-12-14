@@ -20,13 +20,15 @@ export default class SprigPlugin extends Plugin {
   }
 
   async onload(): Promise<void> {
-    this.registerView(SPRIG_VIEW_TYPE, leaf => new SprigView(leaf, this));
+    this.registerView(SPRIG_VIEW_TYPE, (leaf) => new SprigView(leaf, this));
     this.registerMarkdownGardenRouting();
 
     this.addCommand({
       id: 'create-new-garden',
       name: 'Create new garden',
-      callback: () => { void this.createNewGraph(); }
+      callback: () => {
+        void this.createNewGraph();
+      },
     });
   }
 
@@ -40,37 +42,38 @@ export default class SprigPlugin extends Plugin {
    */
   private registerMarkdownGardenRouting(): void {
     const app = this.app;
-    this.register(around(WorkspaceLeaf.prototype as any, {
-      setViewState: (next: (...args: any[]) => Promise<void>) =>
-        async function (this: WorkspaceLeaf, state: any, ...args: any[]): Promise<void> {
-          if (state?.type === 'markdown') {
-            const filePath = state.state?.file;
-            const abstractFile = typeof filePath === 'string'
-              ? app.vault.getAbstractFileByPath(filePath)
-              : null;
+    this.register(
+      around(WorkspaceLeaf.prototype as any, {
+        setViewState: (next: (...args: any[]) => Promise<void>) =>
+          async function (this: WorkspaceLeaf, state: any, ...args: any[]): Promise<void> {
+            if (state?.type === 'markdown') {
+              const filePath = state.state?.file;
+              const abstractFile =
+                typeof filePath === 'string' ? app.vault.getAbstractFileByPath(filePath) : null;
 
-            if (abstractFile instanceof TFile) {
-              const cache = app.metadataCache.getFileCache(abstractFile);
-              let isGarden = isSprigGardenFrontmatter(cache?.frontmatter);
+              if (abstractFile instanceof TFile) {
+                const cache = app.metadataCache.getFileCache(abstractFile);
+                let isGarden = isSprigGardenFrontmatter(cache?.frontmatter);
 
-              // Read the file only while Obsidian has not indexed its frontmatter.
-              if (!cache) {
-                try {
-                  isGarden = isSprigGardenFile(await app.vault.cachedRead(abstractFile));
-                } catch {
-                  // A failed read must not prevent Obsidian opening the note.
+                // Read the file only while Obsidian has not indexed its frontmatter.
+                if (!cache) {
+                  try {
+                    isGarden = isSprigGardenFile(await app.vault.cachedRead(abstractFile));
+                  } catch {
+                    // A failed read must not prevent Obsidian opening the note.
+                  }
+                }
+
+                if (isGarden) {
+                  state = { ...state, type: SPRIG_VIEW_TYPE };
                 }
               }
-
-              if (isGarden) {
-                state = { ...state, type: SPRIG_VIEW_TYPE };
-              }
             }
-          }
 
-          return next.call(this, state, ...args);
-        }
-    }));
+            return next.call(this, state, ...args);
+          },
+      }),
+    );
   }
 
   private async createNewGraph(): Promise<void> {
@@ -84,8 +87,9 @@ export default class SprigPlugin extends Plugin {
   }
 
   private async openGraph(file: TFile): Promise<void> {
-    const existing = this.app.workspace.getLeavesOfType(SPRIG_VIEW_TYPE)
-      .find(leaf => leaf.view instanceof SprigView && leaf.view.file?.path === file.path);
+    const existing = this.app.workspace
+      .getLeavesOfType(SPRIG_VIEW_TYPE)
+      .find((leaf) => leaf.view instanceof SprigView && leaf.view.file?.path === file.path);
     if (existing) {
       this.app.workspace.revealLeaf(existing);
       return;
@@ -94,7 +98,7 @@ export default class SprigPlugin extends Plugin {
     const leaf = this.app.workspace.getLeaf(true);
     await leaf.setViewState({
       type: SPRIG_VIEW_TYPE,
-      state: { file: file.path }
+      state: { file: file.path },
     });
     this.app.workspace.revealLeaf(leaf);
   }
@@ -106,46 +110,65 @@ class SprigView extends TextFileView {
   private workspaceEl: HTMLDivElement | null = null;
   private pendingLoadError: string | null = null;
 
-  constructor(leaf: WorkspaceLeaf, private plugin: SprigPlugin) {
+  constructor(
+    leaf: WorkspaceLeaf,
+    private plugin: SprigPlugin,
+  ) {
     super(leaf);
     this.manager = new GraphManager(plugin.app);
     this.navigation = true;
   }
 
-  getViewType(): string { return SPRIG_VIEW_TYPE; }
-  getDisplayText(): string { return this.file?.basename ?? 'Sprig'; }
-  getIcon(): string { return 'git-branch'; }
+  getViewType(): string {
+    return SPRIG_VIEW_TYPE;
+  }
+  getDisplayText(): string {
+    return this.file?.basename ?? 'Sprig';
+  }
+  getIcon(): string {
+    return 'git-branch';
+  }
 
   onPaneMenu(menu: Menu, source: string): void {
     if (source !== 'more-options') return;
 
-    menu.addItem(item => item
-      .setTitle('Go to Garden root')
-      .setIcon('crosshair')
-      .onClick(() => this.goToRoot()));
+    menu.addItem((item) =>
+      item
+        .setTitle('Go to Garden root')
+        .setIcon('crosshair')
+        .onClick(() => this.goToRoot()),
+    );
 
-    menu.addItem(item => item
-      .setTitle('Fit Garden to view')
-      .setIcon('maximize')
-      .onClick(() => this.fitGarden()));
+    menu.addItem((item) =>
+      item
+        .setTitle('Fit Garden to view')
+        .setIcon('maximize')
+        .onClick(() => this.fitGarden()),
+    );
 
-    menu.addItem(item => item
-      .setTitle('Undo')
-      .setIcon('undo')
-      .setDisabled(!this.renderer?.canUndo)
-      .onClick(() => this.undo()));
+    menu.addItem((item) =>
+      item
+        .setTitle('Undo')
+        .setIcon('undo')
+        .setDisabled(!this.renderer?.canUndo)
+        .onClick(() => this.undo()),
+    );
 
-    menu.addItem(item => item
-      .setTitle('Redo')
-      .setIcon('redo')
-      .setDisabled(!this.renderer?.canRedo)
-      .onClick(() => this.redo()));
+    menu.addItem((item) =>
+      item
+        .setTitle('Redo')
+        .setIcon('redo')
+        .setDisabled(!this.renderer?.canRedo)
+        .onClick(() => this.redo()),
+    );
 
     menu.addSeparator();
-    menu.addItem(item => item
-      .setTitle('Organize Garden')
-      .setIcon('git-branch')
-      .onClick(() => this.organizeGraph()));
+    menu.addItem((item) =>
+      item
+        .setTitle('Organize Garden')
+        .setIcon('git-branch')
+        .onClick(() => this.organizeGraph()),
+    );
   }
 
   async onOpen(): Promise<void> {
@@ -183,9 +206,13 @@ class SprigView extends TextFileView {
     this.contentEl.empty();
   }
 
-  undo(): void { this.renderer?.undo(); }
+  undo(): void {
+    this.renderer?.undo();
+  }
 
-  redo(): void { this.renderer?.redo(); }
+  redo(): void {
+    this.renderer?.redo();
+  }
 
   organizeGraph(): void {
     this.renderer?.organizeGraph();
@@ -208,18 +235,22 @@ class SprigView extends TextFileView {
     } else if (this.manager.graph) {
       void this.renderGraph();
     } else {
-      this.workspaceEl.createEl('p', { cls: 'sprig-graph-error', text: 'No garden data is loaded.' });
+      this.workspaceEl.createEl('p', {
+        cls: 'sprig-graph-error',
+        text: 'No garden data is loaded.',
+      });
     }
   }
 
   private async renderGraph(preserveViewport = false): Promise<void> {
     if (!this.workspaceEl || !this.manager.graph) return;
     try {
-      if (!this.renderer) this.renderer = new GraphRenderer(
-        this.plugin,
-        () => this.requestSave(),
-        this.plugin.getGraphHistory(this.manager.graph.id)
-      );
+      if (!this.renderer)
+        this.renderer = new GraphRenderer(
+          this.plugin,
+          () => this.requestSave(),
+          this.plugin.getGraphHistory(this.manager.graph.id),
+        );
       await this.renderer.render(this.workspaceEl, this.manager.graph, preserveViewport);
     } catch (error) {
       this.showError(error instanceof Error ? error.message : String(error));

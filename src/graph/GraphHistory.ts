@@ -18,7 +18,7 @@ function cloneThought(thought: Thought): Thought {
     id: thought.id,
     parentId: thought.parentId,
     position: { x: thought.position.x, y: thought.position.y },
-    content: thought.content
+    content: thought.content,
   };
 }
 
@@ -27,13 +27,17 @@ export class GraphHistory {
   private readonly redoStack: GraphSnapshot[] = [];
   private readonly maxEntries = 100;
 
-  get canUndo(): boolean { return this.undoStack.length > 0; }
-  get canRedo(): boolean { return this.redoStack.length > 0; }
+  get canUndo(): boolean {
+    return this.undoStack.length > 0;
+  }
+  get canRedo(): boolean {
+    return this.redoStack.length > 0;
+  }
 
   capture(graph: Graph): GraphSnapshot {
     return {
       id: graph.id,
-      nodes: [...graph.nodes.values()].map(cloneThought)
+      nodes: [...graph.nodes.values()].map(cloneThought),
     };
   }
 
@@ -45,7 +49,7 @@ export class GraphHistory {
   recordSnapshot(snapshot: GraphSnapshot): void {
     this.undoStack.push({
       id: snapshot.id,
-      nodes: snapshot.nodes.map(cloneThought)
+      nodes: snapshot.nodes.map(cloneThought),
     });
     if (this.undoStack.length > this.maxEntries) this.undoStack.shift();
     this.redoStack.length = 0;
@@ -69,9 +73,11 @@ export class GraphHistory {
 
   private restore(graph: Graph, snapshot: GraphSnapshot): void {
     graph.id = snapshot.id;
-    graph.nodes = new Map(snapshot.nodes.map(thought => {
-      const clone = cloneThought(thought);
-      return [clone.id, clone];
-    }));
+    graph.nodes = new Map(
+      snapshot.nodes.map((thought) => {
+        const clone = cloneThought(thought);
+        return [clone.id, clone];
+      }),
+    );
   }
 }

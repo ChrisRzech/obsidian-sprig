@@ -3,7 +3,15 @@ import type SprigPlugin from '../main';
 import type { Graph } from '../graph/Graph';
 import type { Thought } from '../graph/Thought';
 import { GraphHistory, type GraphSnapshot } from '../graph/GraphHistory';
-import { validateGraph, createChild, deleteThought, reparentThought, getDescendants, deleteAllChildren, calculateTreeLayout } from '../graph/GraphOperations';
+import {
+  validateGraph,
+  createChild,
+  deleteThought,
+  reparentThought,
+  getDescendants,
+  deleteAllChildren,
+  calculateTreeLayout,
+} from '../graph/GraphOperations';
 
 const NODE_WIDTH = 300;
 const WORLD_PADDING = 220;
@@ -19,7 +27,14 @@ type Interaction =
       thoughts: Array<{ thought: Thought; startX: number; startY: number }>;
       before: GraphSnapshot;
     }
-  | { kind: 'marquee'; pointerId: number; x: number; y: number; additive: boolean; initialSelection: Set<string> }
+  | {
+      kind: 'marquee';
+      pointerId: number;
+      x: number;
+      y: number;
+      additive: boolean;
+      initialSelection: Set<string>;
+    }
   | null;
 interface NodeEditControls {
   edit: HTMLButtonElement;
@@ -49,22 +64,32 @@ export class GraphRenderer {
   constructor(
     private plugin: SprigPlugin,
     private onChange: () => void,
-    private history: GraphHistory
-  ) { this.component.load(); }
+    private history: GraphHistory,
+  ) {
+    this.component.load();
+  }
 
-  get canUndo(): boolean { return this.history.canUndo; }
-  get canRedo(): boolean { return this.history.canRedo; }
+  get canUndo(): boolean {
+    return this.history.canUndo;
+  }
+  get canRedo(): boolean {
+    return this.history.canRedo;
+  }
 
   undo(): void {
     if (!this.graph || !this.history.undo(this.graph)) return;
-    this.selectedThoughtIds = new Set([...this.selectedThoughtIds].filter(id => this.graph?.nodes.has(id)));
+    this.selectedThoughtIds = new Set(
+      [...this.selectedThoughtIds].filter((id) => this.graph?.nodes.has(id)),
+    );
     this.requestSave();
     void this.refresh();
   }
 
   redo(): void {
     if (!this.graph || !this.history.redo(this.graph)) return;
-    this.selectedThoughtIds = new Set([...this.selectedThoughtIds].filter(id => this.graph?.nodes.has(id)));
+    this.selectedThoughtIds = new Set(
+      [...this.selectedThoughtIds].filter((id) => this.graph?.nodes.has(id)),
+    );
     this.requestSave();
     void this.refresh();
   }
@@ -90,7 +115,7 @@ export class GraphRenderer {
     if (errors.length) {
       const error = container.createDiv({ cls: 'sprig-graph-error' });
       error.createEl('h3', { text: 'Unable to display graph' });
-      errors.forEach(e => error.createEl('p', { text: e }));
+      errors.forEach((e) => error.createEl('p', { text: e }));
       this.world = null;
       this.svg = null;
       return;
@@ -101,12 +126,16 @@ export class GraphRenderer {
     const searchBar = search.createDiv({ cls: 'sprig-search-bar' });
     const searchInput = searchBar.createEl('input', {
       cls: 'sprig-search-input',
-      attr: { type: 'search', placeholder: 'Search thoughts…', 'aria-label': 'Search thoughts in this Garden' }
+      attr: {
+        type: 'search',
+        placeholder: 'Search thoughts…',
+        'aria-label': 'Search thoughts in this Garden',
+      },
     });
     const clearSearch = searchBar.createEl('button', {
       cls: 'sprig-search-clear',
       text: '×',
-      attr: { type: 'button', 'aria-label': 'Clear search', title: 'Clear search' }
+      attr: { type: 'button', 'aria-label': 'Clear search', title: 'Clear search' },
     });
     clearSearch.hidden = true;
     const searchResults = search.createDiv({ cls: 'sprig-search-results' });
@@ -115,8 +144,8 @@ export class GraphRenderer {
       clearSearch.hidden = !searchInput.value.length;
       this.updateSearchResults(searchInput.value, searchResults);
     });
-    clearSearch.addEventListener('pointerdown', event => event.stopPropagation());
-    clearSearch.addEventListener('click', event => {
+    clearSearch.addEventListener('pointerdown', (event) => event.stopPropagation());
+    clearSearch.addEventListener('click', (event) => {
       event.stopPropagation();
       searchInput.value = '';
       clearSearch.hidden = true;
@@ -126,7 +155,7 @@ export class GraphRenderer {
     searchInput.addEventListener('focus', () => {
       if (searchInput.value.trim()) this.updateSearchResults(searchInput.value, searchResults);
     });
-    searchInput.addEventListener('keydown', event => {
+    searchInput.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         if (!searchResults.hidden) {
@@ -138,10 +167,16 @@ export class GraphRenderer {
         }
       } else if (event.key === 'ArrowDown') {
         const firstResult = searchResults.querySelector<HTMLButtonElement>('.sprig-search-result');
-        if (firstResult) { event.preventDefault(); firstResult.focus(); }
+        if (firstResult) {
+          event.preventDefault();
+          firstResult.focus();
+        }
       } else if (event.key === 'Enter') {
         const firstResult = searchResults.querySelector<HTMLButtonElement>('.sprig-search-result');
-        if (firstResult) { event.preventDefault(); firstResult.click(); }
+        if (firstResult) {
+          event.preventDefault();
+          firstResult.click();
+        }
       }
     });
 
@@ -153,24 +188,28 @@ export class GraphRenderer {
       movePrompt.createSpan({ text: 'Select a new parent thought' });
       const cancelMove = movePrompt.createEl('button', {
         text: 'Cancel',
-        attr: { type: 'button', 'aria-label': 'Cancel moving thought' }
+        attr: { type: 'button', 'aria-label': 'Cancel moving thought' },
       });
-      cancelMove.addEventListener('pointerdown', event => event.stopPropagation());
-      cancelMove.addEventListener('click', event => {
+      cancelMove.addEventListener('pointerdown', (event) => event.stopPropagation());
+      cancelMove.addEventListener('click', (event) => {
         event.stopPropagation();
         this.cancelMoveThought();
       });
     }
 
     const actions = container.createDiv({ cls: 'sprig-workspace-actions' });
-    const addAction = (label: string, description: string, onClick: () => void): HTMLButtonElement => {
+    const addAction = (
+      label: string,
+      description: string,
+      onClick: () => void,
+    ): HTMLButtonElement => {
       const button = actions.createEl('button', {
         cls: 'sprig-workspace-action',
         text: label,
-        attr: { 'aria-label': label, title: description }
+        attr: { 'aria-label': label, title: description },
       });
-      button.addEventListener('pointerdown', event => event.stopPropagation());
-      button.addEventListener('click', event => {
+      button.addEventListener('pointerdown', (event) => event.stopPropagation());
+      button.addEventListener('click', (event) => {
         event.stopPropagation();
         onClick();
       });
@@ -179,11 +218,17 @@ export class GraphRenderer {
 
     const undoButton = addAction('Undo', 'Undo the most recent Garden change', () => this.undo());
     undoButton.disabled = !this.history.canUndo;
-    const redoButton = addAction('Redo', 'Redo the most recently undone Garden change', () => this.redo());
+    const redoButton = addAction('Redo', 'Redo the most recently undone Garden change', () =>
+      this.redo(),
+    );
     redoButton.disabled = !this.history.canRedo;
     addAction('Go to Root', 'Center the view on the Garden root thought', () => this.goToRoot());
-    addAction('Fit Garden', 'Zoom and center the entire Garden in the available view', () => this.fitGarden());
-    addAction('Organize Garden', 'Arrange thoughts into a left-to-right layout', () => this.organizeGraph());
+    addAction('Fit Garden', 'Zoom and center the entire Garden in the available view', () =>
+      this.fitGarden(),
+    );
+    addAction('Organize Garden', 'Arrange thoughts into a left-to-right layout', () =>
+      this.organizeGraph(),
+    );
 
     const bounds = this.getBounds();
     const worldWidth = Math.max(1100, bounds.maxX - bounds.minX + WORLD_PADDING * 2);
@@ -225,13 +270,13 @@ export class GraphRenderer {
     this.attachInteractions();
 
     if (!hadViewport) {
-      const root = [...graph.nodes.values()].find(thought => thought.parentId === null);
+      const root = [...graph.nodes.values()].find((thought) => thought.parentId === null);
       if (root) this.centerOnRootWhenReady(container, root);
     }
 
     // A newly designated empty note starts with its root ready for capture.
     if (graph.nodes.size === 1) {
-      const root = [...graph.nodes.values()].find(thought => thought.parentId === null);
+      const root = [...graph.nodes.values()].find((thought) => thought.parentId === null);
       if (root && !root.content.trim()) {
         const node = world.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(root.id)}"]`);
         const content = node?.querySelector<HTMLElement>('.sprig-thought-content');
@@ -254,16 +299,19 @@ export class GraphRenderer {
     new OrganizeGardenModal(this.plugin.app, this.graph.nodes.size, () => {
       if (!this.graph || !this.world) return;
       const heights = new Map<string, number>();
-      this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach(node => {
+      this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
         const id = node.dataset.thoughtId;
         if (id) heights.set(id, node.offsetHeight);
       });
 
       const positions = calculateTreeLayout(this.graph, heights);
-      if ([...positions].some(([id, position]) => {
-        const current = this.graph?.nodes.get(id)?.position;
-        return current && (current.x !== position.x || current.y !== position.y);
-      })) this.history.record(this.graph);
+      if (
+        [...positions].some(([id, position]) => {
+          const current = this.graph?.nodes.get(id)?.position;
+          return current && (current.x !== position.x || current.y !== position.y);
+        })
+      )
+        this.history.record(this.graph);
       for (const [id, position] of positions) {
         const thought = this.graph.nodes.get(id);
         if (thought) thought.position = position;
@@ -284,7 +332,7 @@ export class GraphRenderer {
 
   goToRoot(): void {
     if (!this.viewport || !this.graph) return;
-    const root = [...this.graph.nodes.values()].find(thought => thought.parentId === null);
+    const root = [...this.graph.nodes.values()].find((thought) => thought.parentId === null);
     if (root) this.centerOnRootWhenReady(this.viewport, root);
   }
 
@@ -301,7 +349,6 @@ export class GraphRenderer {
     this.marqueeElement = null;
     this.selectedThoughtIds.clear();
     this.moveThoughtId = null;
-
   }
 
   private centerOnRootWhenReady(container: HTMLElement, root: Thought): void {
@@ -314,7 +361,9 @@ export class GraphRenderer {
       const width = container.clientWidth;
       const height = container.clientHeight;
       if (width <= 0 || height <= 0) return false;
-      const node = this.world.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(thought.id)}"]`);
+      const node = this.world.querySelector<HTMLElement>(
+        `[data-thought-id="${CSS.escape(thought.id)}"]`,
+      );
       const nodeHeight = node?.offsetHeight || 180;
       const thoughtCenterX = thought.position.x + this.offsetX + NODE_WIDTH / 2;
       const thoughtCenterY = thought.position.y + this.offsetY + nodeHeight / 2;
@@ -345,7 +394,10 @@ export class GraphRenderer {
   private updateSearchResults(query: string, results: HTMLElement): void {
     results.empty();
     const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-    if (terms.length === 0 || !this.graph) { results.hidden = true; return; }
+    if (terms.length === 0 || !this.graph) {
+      results.hidden = true;
+      return;
+    }
     results.hidden = false;
 
     // Exact substring matches retain priority. If a term is not present
@@ -375,12 +427,14 @@ export class GraphRenderer {
 
         return { thought, index, fuzzyScore };
       })
-      .filter((match): match is { thought: Thought; index: number; fuzzyScore: number } => match !== null)
+      .filter(
+        (match): match is { thought: Thought; index: number; fuzzyScore: number } => match !== null,
+      )
       .sort((a, b) => a.fuzzyScore - b.fuzzyScore || a.index - b.index);
 
     results.createDiv({
       cls: 'sprig-search-count',
-      text: matches.length === 1 ? '1 matching thought' : `${matches.length} matching thoughts`
+      text: matches.length === 1 ? '1 matching thought' : `${matches.length} matching thoughts`,
     });
     if (matches.length === 0) {
       results.createDiv({ cls: 'sprig-search-empty', text: 'No matching thoughts' });
@@ -389,9 +443,12 @@ export class GraphRenderer {
     for (const { thought } of matches) {
       const result = results.createEl('button', {
         cls: 'sprig-search-result',
-        attr: { type: 'button', 'aria-label': 'Go to matching thought' }
+        attr: { type: 'button', 'aria-label': 'Go to matching thought' },
       });
-      result.createDiv({ cls: 'sprig-search-result-text', text: this.getSearchSnippet(thought.content, terms) });
+      result.createDiv({
+        cls: 'sprig-search-result-text',
+        text: this.getSearchSnippet(thought.content, terms),
+      });
       result.addEventListener('click', () => {
         const viewport = this.viewport;
         if (!viewport) return;
@@ -417,7 +474,7 @@ export class GraphRenderer {
         let value = Math.min(
           distance[i - 1][j] + 1,
           distance[i][j - 1] + 1,
-          distance[i - 1][j - 1] + cost
+          distance[i - 1][j - 1] + cost,
         );
         if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
           value = Math.min(value, distance[i - 2][j - 2] + 1);
@@ -433,27 +490,29 @@ export class GraphRenderer {
     const normalized = content.replace(/\s+/g, ' ').trim();
     if (normalized.length <= 110) return normalized || '(Empty thought)';
     const lower = normalized.toLocaleLowerCase();
-    const positions = terms.map(term => {
-      const exactPosition = lower.indexOf(term);
-      if (exactPosition >= 0) return exactPosition;
+    const positions = terms
+      .map((term) => {
+        const exactPosition = lower.indexOf(term);
+        if (exactPosition >= 0) return exactPosition;
 
-      const maxDistance = term.length >= 7 ? 2 : term.length >= 4 ? 1 : 0;
-      if (maxDistance === 0) return -1;
+        const maxDistance = term.length >= 7 ? 2 : term.length >= 4 ? 1 : 0;
+        if (maxDistance === 0) return -1;
 
-      let bestPosition = -1;
-      let bestDistance = maxDistance + 1;
-      const wordPattern = /[\p{L}\p{N}]+/gu;
-      let word: RegExpExecArray | null;
-      while ((word = wordPattern.exec(lower)) !== null) {
-        if (Math.abs(word[0].length - term.length) > maxDistance) continue;
-        const distance = this.getEditDistance(term, word[0]);
-        if (distance < bestDistance) {
-          bestDistance = distance;
-          bestPosition = word.index;
+        let bestPosition = -1;
+        let bestDistance = maxDistance + 1;
+        const wordPattern = /[\p{L}\p{N}]+/gu;
+        let word: RegExpExecArray | null;
+        while ((word = wordPattern.exec(lower)) !== null) {
+          if (Math.abs(word[0].length - term.length) > maxDistance) continue;
+          const distance = this.getEditDistance(term, word[0]);
+          if (distance < bestDistance) {
+            bestDistance = distance;
+            bestPosition = word.index;
+          }
         }
-      }
-      return bestDistance <= maxDistance ? bestPosition : -1;
-    }).filter(position => position >= 0);
+        return bestDistance <= maxDistance ? bestPosition : -1;
+      })
+      .filter((position) => position >= 0);
     const firstMatch = positions.length ? Math.min(...positions) : 0;
     const start = Math.max(0, firstMatch - 42);
     const end = Math.min(normalized.length, start + 110);
@@ -463,15 +522,17 @@ export class GraphRenderer {
   private getBounds() {
     const nodes = [...(this.graph?.nodes.values() ?? [])];
     const getHeight = (id: string): number => {
-      const element = this.world?.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(id)}"]`);
+      const element = this.world?.querySelector<HTMLElement>(
+        `[data-thought-id="${CSS.escape(id)}"]`,
+      );
       return element?.offsetHeight || 180;
     };
     return nodes.length
       ? {
-          minX: Math.min(...nodes.map(n => n.position.x)),
-          minY: Math.min(...nodes.map(n => n.position.y)),
-          maxX: Math.max(...nodes.map(n => n.position.x + NODE_WIDTH)),
-          maxY: Math.max(...nodes.map(n => n.position.y + getHeight(n.id)))
+          minX: Math.min(...nodes.map((n) => n.position.x)),
+          minY: Math.min(...nodes.map((n) => n.position.y)),
+          maxX: Math.max(...nodes.map((n) => n.position.x + NODE_WIDTH)),
+          maxY: Math.max(...nodes.map((n) => n.position.y + getHeight(n.id))),
         }
       : { minX: 0, minY: 0, maxX: NODE_WIDTH, maxY: 180 };
   }
@@ -490,7 +551,9 @@ export class GraphRenderer {
       let maxY = Number.NEGATIVE_INFINITY;
 
       for (const thought of this.graph.nodes.values()) {
-        const node = this.world.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(thought.id)}"]`);
+        const node = this.world.querySelector<HTMLElement>(
+          `[data-thought-id="${CSS.escape(thought.id)}"]`,
+        );
         const nodeHeight = node?.offsetHeight || 180;
         minX = Math.min(minX, thought.position.x);
         minY = Math.min(minY, thought.position.y);
@@ -503,10 +566,10 @@ export class GraphRenderer {
       const availableHeight = Math.max(1, height - padding * 2);
       const gardenWidth = Math.max(1, maxX - minX);
       const gardenHeight = Math.max(1, maxY - minY);
-      this.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM,
-        availableWidth / gardenWidth,
-        availableHeight / gardenHeight
-      ));
+      this.zoom = Math.max(
+        MIN_ZOOM,
+        Math.min(MAX_ZOOM, availableWidth / gardenWidth, availableHeight / gardenHeight),
+      );
       this.translateX = width / 2 - ((minX + maxX) / 2 + this.offsetX) * this.zoom;
       this.translateY = height / 2 - ((minY + maxY) / 2 + this.offsetY) * this.zoom;
       this.updateTransform();
@@ -537,10 +600,13 @@ export class GraphRenderer {
     node.dataset.thoughtId = thought.id;
     if (this.selectedThoughtIds.has(thought.id)) node.addClass('is-selected');
     if (this.moveThoughtId && this.graph) {
-      const descendants = new Set(getDescendants(this.graph, this.moveThoughtId).map(item => item.id));
+      const descendants = new Set(
+        getDescendants(this.graph, this.moveThoughtId).map((item) => item.id),
+      );
       const currentParentId = this.graph.nodes.get(this.moveThoughtId)?.parentId;
       if (thought.id === this.moveThoughtId) node.addClass('is-move-source');
-      else if (descendants.has(thought.id) || thought.id === currentParentId) node.addClass('is-move-unavailable');
+      else if (descendants.has(thought.id) || thought.id === currentParentId)
+        node.addClass('is-move-unavailable');
       else node.addClass('is-move-target');
     }
     node.style.left = `${thought.position.x + this.offsetX}px`;
@@ -555,84 +621,103 @@ export class GraphRenderer {
     const add = actions.createEl('button', {
       cls: 'sprig-node-button',
       attr: { 'aria-label': 'Create child thought', title: 'Create child thought' },
-      text: '+'
+      text: '+',
     });
-    add.addEventListener('pointerdown', e => e.stopPropagation());
-    add.addEventListener('click', e => { e.stopPropagation(); void this.addChild(thought); });
+    add.addEventListener('pointerdown', (e) => e.stopPropagation());
+    add.addEventListener('click', (e) => {
+      e.stopPropagation();
+      void this.addChild(thought);
+    });
 
     const edit = actions.createEl('button', {
       cls: 'sprig-node-button sprig-node-edit-button',
       attr: { 'aria-label': 'Edit thought', title: 'Edit thought' },
-      text: 'Edit'
+      text: 'Edit',
     });
 
     const save = actions.createEl('button', {
       cls: 'sprig-node-button sprig-node-save-button',
       attr: { 'aria-label': 'Save thought', title: 'Save changes' },
-      text: 'Save'
+      text: 'Save',
     });
     save.hidden = true;
 
     const cancel = actions.createEl('button', {
       cls: 'sprig-node-button sprig-node-cancel-button',
       attr: { 'aria-label': 'Cancel editing', title: 'Discard changes' },
-      text: 'Cancel'
+      text: 'Cancel',
     });
     cancel.hidden = true;
 
     const more = actions.createEl('button', {
       cls: 'sprig-node-button',
       attr: { 'aria-label': 'More thought actions', title: 'More actions' },
-      text: '⋯'
+      text: '⋯',
     });
     for (const button of [edit, save, cancel, more]) {
-      button.addEventListener('pointerdown', e => e.stopPropagation());
+      button.addEventListener('pointerdown', (e) => e.stopPropagation());
     }
-    edit.addEventListener('click', e => {
+    edit.addEventListener('click', (e) => {
       e.stopPropagation();
       const content = node.querySelector<HTMLElement>('.sprig-thought-content');
       if (content) this.beginEditing(content, thought, { edit, save, cancel });
     });
-    save.addEventListener('click', e => {
+    save.addEventListener('click', (e) => {
       e.stopPropagation();
       const content = node.querySelector<HTMLElement>('.sprig-thought-content');
       const editor = content?.querySelector<HTMLTextAreaElement>('.sprig-thought-editor');
       if (content && editor) this.saveEditing(content, thought, editor, { edit, save, cancel });
     });
-    cancel.addEventListener('click', e => {
+    cancel.addEventListener('click', (e) => {
       e.stopPropagation();
       const content = node.querySelector<HTMLElement>('.sprig-thought-content');
       if (content) this.cancelEditing(content, thought, { edit, save, cancel });
     });
 
-    more.addEventListener('click', e => {
+    more.addEventListener('click', (e) => {
       e.stopPropagation();
       const menu = new Menu();
-      menu.addItem(item => item.setTitle('Create child thought').setIcon('plus').onClick(() => void this.addChild(thought)));
+      menu.addItem((item) =>
+        item
+          .setTitle('Create child thought')
+          .setIcon('plus')
+          .onClick(() => void this.addChild(thought)),
+      );
       const descendantCount = this.graph ? getDescendants(this.graph, thought.id).length : 0;
-      menu.addItem(item => item
-        .setTitle('Organize children')
-        .setIcon('git-branch')
-        .setDisabled(descendantCount === 0)
-        .onClick(() => this.confirmOrganizeChildren(thought)));
-      menu.addItem(item => item
-        .setTitle('Move under…')
-        .setIcon('corner-down-right')
-        .setDisabled(thought.parentId === null)
-        .onClick(() => this.confirmMoveThought(thought)));
-      menu.addItem(item => item
-        .setTitle('Delete all children')
-        .setIcon('trash-2')
-        .setDisabled(descendantCount === 0)
-        .onClick(() => this.confirmDeleteAllChildren(thought)));
+      menu.addItem((item) =>
+        item
+          .setTitle('Organize children')
+          .setIcon('git-branch')
+          .setDisabled(descendantCount === 0)
+          .onClick(() => this.confirmOrganizeChildren(thought)),
+      );
+      menu.addItem((item) =>
+        item
+          .setTitle('Move under…')
+          .setIcon('corner-down-right')
+          .setDisabled(thought.parentId === null)
+          .onClick(() => this.confirmMoveThought(thought)),
+      );
+      menu.addItem((item) =>
+        item
+          .setTitle('Delete all children')
+          .setIcon('trash-2')
+          .setDisabled(descendantCount === 0)
+          .onClick(() => this.confirmDeleteAllChildren(thought)),
+      );
       menu.addSeparator();
-      menu.addItem(item => item.setTitle('Delete thought').setIcon('trash').onClick(() => this.confirmDeleteThought(thought)));
+      menu.addItem((item) =>
+        item
+          .setTitle('Delete thought')
+          .setIcon('trash')
+          .onClick(() => this.confirmDeleteThought(thought)),
+      );
       menu.showAtMouseEvent(e as MouseEvent);
     });
 
     const content = node.createDiv({ cls: 'sprig-thought-content' });
     await this.renderContent(content, thought);
-    bar.addEventListener('pointerdown', e => {
+    bar.addEventListener('pointerdown', (e) => {
       if ((e.target as HTMLElement).closest('button')) return;
       this.startNodeDrag(e, thought);
     });
@@ -670,8 +755,8 @@ export class GraphRenderer {
     };
     resizeEditor();
     editor.addEventListener('input', resizeEditor);
-    editor.addEventListener('pointerdown', e => e.stopPropagation());
-    editor.addEventListener('keydown', e => {
+    editor.addEventListener('pointerdown', (e) => e.stopPropagation());
+    editor.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         this.cancelEditing(content, thought, controls);
@@ -693,7 +778,7 @@ export class GraphRenderer {
     content: HTMLElement,
     thought: Thought,
     editor: HTMLTextAreaElement,
-    controls: NodeEditControls
+    controls: NodeEditControls,
   ): Promise<void> {
     if (thought.content !== editor.value && this.graph) this.history.record(this.graph);
     thought.content = editor.value;
@@ -705,7 +790,11 @@ export class GraphRenderer {
     await this.renderContent(content, thought);
   }
 
-  private async cancelEditing(content: HTMLElement, thought: Thought, controls: NodeEditControls): Promise<void> {
+  private async cancelEditing(
+    content: HTMLElement,
+    thought: Thought,
+    controls: NodeEditControls,
+  ): Promise<void> {
     content.removeClass('is-editing');
     controls.edit.hidden = false;
     controls.save.hidden = true;
@@ -743,7 +832,7 @@ export class GraphRenderer {
     new OrganizeChildrenModal(this.plugin.app, descendantCount, () => {
       if (!this.graph || !this.world || !this.graph.nodes.has(thought.id)) return;
       const heights = new Map<string, number>();
-      this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach(node => {
+      this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
         const id = node.dataset.thoughtId;
         if (id) heights.set(id, node.offsetHeight);
       });
@@ -751,11 +840,14 @@ export class GraphRenderer {
       // The selected thought stays exactly where it is. Only its descendants
       // receive new positions, with each child branch laid out to its right.
       const positions = calculateTreeLayout(this.graph, heights, 180, 36, thought.id);
-      if ([...positions].some(([id, position]) => {
-        if (id === thought.id) return false;
-        const current = this.graph?.nodes.get(id)?.position;
-        return current && (current.x !== position.x || current.y !== position.y);
-      })) this.history.record(this.graph);
+      if (
+        [...positions].some(([id, position]) => {
+          if (id === thought.id) return false;
+          const current = this.graph?.nodes.get(id)?.position;
+          return current && (current.x !== position.x || current.y !== position.y);
+        })
+      )
+        this.history.record(this.graph);
       for (const [id, position] of positions) {
         if (id === thought.id) continue;
         const descendant = this.graph.nodes.get(id);
@@ -771,11 +863,12 @@ export class GraphRenderer {
 
   private confirmMoveThought(thought: Thought): void {
     if (!this.graph || thought.parentId === null || !this.graph.nodes.has(thought.id)) return;
-    const descendants = new Set(getDescendants(this.graph, thought.id).map(item => item.id));
-    const hasValidTarget = [...this.graph.nodes.values()].some(candidate =>
-      candidate.id !== thought.id &&
-      candidate.id !== thought.parentId &&
-      !descendants.has(candidate.id)
+    const descendants = new Set(getDescendants(this.graph, thought.id).map((item) => item.id));
+    const hasValidTarget = [...this.graph.nodes.values()].some(
+      (candidate) =>
+        candidate.id !== thought.id &&
+        candidate.id !== thought.parentId &&
+        !descendants.has(candidate.id),
     );
     if (!hasValidTarget) {
       new Notice('There are no other valid parent thoughts for this thought.');
@@ -788,10 +881,10 @@ export class GraphRenderer {
       prompt.createSpan({ text: 'Select a new parent thought' });
       const cancel = prompt.createEl('button', {
         text: 'Cancel',
-        attr: { type: 'button', 'aria-label': 'Cancel moving thought' }
+        attr: { type: 'button', 'aria-label': 'Cancel moving thought' },
       });
-      cancel.addEventListener('pointerdown', event => event.stopPropagation());
-      cancel.addEventListener('click', event => {
+      cancel.addEventListener('pointerdown', (event) => event.stopPropagation());
+      cancel.addEventListener('click', (event) => {
         event.stopPropagation();
         this.cancelMoveThought();
       });
@@ -802,9 +895,11 @@ export class GraphRenderer {
 
   private updateMoveTargetStyles(): void {
     if (!this.graph || !this.world || !this.moveThoughtId) return;
-    const descendants = new Set(getDescendants(this.graph, this.moveThoughtId).map(item => item.id));
+    const descendants = new Set(
+      getDescendants(this.graph, this.moveThoughtId).map((item) => item.id),
+    );
     const currentParentId = this.graph.nodes.get(this.moveThoughtId)?.parentId;
-    this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach(node => {
+    this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
       const id = node.dataset.thoughtId ?? '';
       node.removeClass('is-move-source', 'is-move-target', 'is-move-unavailable');
       if (id === this.moveThoughtId) node.addClass('is-move-source');
@@ -818,7 +913,7 @@ export class GraphRenderer {
     this.moveThoughtId = null;
     this.viewport?.removeClass('is-moving-thought');
     this.viewport?.querySelector('.sprig-move-prompt')?.remove();
-    this.world?.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach(node => {
+    this.world?.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
       node.removeClass('is-move-source', 'is-move-target', 'is-move-unavailable');
     });
   }
@@ -865,8 +960,9 @@ export class GraphRenderer {
       return;
     }
 
-    const directChildCount = [...this.graph.nodes.values()]
-      .filter(candidate => candidate.parentId === thought.id).length;
+    const directChildCount = [...this.graph.nodes.values()].filter(
+      (candidate) => candidate.parentId === thought.id,
+    ).length;
 
     new DeleteThoughtModal(this.plugin.app, directChildCount, () => {
       if (!this.graph || !this.graph.nodes.has(thought.id) || thought.parentId === null) return;
@@ -893,8 +989,12 @@ export class GraphRenderer {
   }
 
   private updateHistoryControls(): void {
-    const undo = this.viewport?.querySelector<HTMLButtonElement>('.sprig-workspace-actions button[aria-label="Undo"]');
-    const redo = this.viewport?.querySelector<HTMLButtonElement>('.sprig-workspace-actions button[aria-label="Redo"]');
+    const undo = this.viewport?.querySelector<HTMLButtonElement>(
+      '.sprig-workspace-actions button[aria-label="Undo"]',
+    );
+    const redo = this.viewport?.querySelector<HTMLButtonElement>(
+      '.sprig-workspace-actions button[aria-label="Redo"]',
+    );
     if (undo) undo.disabled = !this.history.canUndo;
     if (redo) redo.disabled = !this.history.canRedo;
   }
@@ -918,7 +1018,7 @@ export class GraphRenderer {
   }
 
   private updateSelectedNodes(): void {
-    this.world?.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach(node => {
+    this.world?.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
       node.toggleClass('is-selected', this.selectedThoughtIds.has(node.dataset.thoughtId ?? ''));
     });
   }
@@ -937,7 +1037,7 @@ export class GraphRenderer {
       x: event.clientX,
       y: event.clientY,
       additive,
-      initialSelection
+      initialSelection,
     };
     this.updateMarquee(event.clientX, event.clientY);
     event.preventDefault();
@@ -952,20 +1052,26 @@ export class GraphRenderer {
     const width = Math.abs(clientX - interaction.x);
     const height = Math.abs(clientY - interaction.y);
     Object.assign(this.marqueeElement.style, {
-      left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`
+      left: `${left}px`,
+      top: `${top}px`,
+      width: `${width}px`,
+      height: `${height}px`,
     });
 
     const selectionRect = {
       left: Math.min(interaction.x, clientX),
       right: Math.max(interaction.x, clientX),
       top: Math.min(interaction.y, clientY),
-      bottom: Math.max(interaction.y, clientY)
+      bottom: Math.max(interaction.y, clientY),
     };
     this.selectedThoughtIds = new Set(interaction.initialSelection);
-    this.world?.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach(node => {
+    this.world?.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
       const rect = node.getBoundingClientRect();
-      const intersects = rect.left <= selectionRect.right && rect.right >= selectionRect.left
-        && rect.top <= selectionRect.bottom && rect.bottom >= selectionRect.top;
+      const intersects =
+        rect.left <= selectionRect.right &&
+        rect.right >= selectionRect.left &&
+        rect.top <= selectionRect.bottom &&
+        rect.bottom >= selectionRect.top;
       if (intersects && node.dataset.thoughtId) this.selectedThoughtIds.add(node.dataset.thoughtId);
     });
     this.updateSelectedNodes();
@@ -998,7 +1104,10 @@ export class GraphRenderer {
       const curve = Math.max(45, Math.abs(x2 - x1) * 0.45);
 
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2} ${y2}`);
+      path.setAttribute(
+        'd',
+        `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2} ${y2}`,
+      );
       path.classList.add('sprig-edge');
       this.svg.appendChild(path);
     }
@@ -1009,14 +1118,14 @@ export class GraphRenderer {
     // immediately begin dragging that now-deselected node.
     if (event.button !== 0 || !this.selectedThoughtIds.has(thought.id)) return;
     const selectedThoughts = [...(this.graph?.nodes.values() ?? [])]
-      .filter(candidate => this.selectedThoughtIds.has(candidate.id))
-      .map(candidate => ({
+      .filter((candidate) => this.selectedThoughtIds.has(candidate.id))
+      .map((candidate) => ({
         thought: candidate,
         startX: candidate.position.x,
-        startY: candidate.position.y
+        startY: candidate.position.y,
       }));
     // Defensive fallback: a drag should always include its initiating thought.
-    if (!selectedThoughts.some(item => item.thought.id === thought.id)) {
+    if (!selectedThoughts.some((item) => item.thought.id === thought.id)) {
       selectedThoughts.push({ thought, startX: thought.position.x, startY: thought.position.y });
     }
     this.interaction = {
@@ -1025,7 +1134,7 @@ export class GraphRenderer {
       x: event.clientX,
       y: event.clientY,
       thoughts: selectedThoughts,
-      before: this.graph ? this.history.capture(this.graph) : { id: '', nodes: [] }
+      before: this.graph ? this.history.capture(this.graph) : { id: '', nodes: [] },
     };
     event.preventDefault();
     event.stopPropagation();
@@ -1071,14 +1180,16 @@ export class GraphRenderer {
     const target = event.target;
     const activeElement = document.activeElement;
     const isEditable = (element: EventTarget | Element | null): boolean =>
-      element instanceof HTMLElement && !!element.closest(
-        'input, textarea, select, [contenteditable="true"], [role="textbox"], .cm-content'
+      element instanceof HTMLElement &&
+      !!element.closest(
+        'input, textarea, select, [contenteditable="true"], [role="textbox"], .cm-content',
       );
     if (isEditable(target) || isEditable(activeElement)) return;
 
     // Ignore shortcuts originating in Obsidian chrome or modal dialogs. The
     // body is allowed because clicking the canvas often leaves it focused.
-    if (target instanceof Node && target !== document.body && !this.viewport.contains(target)) return;
+    if (target instanceof Node && target !== document.body && !this.viewport.contains(target))
+      return;
 
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
     const key = event.key.toLowerCase();
@@ -1106,7 +1217,9 @@ export class GraphRenderer {
   private endTextSelectionTracking(): void {
     if (this.textSelectionThoughtId) {
       this.world
-        ?.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(this.textSelectionThoughtId)}"]`)
+        ?.querySelector<HTMLElement>(
+          `[data-thought-id="${CSS.escape(this.textSelectionThoughtId)}"]`,
+        )
         ?.removeClass('is-text-selection-source');
     }
     this.viewport?.removeClass('is-selecting-thought-text');
@@ -1123,16 +1236,27 @@ export class GraphRenderer {
       searchResults.hidden = true;
     }
     // Let editors and rendered Markdown retain native text selection and input behavior.
-    if (target.closest('.sprig-search, .sprig-workspace-actions, .sprig-move-prompt, textarea, input, select, [contenteditable="true"], .cm-content')) return;
+    if (
+      target.closest(
+        '.sprig-search, .sprig-workspace-actions, .sprig-move-prompt, textarea, input, select, [contenteditable="true"], .cm-content',
+      )
+    )
+      return;
 
     const node = target.closest<HTMLElement>('.sprig-thought-node');
     if (this.moveThoughtId && node) {
       event.preventDefault();
       event.stopPropagation();
       const targetId = node.dataset.thoughtId ?? '';
-      const descendants = this.graph ? new Set(getDescendants(this.graph, this.moveThoughtId).map(item => item.id)) : new Set<string>();
+      const descendants = this.graph
+        ? new Set(getDescendants(this.graph, this.moveThoughtId).map((item) => item.id))
+        : new Set<string>();
       const currentParentId = this.graph?.nodes.get(this.moveThoughtId)?.parentId;
-      if (targetId !== this.moveThoughtId && targetId !== currentParentId && !descendants.has(targetId)) {
+      if (
+        targetId !== this.moveThoughtId &&
+        targetId !== currentParentId &&
+        !descendants.has(targetId)
+      ) {
         this.completeMoveThought(targetId);
       } else {
         new Notice('Choose a different thought outside the selected thought’s subtree.');
@@ -1171,7 +1295,7 @@ export class GraphRenderer {
       x: event.clientX,
       y: event.clientY,
       startX: this.translateX,
-      startY: this.translateY
+      startY: this.translateY,
     };
     this.viewport.addClass('is-panning');
   };
@@ -1187,7 +1311,9 @@ export class GraphRenderer {
       for (const item of interaction.thoughts) {
         item.thought.position.x = item.startX + deltaX;
         item.thought.position.y = item.startY + deltaY;
-        const element = this.world.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(item.thought.id)}"]`);
+        const element = this.world.querySelector<HTMLElement>(
+          `[data-thought-id="${CSS.escape(item.thought.id)}"]`,
+        );
         if (element) {
           element.style.left = `${item.thought.position.x + this.offsetX}px`;
           element.style.top = `${item.thought.position.y + this.offsetY}px`;
@@ -1213,7 +1339,10 @@ export class GraphRenderer {
     if (this.interaction.kind === 'node') this.finishNodeMove(this.interaction);
     if (this.interaction.kind === 'marquee') this.finishMarquee();
     if (this.interaction.kind === 'pan') {
-      const distance = Math.hypot(event.clientX - this.interaction.x, event.clientY - this.interaction.y);
+      const distance = Math.hypot(
+        event.clientX - this.interaction.x,
+        event.clientY - this.interaction.y,
+      );
       if (distance <= 4) this.clearSelection();
     }
     this.interaction = null;
@@ -1221,8 +1350,8 @@ export class GraphRenderer {
   };
 
   private finishNodeMove(interaction: Extract<Interaction, { kind: 'node' }>): void {
-    const moved = interaction.thoughts.some(item =>
-      item.thought.position.x !== item.startX || item.thought.position.y !== item.startY
+    const moved = interaction.thoughts.some(
+      (item) => item.thought.position.x !== item.startX || item.thought.position.y !== item.startY,
     );
     if (!moved) return;
     this.history.recordSnapshot(interaction.before);
@@ -1251,7 +1380,10 @@ export class GraphRenderer {
     const py = event.clientY - rect.top;
     const worldX = (px - this.translateX) / this.zoom;
     const worldY = (py - this.translateY) / this.zoom;
-    const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, this.zoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1)));
+    const nextZoom = Math.min(
+      MAX_ZOOM,
+      Math.max(MIN_ZOOM, this.zoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1)),
+    );
     this.zoom = nextZoom;
     this.translateX = px - worldX * nextZoom;
     this.translateY = py - worldY * nextZoom;
@@ -1260,7 +1392,11 @@ export class GraphRenderer {
 }
 
 class DeleteThoughtModal extends Modal {
-  constructor(app: App, private directChildCount: number, private onConfirm: () => void) {
+  constructor(
+    app: App,
+    private directChildCount: number,
+    private onConfirm: () => void,
+  ) {
     super(app);
   }
 
@@ -1269,11 +1405,12 @@ class DeleteThoughtModal extends Modal {
     contentEl.empty();
     contentEl.createEl('h2', { text: 'Delete this thought?' });
 
-    const impact = this.directChildCount > 0
-      ? `Its ${this.directChildCount} direct ${this.directChildCount === 1 ? 'child' : 'children'} will be reconnected to its parent. All descendant thoughts and their content will be preserved.`
-      : 'No other thoughts will be deleted.';
+    const impact =
+      this.directChildCount > 0
+        ? `Its ${this.directChildCount} direct ${this.directChildCount === 1 ? 'child' : 'children'} will be reconnected to its parent. All descendant thoughts and their content will be preserved.`
+        : 'No other thoughts will be deleted.';
     contentEl.createEl('p', {
-      text: `This will permanently delete the selected thought. ${impact} You can undo this action with Undo.`
+      text: `This will permanently delete the selected thought. ${impact} You can undo this action with Undo.`,
     });
 
     const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
@@ -1293,7 +1430,11 @@ class DeleteThoughtModal extends Modal {
 }
 
 class DeleteDescendantsModal extends Modal {
-  constructor(app: App, private descendantCount: number, private onConfirm: () => void) {
+  constructor(
+    app: App,
+    private descendantCount: number,
+    private onConfirm: () => void,
+  ) {
     super(app);
   }
 
@@ -1303,7 +1444,7 @@ class DeleteDescendantsModal extends Modal {
     contentEl.createEl('h2', { text: 'Delete all children?' });
     const noun = this.descendantCount === 1 ? 'thought' : 'thoughts';
     contentEl.createEl('p', {
-      text: `This will permanently delete all ${this.descendantCount} descendant ${noun} beneath this thought, including descendants at every depth. The selected thought will be kept.`
+      text: `This will permanently delete all ${this.descendantCount} descendant ${noun} beneath this thought, including descendants at every depth. The selected thought will be kept.`,
     });
 
     const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
@@ -1323,7 +1464,11 @@ class DeleteDescendantsModal extends Modal {
 }
 
 class OrganizeChildrenModal extends Modal {
-  constructor(app: App, private descendantCount: number, private onConfirm: () => void) {
+  constructor(
+    app: App,
+    private descendantCount: number,
+    private onConfirm: () => void,
+  ) {
     super(app);
   }
 
@@ -1333,7 +1478,7 @@ class OrganizeChildrenModal extends Modal {
     contentEl.createEl('h2', { text: 'Organize children?' });
     const noun = this.descendantCount === 1 ? 'thought' : 'thoughts';
     contentEl.createEl('p', {
-      text: `This will arrange all ${this.descendantCount} descendant ${noun} beneath the selected thought into a left-to-right layout. The selected thought will remain in its current position; only the positions of its descendants will change. Thought content and parent-child relationships will remain unchanged.`
+      text: `This will arrange all ${this.descendantCount} descendant ${noun} beneath the selected thought into a left-to-right layout. The selected thought will remain in its current position; only the positions of its descendants will change. Thought content and parent-child relationships will remain unchanged.`,
     });
 
     const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
@@ -1353,7 +1498,11 @@ class OrganizeChildrenModal extends Modal {
 }
 
 class OrganizeGardenModal extends Modal {
-  constructor(app: App, private thoughtCount: number, private onConfirm: () => void) {
+  constructor(
+    app: App,
+    private thoughtCount: number,
+    private onConfirm: () => void,
+  ) {
     super(app);
   }
 
@@ -1362,7 +1511,7 @@ class OrganizeGardenModal extends Modal {
     contentEl.empty();
     contentEl.createEl('h2', { text: 'Organize this Garden?' });
     contentEl.createEl('p', {
-      text: `This will arrange all ${this.thoughtCount} thoughts into a left-to-right layout, with the root thought anchored at coordinate (0, 0). Your current manual node positions will be replaced; thought content and parent-child relationships will remain unchanged.`
+      text: `This will arrange all ${this.thoughtCount} thoughts into a left-to-right layout, with the root thought anchored at coordinate (0, 0). Your current manual node positions will be replaced; thought content and parent-child relationships will remain unchanged.`,
     });
 
     const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
@@ -1380,4 +1529,3 @@ class OrganizeGardenModal extends Modal {
     this.contentEl.empty();
   }
 }
-

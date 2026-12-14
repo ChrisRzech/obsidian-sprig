@@ -85,7 +85,9 @@
   pointer-events: auto;
   user-select: none;
   -webkit-user-select: none;
-  transition: border-color 100ms ease, box-shadow 100ms ease;
+  transition:
+    border-color 100ms ease,
+    box-shadow 100ms ease;
 }
 
 .sprig-thought-node.sprig-root-node {
@@ -95,7 +97,9 @@
 
 .sprig-thought-node.is-selected {
   border-color: var(--interactive-accent);
-  box-shadow: 0 0 0 1px var(--interactive-accent), 0 6px 22px rgba(0, 0, 0, 0.18);
+  box-shadow:
+    0 0 0 1px var(--interactive-accent),
+    0 6px 22px rgba(0, 0, 0, 0.18);
 }
 
 .sprig-node-bar {
@@ -270,7 +274,6 @@
   color: var(--text-normal);
 }
 
-
 .sprig-search {
   position: absolute;
   top: 14px;
@@ -357,7 +360,9 @@
   background: var(--background-primary);
 }
 
-.sprig-search-results[hidden] { display: none; }
+.sprig-search-results[hidden] {
+  display: none;
+}
 
 .sprig-search-count,
 .sprig-search-empty {
@@ -390,7 +395,6 @@
   line-height: 1.4;
   text-overflow: ellipsis;
 }
-
 
 .sprig-search-results {
   overscroll-behavior: contain;
@@ -472,13 +476,12 @@
   filter: grayscale(0.75);
 }
 
-
 /* Keep native text selection inside the thought where the gesture began.
    This is enabled only for the duration of an active text-selection gesture. */
+.sprig-graph-viewport.is-selecting-thought-text .sprig-thought-node:not(.is-text-selection-source),
 .sprig-graph-viewport.is-selecting-thought-text
-  .sprig-thought-node:not(.is-text-selection-source),
-.sprig-graph-viewport.is-selecting-thought-text
-  .sprig-thought-node:not(.is-text-selection-source) * {
+  .sprig-thought-node:not(.is-text-selection-source)
+  * {
   user-select: none !important;
   -webkit-user-select: none !important;
 }
