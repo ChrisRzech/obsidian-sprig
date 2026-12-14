@@ -22,6 +22,7 @@ export default class SprigPlugin extends Plugin {
   async onload(): Promise<void> {
     this.registerView(SPRIG_VIEW_TYPE, (leaf) => new SprigView(leaf, this));
     this.registerMarkdownGardenRouting();
+    this.registerGardenContextMenus();
 
     this.addCommand({
       id: 'create-new-garden',
@@ -34,6 +35,34 @@ export default class SprigPlugin extends Plugin {
 
   onunload(): void {
     this.app.workspace.detachLeavesOfType(SPRIG_VIEW_TYPE);
+  }
+
+  /**
+   * Add Garden creation to File Explorer context menus for individual and
+   * multi-selected files. The new Garden is still created at the vault root.
+   */
+  private registerGardenContextMenus(): void {
+    this.registerEvent(
+      this.app.workspace.on('file-menu', (menu, _file, source) => {
+        if (source === 'file-explorer') this.addCreateGardenMenuItem(menu);
+      }),
+    );
+    this.registerEvent(
+      this.app.workspace.on('files-menu', (menu, _files, source) => {
+        if (source === 'file-explorer') this.addCreateGardenMenuItem(menu);
+      }),
+    );
+  }
+
+  private addCreateGardenMenuItem(menu: Menu): void {
+    menu.addItem((item) =>
+      item
+        .setTitle('New Sprig Garden')
+        .setIcon('git-branch')
+        .onClick(() => {
+          void this.createNewGraph();
+        }),
+    );
   }
 
   /**
