@@ -3,7 +3,7 @@ import type SprigPlugin from '../main';
 import type { Graph } from '../graph/Graph';
 import type { Thought } from '../graph/Thought';
 import { GraphHistory, type GraphSnapshot } from '../graph/GraphHistory';
-import { validateGraph, createChild, deleteThought, getDescendants, deleteAllChildren, calculateTreeLayout } from '../graph/GraphOperations';
+import { validateGraph, createChild, deleteThought, reparentThought, getDescendants, deleteAllChildren, calculateTreeLayout } from '../graph/GraphOperations';
 
 const NODE_WIDTH = 300;
 const WORLD_PADDING = 220;
@@ -591,6 +591,11 @@ export class GraphRenderer {
         .setDisabled(descendantCount === 0)
         .onClick(() => this.confirmOrganizeChildren(thought)));
       menu.addItem(item => item
+        .setTitle('Move under…')
+        .setIcon('corner-down-right')
+        .setDisabled(thought.parentId === null)
+        .onClick(() => this.confirmMoveThought(thought)));
+      menu.addItem(item => item
         .setTitle('Delete all children')
         .setIcon('trash-2')
         .setDisabled(descendantCount === 0)
@@ -736,6 +741,30 @@ export class GraphRenderer {
       void this.refresh().then(() => {
         new Notice(`Organized ${descendantCount} thoughts beneath this thought.`);
       });
+    }).open();
+  }
+
+  private confirmMoveThought(thought: Thought): void {
+    if (!this.graph || thought.parentId === null || !this.graph.nodes.has(thought.id)) return;
+    const descendants = new Set(getDescendants(this.graph, thought.id).map(item => item.id));
+    const candidates = [...this.graph.nodes.values()].filter(candidate =>
+      candidate.id !== thought.id &&
+      candidate.id !== thought.parentId &&
+      !descendants.has(candidate.id)
+    );
+    if (candidates.length === 0) {
+      new Notice('There are no valid parent thoughts to move this thought under.');
+      return;
+    }
+
+    new MoveThoughtModal(this.plugin.app, candidates, parent => {
+      if (!this.graph || !this.graph.nodes.has(thought.id) || !this.graph.nodes.has(parent.id)) return;
+      const beforeMove = this.history.capture(this.graph);
+      if (!reparentThought(this.graph, thought.id, parent.id)) return;
+      this.history.recordSnapshot(beforeMove);
+      this.requestSave();
+      void this.refresh();
+      new Notice('Thought moved. Its content, descendants, and positions were preserved.');
     }).open();
   }
 
@@ -1102,6 +1131,70 @@ export class GraphRenderer {
     this.translateY = py - worldY * nextZoom;
     this.updateTransform();
   };
+}
+
+class MoveThoughtModal extends Modal {
+  constructor(
+    app: App,
+    private candidates: Thought[],
+    private onChoose: (parent: Thought) => void
+  ) {
+    super(app);
+  }
+
+  onOpen(): void {
+    const { contentEl } = this;
+    contentEl.empty();
+    contentEl.createEl('h2', { text: 'Move thought under…' });
+    contentEl.createEl('p', {
+      text: 'Choose a thought to become the new parent. The selected thought and all of its descendants will keep their current positions and content.'
+    });
+
+    const search = contentEl.createEl('input', {
+      attr: { type: 'search', placeholder: 'Find a thought…', 'aria-label': 'Find a parent thought' }
+    });
+    search.addClass('sprig-move-search');
+    const results = contentEl.createDiv({ cls: 'sprig-move-results' });
+
+    const renderResults = (): void => {
+      results.empty();
+      const query = search.value.trim().toLocaleLowerCase();
+      const matches = this.candidates.filter(candidate =>
+        candidate.content.toLocaleLowerCase().includes(query)
+      );
+      if (matches.length === 0) {
+        results.createDiv({
+          cls: 'sprig-move-empty',
+          text: query ? 'No matching thoughts.' : 'No available parent thoughts.'
+        });
+        return;
+      }
+
+      for (const candidate of matches) {
+        const button = results.createEl('button', {
+          cls: 'sprig-move-option',
+          attr: { type: 'button' }
+        });
+        const preview = candidate.content.replace(/\\s+/g, ' ').trim();
+        button.createDiv({
+          cls: 'sprig-move-option-text',
+          text: preview ? (preview.length > 180 ? preview.slice(0, 177) + '…' : preview) : '(Empty thought)'
+        });
+        button.addEventListener('click', () => {
+          this.close();
+          this.onChoose(candidate);
+        });
+      }
+    };
+
+    search.addEventListener('input', renderResults);
+    renderResults();
+    search.focus();
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
+  }
 }
 
 class DeleteThoughtModal extends Modal {
