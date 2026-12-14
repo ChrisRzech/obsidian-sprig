@@ -217,11 +217,8 @@ export class GraphRenderer {
       return button;
     };
 
-    const undoButton = addAction(
-      'Undo',
-      'undo',
-      'Undo the most recent Garden change',
-      () => this.undo(),
+    const undoButton = addAction('Undo', 'undo', 'Undo the most recent Garden change', () =>
+      this.undo(),
     );
     undoButton.disabled = !this.history.canUndo;
     const redoButton = addAction(
@@ -240,11 +237,8 @@ export class GraphRenderer {
       'Zoom and center the entire Garden in the available view',
       () => this.fitGarden(),
     );
-    addAction(
-      'Organize Garden',
-      'git-branch',
-      'Arrange thoughts into a left-to-right layout',
-      () => this.organizeGraph(),
+    addAction('Organize Garden', 'git-branch', 'Arrange thoughts into a left-to-right layout', () =>
+      this.organizeGraph(),
     );
 
     const bounds = this.getBounds();
