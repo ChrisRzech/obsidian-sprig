@@ -4,6 +4,7 @@ import type { Thought } from '../graph/Thought';
 
 const BEGIN = '<!-- {"sprig:thought:begin":';
 const END = '<!-- {"sprig:thought:end":{}} -->';
+const GARDEN_FORMAT_VERSION = 1;
 
 export type SprigFrontmatter = Record<string, unknown>;
 
@@ -23,21 +24,14 @@ export function getGraphFrontmatter(markdown: string): SprigFrontmatter {
   }
 }
 
-/**
- * Canonical file discriminator for all newly written Garden files.
- * The schema version is deliberately separate, under the sprig namespace.
- */
+/** The canonical file discriminator for Sprig Garden Markdown files. */
 export function isSprigGardenFrontmatter(frontmatter: unknown): boolean {
   return asRecord(frontmatter)['sprig-plugin'] === 'garden';
 }
 
-/**
- * Metadata signature used by pre-discriminator Garden files.
- * This is only a candidate check; the content must also contain thought blocks.
- */
-export function hasLegacySprigMetadata(frontmatter: unknown): boolean {
-  const sprig = asRecord(asRecord(frontmatter).sprig);
-  return typeof sprig.id === 'string' && sprig.id.trim().length > 0;
+/** Check the canonical Garden discriminator when frontmatter is not cached. */
+export function isSprigGardenFile(content: string): boolean {
+  return isSprigGardenFrontmatter(getGraphFrontmatter(content));
 }
 
 export function serializeGraph(graph: Graph, existingFrontmatter: SprigFrontmatter = {}): string {
@@ -45,7 +39,7 @@ export function serializeGraph(graph: Graph, existingFrontmatter: SprigFrontmatt
   const frontmatter: SprigFrontmatter = {
     ...existingFrontmatter,
     'sprig-plugin': 'garden',
-    sprig: { ...existingSprig, version: 1, id: graph.id }
+    sprig: { ...existingSprig, version: GARDEN_FORMAT_VERSION, id: graph.id }
   };
   const yaml = stringifyYaml(frontmatter).trimEnd();
   const lines = ['---', yaml, '---', ''];
@@ -59,12 +53,16 @@ export function serializeGraph(graph: Graph, existingFrontmatter: SprigFrontmatt
 
 export function parseGraph(markdown: string): Graph {
   const frontmatter = getGraphFrontmatter(markdown);
+  if (!isSprigGardenFrontmatter(frontmatter)) {
+    throw new Error('This file is not identified as a Sprig Garden.');
+  }
+
   const sprig = asRecord(frontmatter.sprig);
   const graphId = typeof sprig.id === 'string' ? sprig.id.trim() : '';
-  if (!graphId) throw new Error('This file does not contain valid Sprig graph metadata.');
+  if (!graphId) throw new Error('This file does not contain valid Sprig Garden identity metadata.');
 
   const version = sprig.version;
-  if (version !== undefined && version !== 1) {
+  if (version !== GARDEN_FORMAT_VERSION) {
     throw new Error(`This Garden uses an unsupported Sprig data format version: ${String(version)}.`);
   }
 
@@ -116,17 +114,6 @@ export function parseGraph(markdown: string): Graph {
 
   if (current) throw new Error('A thought block is missing its end marker.');
   return { id: graphId, nodes };
-}
-
-/**
- * Recognize canonical Gardens and pre-discriminator files that have the
- * historical Sprig metadata plus at least one thought-block marker.
- */
-export function isSprigFile(content: string): boolean {
-  const frontmatter = getGraphFrontmatter(content);
-  if (isSprigGardenFrontmatter(frontmatter)) return true;
-  return hasLegacySprigMetadata(frontmatter) &&
-    content.includes(BEGIN) && content.includes(END);
 }
 
 export function getNoteBody(markdown: string): string {
