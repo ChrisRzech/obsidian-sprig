@@ -1,7 +1,7 @@
 import { TFile, normalizePath, type App } from 'obsidian';
 import type { Graph } from '../graph/Graph';
 import type { Thought } from '../graph/Thought';
-import { serializeGraph, parseGraph, isSprigFile, getGraphFrontmatter, type SprigFrontmatter } from './GraphFile';
+import { serializeGraph, parseGraph, isSprigGardenFile, getGraphFrontmatter, type SprigFrontmatter } from './GraphFile';
 
 export class GraphManager {
   graph: Graph | null = null;
@@ -21,7 +21,7 @@ export class GraphManager {
   }
 
   setData(content: string): void {
-    if (!isSprigFile(content)) throw new Error('This file is not a Sprig garden.');
+    if (!isSprigGardenFile(content)) throw new Error('This file is not a Sprig Garden.');
     this.frontmatter = getGraphFrontmatter(content);
     this.graph = parseGraph(content);
   }
