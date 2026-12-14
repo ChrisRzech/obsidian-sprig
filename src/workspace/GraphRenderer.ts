@@ -507,9 +507,11 @@ export class GraphRenderer {
         ? `${count} results`
         : `${this.activeSearchResultIndex + 1}/${count}`,
     );
-    this.searchNavigation.querySelectorAll<HTMLButtonElement>('.sprig-search-nav-button').forEach((button) => {
-      button.disabled = count <= 1;
-    });
+    this.searchNavigation
+      .querySelectorAll<HTMLButtonElement>('.sprig-search-nav-button')
+      .forEach((button) => {
+        button.disabled = count <= 1;
+      });
   }
 
   private moveToAdjacentSearchResult(direction: -1 | 1): void {
