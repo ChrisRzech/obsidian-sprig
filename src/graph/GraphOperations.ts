@@ -66,6 +66,23 @@ export function deleteThought(graph: Graph, thought: Thought): void {
   graph.nodes.delete(thought.id);
 }
 
+/**
+ * Change a thought's parent without changing its identity, content, position,
+ * or descendants. A node cannot be moved beneath itself or its own subtree.
+ */
+export function reparentThought(graph: Graph, thoughtId: string, newParentId: string): boolean {
+  const thought = graph.nodes.get(thoughtId);
+  const newParent = graph.nodes.get(newParentId);
+  if (!thought || !newParent || thought.parentId === null) return false;
+  if (thoughtId === newParentId || thought.parentId === newParentId) return false;
+
+  const descendantIds = new Set(getDescendants(graph, thoughtId).map(descendant => descendant.id));
+  if (descendantIds.has(newParentId)) return false;
+
+  thought.parentId = newParentId;
+  return true;
+}
+
 
 /**
  * Calculate a deterministic, left-to-right tree layout.
