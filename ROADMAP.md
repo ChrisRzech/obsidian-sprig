@@ -161,7 +161,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 - [ ] Constrain a text-selection gesture to the thought where it began, including when the pointer crosses other thoughts.
 - [ ] Preserve native text selection within the originating thought, including rendered Markdown.
-- [ ] Restore text selectability on other thoughts immediately when the gesture ends or is cancelled.
+- [ ] Restore text selectability on other thoughts when the gesture ends or is cancelled.
 - [ ] Preserve editing, node selection, node dragging, canvas panning, and other workspace interactions.
 - [ ] Verify behavior in Obsidian's embedded Chromium environment.
 
