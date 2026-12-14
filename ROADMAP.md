@@ -155,6 +155,16 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Preserve editing, node selection, node dragging, canvas panning, and other workspace interactions.
 - [x] Verify behavior in Obsidian's embedded Chromium environment (user-tested; PR #23).
 
+## Post-milestone enhancements
+
+### Icon-based Garden actions
+**Status: Implemented in PR (awaiting user verification).**
+
+- [x] Replace text labels on thought and workspace action buttons with recognizable icons.
+- [x] Preserve descriptive hover tooltips and accessible button labels.
+- [x] Retain existing action behavior and placement.
+
+
 ## Deferred backlog
 
 - **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
