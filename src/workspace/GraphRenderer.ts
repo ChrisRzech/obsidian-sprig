@@ -769,6 +769,16 @@ export class GraphRenderer {
 
   private confirmMoveThought(thought: Thought): void {
     if (!this.graph || thought.parentId === null || !this.graph.nodes.has(thought.id)) return;
+    const descendants = new Set(getDescendants(this.graph, thought.id).map(item => item.id));
+    const hasValidTarget = [...this.graph.nodes.values()].some(candidate =>
+      candidate.id !== thought.id &&
+      candidate.id !== thought.parentId &&
+      !descendants.has(candidate.id)
+    );
+    if (!hasValidTarget) {
+      new Notice('There are no other valid parent thoughts for this thought.');
+      return;
+    }
     this.moveThoughtId = thought.id;
     this.updateMoveTargetStyles();
     if (this.viewport && !this.viewport.querySelector('.sprig-move-prompt')) {
