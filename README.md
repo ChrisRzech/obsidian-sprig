@@ -1,55 +1,78 @@
-# Sprig (development build)
+# Sprig
 
-This project builds the Sprig Obsidian plugin.
+**Let your thoughts grow.**
 
-## Build and package
+Sprig is an Obsidian plugin for capturing thoughts, connecting them, and exploring how ideas develop. Each Garden is an independent, visual workspace where thoughts live as editable Markdown nodes connected by parent-child relationships.
 
-Requires Node.js, npm, and the `zip` command-line utility.
+Sprig is built around a simple principle: **think first, organize later.**
 
-Install dependencies once with:
+## Overview
 
-```bash
-npm install
-```
+A **Garden** is a thinking workspace stored in a standalone Markdown file in your Obsidian vault. Within a Garden, each **thought** is a node containing Markdown content. **Branches** connect thoughts to their parent, preserving the structure and context of an idea as it grows.
 
-Build the plugin without packaging:
+Because each Garden is a regular Markdown file, your thinking remains stored in your vault rather than in a separate database or cloud service.
 
-```bash
-npm run build
-```
+## Features
 
-Create a deployable Obsidian plugin archive:
+- Capture a new thought as a child of an existing thought.
+- Write and edit thought content using Markdown.
+- Freely move thoughts and groups of selected thoughts around the canvas.
+- Pan the canvas and zoom to explore a Garden.
+- Organize a Garden or an individual subtree into a left-to-right layout.
+- Reparent a thought by choosing a new parent directly in the canvas.
+- Search the current Garden using exact and typo-tolerant fuzzy matching.
+- Navigate to the Garden root or fit the entire Garden in the viewport.
+- Undo and redo thought edits and graph operations.
+- Keep multiple independent Gardens in the same vault.
 
-```bash
-npm run package
-```
+## Getting Started
 
-The packaging command builds the plugin, validates the required deployment files, and creates a versioned archive at `dist/sprig-<version>.zip`. The archive contains a top-level `sprig/` directory with only `manifest.json`, `main.js`, and `styles.css`, ready to extract into `.obsidian/plugins/`. Intermediate staging files remain under the ignored `dist/` directory and are cleaned up automatically.
+### Install Sprig
 
-To install manually, extract the archive into:
+1. Download the latest Sprig plugin ZIP.
+2. Extract the archive into your vault's plugin directory:
+   `.obsidian/plugins/`
+3. Confirm the extracted folder is named `sprig` and contains `manifest.json`, `main.js`, and `styles.css`.
+4. In Obsidian, open **Settings → Community plugins** and enable **Sprig**.
 
-```text
-<Vault>/.obsidian/plugins/
-```
+The ZIP produced by the packaging instructions below is structured for this installation method.
 
-The resulting plugin directory should be `.obsidian/plugins/sprig/`. Enable Sprig in Obsidian's Community Plugins settings.
+### Create a Garden
 
-## Creating and opening Gardens
+1. Open Obsidian's Command Palette with `Ctrl + P` (or `Cmd + P` on macOS).
+2. Run **Sprig: Create new garden**.
 
-Sprig has one command: **Sprig: Create new garden**. Run it from Obsidian's Command Palette (`Ctrl + P`) whenever you want a new, independent thinking space.
+Sprig creates a uniquely named Markdown file at the root of your vault and opens it in the Garden workspace. Each invocation creates a separate Garden. Existing Garden files can be opened from Obsidian's File Explorer.
 
-Each invocation creates a standalone Markdown file at the vault root:
+## Using a Garden
 
-- `untitled-sprig-garden.md`
-- `untitled-sprig-garden-2.md`
-- `untitled-sprig-garden-3.md`
-- and so on.
+### Capture and edit thoughts
 
-The new Garden opens immediately in its graphical workspace. Opening an existing Sprig Garden from Obsidian's File Explorer also opens the graphical workspace automatically. Sprig selectively routes Garden files to its custom TextFileView; ordinary Markdown notes continue to open normally.
+- Select a thought's **+** button to create a child thought. The new thought opens in edit mode.
+- Select **Edit** on an existing thought to modify its Markdown content.
+- Use **Save** to commit an edit or **Cancel** to discard it.
 
-## Garden file format
+Thoughts have content rather than a separate title field. Use a sentence, question, fragment, or longer Markdown as the thought itself.
 
-Every newly created or saved Garden uses this YAML frontmatter:
+### Navigate and arrange
+
+- Drag the empty canvas to pan.
+- Use the mouse wheel to zoom.
+- Drag a thought's top bar to move it. Select multiple thoughts to move them together.
+- Use **Organize Garden** to arrange the complete Garden, or **Organize children** to arrange a thought's descendants. Sprig asks for confirmation before replacing manual positions.
+- Use **Move under…** in a thought's menu to change its parent.
+- Use the workspace controls or the pane's options menu to return to the root, fit the Garden to the view, undo, redo, or organize the Garden.
+
+### Search and delete
+
+- Search from the field in the upper-left of the workspace. Results are limited to the currently open Garden and can be selected to navigate to a thought.
+- Use a thought's ellipsis menu for actions such as reparenting and deletion.
+- Deleting a thought reconnects its direct children to that thought's parent. Descendants and their content are preserved.
+- **Delete All Children** removes the selected thought's entire descendant subtree after confirmation.
+
+## Garden File Format
+
+Each Garden is stored in one Markdown file. The YAML frontmatter identifies the file and declares its data-format version and stable identity:
 
 ```yaml
 ---
@@ -61,22 +84,54 @@ sprig:
 ```
 
 - `sprig-plugin: garden` identifies the file as a Sprig Garden.
-- `sprig.version` identifies the Garden data format, independently of the Sprig plugin version.
-- `sprig.id` is the stable identity of the Garden and is preserved when the file is renamed or moved.
+- `sprig.version` declares the Garden data format. It is independent of the plugin's release version.
+- `sprig.id` is the stable identity of the Garden and remains unchanged when the file is renamed or moved.
 
-Thought content, parent relationships, and node positions are stored in delimited Markdown comment blocks below the frontmatter. The Markdown file is the source of truth.
+Thought content, parent relationships, and canvas positions are stored in delimited Markdown comment blocks below the frontmatter. The Markdown file is the source of truth.
 
-Older Garden files created before the explicit `sprig-plugin` marker remain supported when their historical Sprig metadata and thought-block structure are present. Sprig adds the canonical marker the next time it saves such a file. A declared data-format version that Sprig does not support is reported as an error rather than being interpreted as version 1.
+Format version 1 is the initial supported format. Sprig rejects missing or unsupported format versions rather than guessing how to interpret the file. Future format changes should preserve compatibility with version 1 where possible; any incompatible change requires an explicit migration.
 
-A dedicated text-view toggle may be considered separately in the future. External edits to the serialized Garden structure are not intended as a normal workflow.
+Ordinary Markdown notes are not routed to the Garden workspace.
 
-## Garden interactions
+## Development
 
-- Create child thoughts from a node's plus button; new children enter inline editing immediately.
-- Edit existing thoughts with the explicit Edit button, then Save or Cancel.
-- Drag empty canvas to pan the workspace.
-- Click a thought or its top bar to select it; hold Shift and drag empty canvas to marquee-select. Shift-click adds or toggles thoughts in the selection.
-- Click empty background (without dragging) to clear the selection; dragging the background pans without changing selection. Escape does not clear workspace selection. Drag a thought from its top bar to move it. Zoom with the wheel.
-- Delete non-root thoughts and reparent their children to the deleted thought's parent.
-- Use **Delete All Children** in a node's ellipsis menu to remove its entire descendant subtree after confirmation.
-- Graph changes and node positions are saved to the same `.md` file.
+### Requirements
+
+- Node.js and npm
+- The `zip` command-line utility for packaging
+
+### Install dependencies
+
+Run once after cloning the repository, or whenever dependencies change:
+
+```bash
+npm install
+```
+
+### Build
+
+Compile and bundle the plugin:
+
+```bash
+npm run build
+```
+
+### Package for Obsidian
+
+Create a deployable, versioned ZIP archive:
+
+```bash
+npm run package
+```
+
+The package command runs the build, validates the required deployment files, and creates:
+
+```text
+dist/sprig-<version>.zip
+```
+
+The archive contains a top-level `sprig/` directory with only `manifest.json`, `main.js`, and `styles.css`. It is ready to extract into `.obsidian/plugins/`. Intermediate staging files are kept under the ignored `dist/` directory and cleaned up automatically.
+
+## License
+
+Sprig is released under the [MIT License](LICENSE). Third-party dependencies remain subject to their respective licenses.
