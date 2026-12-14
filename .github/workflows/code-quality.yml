@@ -28,12 +28,6 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
-      - name: Diagnose formatting
-        if: failure()
-        run: |
-          npx prettier --write src/workspace/GraphRenderer.ts
-          git diff -- src/workspace/GraphRenderer.ts
-
       - name: Lint
         run: npm run lint
 

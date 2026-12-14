@@ -811,18 +811,13 @@ export class GraphRenderer {
   }
 
   private openThoughtOutlineColorModal(thought: Thought): void {
-    const modal = new ThoughtOutlineColorModal(
-      this.plugin.app,
-      thought.outlineColor,
-      (color) => this.setThoughtOutlineColor(thought.id, color),
+    const modal = new ThoughtOutlineColorModal(this.plugin.app, thought.outlineColor, (color) =>
+      this.setThoughtOutlineColor(thought.id, color),
     );
     modal.open();
   }
 
-  private setThoughtOutlineColor(
-    thoughtId: string,
-    color: ThoughtOutlineColor | undefined,
-  ): void {
+  private setThoughtOutlineColor(thoughtId: string, color: ThoughtOutlineColor | undefined): void {
     if (!this.graph) return;
     const thought = this.graph.nodes.get(thoughtId);
     if (!thought || thought.outlineColor === color) return;
