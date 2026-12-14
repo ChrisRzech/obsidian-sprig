@@ -176,45 +176,61 @@ body.theme-dark {
   }
 }
 
-.sprig-outline-color-description {
-  margin-bottom: 14px;
-  color: var(--text-muted);
-}
-
-.sprig-outline-color-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.sprig-outline-color-option {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  padding: 8px 10px;
+.sprig-outline-color-pane {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  width: 232px;
+  padding: 9px 10px 10px;
   border: 1px solid var(--background-modifier-border);
-  border-radius: 7px;
-  background: var(--background-secondary);
-  color: var(--text-normal);
-  text-align: left;
+  border-radius: 9px;
+  background: var(--background-primary);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  pointer-events: auto;
+}
+
+.sprig-outline-color-pane[hidden] {
+  display: none;
+}
+
+.sprig-outline-color-pane-title {
+  margin: 0 0 8px 2px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+}
+
+.sprig-outline-color-pane .sprig-outline-color-swatch-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 32px;
+  margin: 1px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
   cursor: pointer;
 }
 
-.sprig-outline-color-option:hover {
+.sprig-outline-color-pane .sprig-outline-color-swatch-button:hover {
   background: var(--background-modifier-hover);
 }
 
-.sprig-outline-color-option.is-active {
+.sprig-outline-color-pane .sprig-outline-color-swatch-button.is-active {
   border-color: var(--interactive-accent);
+  background: var(--background-modifier-hover);
   box-shadow: 0 0 0 1px var(--interactive-accent);
 }
 
 .sprig-outline-color-swatch {
-  flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
-  border: 1px solid rgba(0, 0, 0, 0.22);
+  display: block;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 1px solid rgba(0, 0, 0, 0.28);
   border-radius: 50%;
   background: var(--background-modifier-border);
 }
@@ -252,12 +268,6 @@ body.theme-dark {
 }
 .sprig-outline-color-swatch[data-color='pink'] {
   background: var(--sprig-outline-pink);
-}
-
-.sprig-outline-color-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .sprig-node-bar {
