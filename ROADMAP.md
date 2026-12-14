@@ -148,19 +148,27 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add Garden-scoped keyboard shortcuts: Ctrl/Cmd+Z for undo, Ctrl/Cmd+Y and Ctrl/Cmd+Shift+Z for redo. Shortcuts do not intercept input while editing thought text or typing in search.
 
 ### Milestone 9 — Thought reparenting
-**Status: Implemented; pending user verification in Obsidian.**
+**Status: Complete; implemented in PR #22 and user-verified in Obsidian.**
 
-- [ ] Add “Move under…” to a thought’s ellipsis menu and select the new parent directly in the Garden canvas.
-- [ ] Prevent moving the root, moving a thought beneath itself, or moving it beneath any descendant.
-- [ ] Preserve the moved thought’s identity, content, descendant relationships, and all node positions.
-- [ ] Update the parent-child connection and keep the operation undoable/redoable.
-- [ ] Verify the picker, cycle prevention, subtree preservation, persistence, and undo/redo in Obsidian.
+- [x] Add “Move under…” to a thought’s ellipsis menu and select the new parent directly in the Garden canvas.
+- [x] Prevent moving the root, moving a thought beneath itself, or moving it beneath any descendant.
+- [x] Preserve the moved thought’s identity, content, descendant relationships, and all node positions.
+- [x] Update the parent-child connection and keep the operation undoable/redoable.
+- [x] Verify in-canvas target selection, cycle prevention, subtree preservation, persistence, and undo/redo in Obsidian.
+
+### Milestone 10 — Thought-local text selection
+**Status: In progress; implementation under development for [Issue #2](https://github.com/ChrisRzech/sprig/issues/2).**
+
+- [ ] Constrain a text-selection gesture to the thought where it began, including when the pointer crosses other thoughts.
+- [ ] Preserve native text selection within the originating thought, including rendered Markdown.
+- [ ] Restore text selectability on other thoughts immediately when the gesture ends or is cancelled.
+- [ ] Preserve editing, node selection, node dragging, canvas panning, and other workspace interactions.
+- [ ] Verify behavior in Obsidian's embedded Chromium environment.
 
 ## Deferred backlog
 
 - **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
 
-- **Cross-node text selection — Deferred; tracked by [Issue #2](https://github.com/ChrisRzech/sprig/issues/2).** Drag-selecting text from one thought into another can select text in the second node. The attempted boundary-handling implementation was removed from the active code because it did not resolve the issue. Preserve normal text selection within a thought when revisiting this bug.
 - **Multi-node deletion — Low priority / nice-to-have.** Explicitly deferred until core interactions and higher-priority graph features mature.
 - **Horizontal node resizing — Low priority / usability issue.** Nodes currently have a fixed width; long unwrapped content such as fenced code blocks can overflow the right edge. Allowing users to resize node width is useful but does not block current functionality.
 - **Top-to-bottom automatic layout — Deferred / future enhancement.** Add an alternative vertical tree orientation so users can organize and explore a Garden from top to bottom instead of the default left-to-right layout. Keep left-to-right as the initial/default orientation; revisit this after the current automatic layout is verified.
