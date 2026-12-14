@@ -38,9 +38,8 @@ export default class SprigPlugin extends Plugin {
   }
 
   /**
-   * Add Garden creation to the File Explorer's empty-area context menu.
-   * Obsidian raises this menu for the vault root with the
-   * 'file-explorer-context-menu' source.
+   * Add Garden creation to the File Explorer's vault-root context menu,
+   * matching the root-folder action used by the Kanban plugin.
    */
   private registerGardenContextMenus(): void {
     this.registerEvent(
