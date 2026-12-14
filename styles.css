@@ -45,7 +45,7 @@
 .sprig-graph-world {
   position: absolute;
   transform-origin: top left;
-  will-change: transform;
+  /* Avoid forcing the entire Garden into a potentially undersized composited layer. */
   pointer-events: none;
 }
 
