@@ -1,4 +1,13 @@
-import { App, Component, MarkdownRenderer, Menu, Modal, Notice, setIcon, setTooltip } from 'obsidian';
+import {
+  App,
+  Component,
+  MarkdownRenderer,
+  Menu,
+  Modal,
+  Notice,
+  setIcon,
+  setTooltip,
+} from 'obsidian';
 import type SprigPlugin from '../main';
 import type { Graph } from '../graph/Graph';
 import type { Thought } from '../graph/Thought';
