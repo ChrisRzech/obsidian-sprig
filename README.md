@@ -108,6 +108,27 @@ Run once after cloning the repository, or whenever dependencies change:
 npm install
 ```
 
+### Code quality and tests
+
+Run the configured static analysis and verify source formatting:
+
+```bash
+npm run lint
+npm run format:check
+```
+
+Apply the configured formatting rules when making source changes:
+
+```bash
+npm run format
+```
+
+Run the automated graph-core unit tests:
+
+```bash
+npm test
+```
+
 ### Build
 
 Compile and bundle the plugin:
