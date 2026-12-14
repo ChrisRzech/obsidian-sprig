@@ -624,10 +624,7 @@ export class GraphRenderer {
 
     const add = actions.createEl('button', {
       cls: 'sprig-node-button',
-      attr: {
-        type: 'button',
-        'aria-label': 'Create child thought',
-      },
+      attr: { type: 'button', 'aria-label': 'Create child thought' },
     });
     setIcon(add, 'plus');
     setTooltip(add, 'Create child thought');
