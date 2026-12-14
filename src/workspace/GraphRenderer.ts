@@ -10,6 +10,7 @@ import {
 } from 'obsidian';
 import type SprigPlugin from '../main';
 import type { Graph } from '../graph/Graph';
+import { THOUGHT_OUTLINE_COLORS, type ThoughtOutlineColor } from '../graph/Thought';
 import type { Thought } from '../graph/Thought';
 import { GraphHistory, type GraphSnapshot } from '../graph/GraphHistory';
 import {
@@ -670,6 +671,7 @@ export class GraphRenderer {
   private async renderNode(layer: HTMLElement, thought: Thought): Promise<void> {
     const node = layer.createDiv({ cls: 'sprig-thought-node' });
     node.dataset.thoughtId = thought.id;
+    if (thought.outlineColor) node.dataset.outlineColor = thought.outlineColor;
     this.nodeResizeObserver?.observe(node);
     if (this.selectedThoughtIds.has(thought.id)) node.addClass('is-selected');
     if (this.moveThoughtId && this.graph) {
@@ -779,6 +781,16 @@ export class GraphRenderer {
       );
       menu.addItem((item) =>
         item
+          .setTitle('Change outline color')
+          .setIcon('palette')
+          .onClick(() =>
+            new ThoughtOutlineColorModal(this.plugin.app, thought.outlineColor, (color) =>
+              this.setThoughtOutlineColor(thought.id, color),
+            ).open(),
+          ),
+      );
+      menu.addItem((item) =>
+        item
           .setTitle('Delete all children')
           .setIcon('trash-2')
           .setDisabled(descendantCount === 0)
@@ -800,6 +812,28 @@ export class GraphRenderer {
       if ((e.target as HTMLElement).closest('button')) return;
       this.startNodeDrag(e, thought);
     });
+  }
+
+  private setThoughtOutlineColor(
+    thoughtId: string,
+    color: ThoughtOutlineColor | undefined,
+  ): void {
+    if (!this.graph) return;
+    const thought = this.graph.nodes.get(thoughtId);
+    if (!thought || thought.outlineColor === color) return;
+
+    this.history.record(this.graph);
+    if (color) thought.outlineColor = color;
+    else delete thought.outlineColor;
+
+    const node = this.world?.querySelector<HTMLElement>(
+      `[data-thought-id="${CSS.escape(thoughtId)}"]`,
+    );
+    if (node) {
+      if (color) node.dataset.outlineColor = color;
+      else delete node.dataset.outlineColor;
+    }
+    this.requestSave();
   }
 
   private async renderContent(content: HTMLElement, thought: Thought): Promise<void> {
@@ -1478,6 +1512,64 @@ export class GraphRenderer {
     this.translateY = py - worldY * nextZoom;
     this.updateTransform();
   };
+}
+
+class ThoughtOutlineColorModal extends Modal {
+  constructor(
+    app: App,
+    private currentColor: ThoughtOutlineColor | undefined,
+    private onSelect: (color: ThoughtOutlineColor | undefined) => void,
+  ) {
+    super(app);
+  }
+
+  onOpen(): void {
+    const { contentEl } = this;
+    contentEl.empty();
+    contentEl.createEl('h2', { text: 'Thought outline color' });
+    contentEl.createEl('p', {
+      text: 'Choose a subtle outline color. The thought fill and text will remain unchanged.',
+      cls: 'sprig-outline-color-description',
+    });
+
+    const options: Array<{ color: ThoughtOutlineColor | undefined; label: string }> = [
+      { color: undefined, label: 'Default' },
+      ...THOUGHT_OUTLINE_COLORS.map((color) => ({
+        color,
+        label: color.charAt(0).toUpperCase() + color.slice(1),
+      })),
+    ];
+    const grid = contentEl.createDiv({
+      cls: 'sprig-outline-color-grid',
+      attr: { role: 'group', 'aria-label': 'Available outline colors' },
+    });
+
+    for (const option of options) {
+      const button = grid.createEl('button', {
+        cls: 'sprig-outline-color-option',
+        attr: {
+          type: 'button',
+          'aria-label': `${option.label} outline`,
+          'aria-pressed': String(this.currentColor === option.color),
+          title: option.label,
+        },
+      });
+      if (this.currentColor === option.color) button.addClass('is-active');
+      button.createSpan({
+        cls: 'sprig-outline-color-swatch',
+        attr: { 'data-color': option.color ?? 'default', 'aria-hidden': 'true' },
+      });
+      button.createSpan({ cls: 'sprig-outline-color-label', text: option.label });
+      button.addEventListener('click', () => {
+        this.close();
+        this.onSelect(option.color);
+      });
+    }
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
+  }
 }
 
 class DeleteThoughtModal extends Modal {
