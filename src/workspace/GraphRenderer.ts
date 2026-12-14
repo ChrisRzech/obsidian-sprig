@@ -886,8 +886,8 @@ export class GraphRenderer {
       node
         .querySelectorAll<HTMLButtonElement>('.sprig-outline-color-swatch-button')
         .forEach((button) => {
-        const isActive = button.dataset.color === (color ?? 'default');
-        button.classList.toggle('is-active', isActive);
+          const isActive = button.dataset.color === (color ?? 'default');
+          button.classList.toggle('is-active', isActive);
           button.setAttribute('aria-pressed', String(isActive));
         });
     }
