@@ -1088,7 +1088,7 @@ export class GraphRenderer {
       searchResults.hidden = true;
     }
     // Let editors and rendered Markdown retain native text selection and input behavior.
-    if (target.closest('.sprig-search, .sprig-workspace-actions, textarea, input, select, [contenteditable="true"], .cm-content')) return;
+    if (target.closest('.sprig-search, .sprig-workspace-actions, .sprig-move-prompt, textarea, input, select, [contenteditable="true"], .cm-content')) return;
 
     const node = target.closest<HTMLElement>('.sprig-thought-node');
     if (this.moveThoughtId && node) {
