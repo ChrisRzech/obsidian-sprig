@@ -175,10 +175,20 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 ## Deferred backlog
 
 - **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
-- **Multi-node deletion — Low priority / nice-to-have.** Explicitly deferred until core interactions and higher-priority graph features mature.
+- **Multi-node deletion — Low priority / nice-to-have.** Explicitly deferred until core interactions and higher-priority graph features mature. Group movement and Delete All Children do not provide deletion of an arbitrary multi-selection, so this remains open.
 - **Horizontal node resizing — Low priority / usability issue.** Nodes currently have a fixed width; long unwrapped content such as fenced code blocks can overflow the right edge. Allowing users to resize node width is useful but does not block current functionality.
 - **Top-to-bottom automatic layout — Deferred / future enhancement.** Add an alternative vertical tree orientation so users can organize and explore a Garden from top to bottom instead of the default left-to-right layout. Keep left-to-right as the initial/default orientation; revisit this after the current automatic layout is verified.
 - **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
+
+## Proposed enhancements
+
+These items are newly captured from user feedback. They are proposals, not implementation commitments; agree on behavior and priority before scheduling implementation.
+
+- **Center connection-line anchors — Proposed.** Attach each incoming/outgoing connection to the vertical midpoint of the relevant node edge (left or right), rather than a position biased toward the top. Recalculate anchors as node height or position changes.
+- **Cycle through search results — Proposed.** Let users move to the previous and next matching thought from the search interface, navigating the Garden to each result in turn. Show the current result index and total (for example, “2 of 5”) and define whether navigation wraps at either end.
+- **Organize Garden tooltip wording and capitalization — Proposed / small polish.** Replace the current “Optimize” tooltip with “Organize Garden”. Audit action tooltips for consistent title-style capitalization, without changing the underlying action labels or behavior.
+- **Organize Garden icon — Proposed / design decision.** Evaluate Lucide's `arrow-down-wide-narrow` icon, a familiar sort-control metaphor. Because this action arranges a graph rather than sorting a list, compare it against a graph/layout-oriented icon (such as `workflow`) before choosing. No icon change is committed yet.
+- **Thought outline color coding — Proposed / design decision.** Allow a thought to have a user-selected outline color while keeping the fill and text styling unchanged. The outline should remain visible in normal and selected states, with selection styling layered so the chosen color is not obscured. Colors should come from a restrained, accessible palette; the default remains the existing neutral outline. Persist each thought's color in its Garden data. Decide where the color picker belongs and how colors appear in high-contrast/theme variants before implementation.
 
 ## Development and verification policy
 
