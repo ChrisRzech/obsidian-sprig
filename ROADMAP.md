@@ -22,27 +22,22 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Nodes can be freely repositioned; positions persist.
 - A dedicated node drag bar separates node movement from text selection and editing.
 - Node action buttons remain visible. The plus button creates a child; the ellipsis menu contains secondary actions.
-
 - Clicking a thought or its dedicated top bar selects it; dragging the top bar also moves the thought.
-
-
-
-
-
-- Dragging empty canvas pans the workspace; holding Shift while dragging empty canvas marquee-selects thoughts. Shift-click adds or toggles a thought in the selection.
+- Dragging empty canvas pans the workspace; holding Shift while dragging empty canvas marquee-selects thoughts. Shift-click adds or toggles thoughts in the selection.
 - Clicking empty background without dragging clears the selection; dragging the background pans while preserving selection. Escape does not clear workspace selection. There are no persistent interaction modes or mode toolbar.
 - Editing, text selection, node dragging, and canvas panning must have deliberate interaction boundaries. Do not globally disable text selection.
 - Deleting a non-root node reconnects its children to its parent. For multiple children, each is reparented to the deleted node's parent.
 - Root deletion requires separate behavior and is not part of the current prototype.
-- A future “move under another thought” action may change a node's parent.
-- A Garden is an independent thought graph stored in its own readable Markdown .md file. Sprig selectively routes files marked with sprig-plugin: garden frontmatter to its custom TextFileView.
-- Users create Gardens from Obsidian's Command Palette using Sprig: Create new garden. This is the only Command Palette action intended to remain. Existing legacy Sprig commands are temporary and should be removed as their functionality is made available through visible workspace controls or the view's pane menu. Each invocation creates a new, uniquely named .md file at the vault root; multiple Gardens may coexist.
+- The “Move under…” action changes a node's parent while preserving its subtree.
+- A Garden is an independent thought graph stored in its own readable Markdown .md file. Sprig selectively routes files marked with `sprig-plugin: garden` frontmatter to its custom TextFileView.
+- Users create Gardens from Obsidian's Command Palette using Sprig: Create new garden. This is the only Command Palette action intended to remain. Each invocation creates a new, uniquely named .md file at the vault root; multiple Gardens may coexist.
 - Garden-level actions should be discoverable through visible workspace controls or the Garden view's existing Obsidian pane ellipsis menu. Do not add Command Palette commands without the user's explicit approval.
 - Each file independently stores one graph, including thought content, relationships, and node positions. The file is the source of truth.
 - Garden files open in the graphical workspace automatically when selected in Obsidian's File Explorer; ordinary .md notes remain unaffected.
 - Renaming or moving a Garden file should not break its graph identity.
-- Garden metadata is standardized: `sprig-plugin: garden` is the canonical file discriminator; `sprig.version` is the data-format version; `sprig.id` is the stable Garden identifier. Legacy files without the discriminator remain supported only when they contain the historical Sprig metadata and thought-block markers, and are upgraded to the canonical discriminator when Sprig saves them.
-- New Garden files use data-format version 1. Unsupported future versions are rejected with a clear error instead of being parsed as version 1.
+- Garden metadata is standardized: `sprig-plugin: garden` is the required file discriminator; `sprig.version` is the required data-format version; `sprig.id` is the stable Garden identifier.
+- New Garden files use data-format version 1. Files must declare a supported version; unsupported or missing versions are rejected with a clear error instead of being interpreted as version 1.
+- Future format changes must preserve compatibility with version 1 where possible. If a future change cannot remain compatible, it must use an explicit, deliberate migration rather than silently reinterpret existing data.
 - Initial graph structure has exactly one root and one parent per non-root thought. Multiple-parent thoughts are deferred.
 
 ## Milestones
@@ -70,19 +65,16 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Keep individual thought deletion undoable through the existing per-Garden history system (PR #20; user-tested).
 
 ### Milestone 3 — Multiple Gardens
-**Status: Complete; implemented in PR #5 and exercised successfully in the user's ongoing Obsidian use. The user has verified Garden creation and persistence, renaming, continued recognition without the canonical discriminator, and moving a Garden file without losing its identity or graph. The remaining historical-file/restart and unsupported-version edge cases are not release gates and are deferred unless a concrete compatibility issue arises.**
+**Status: Complete; implemented in PR #5 and exercised successfully in the user's ongoing Obsidian use. Garden creation and persistence, renaming, and moving a Garden file have been verified.**
 
 - [x] Register Sprig's TextFileView with Obsidian's registerView().
 - [x] Keep graph data in Markdown frontmatter and thought-boundary blocks.
 - [x] Create new Gardens as uniquely named .md files at the vault root.
 - [x] Open newly created Gardens directly in Sprig's custom view.
 - [x] Add lifecycle-managed WorkspaceLeaf.setViewState() interception using monkey-around, selectively routing Sprig Garden files.
-- [x] Define one canonical discriminator and separate data-format version and Garden identity metadata.
-- [x] Centralize canonical and legacy Garden recognition in the graph-file persistence layer.
-- [x] Upgrade legacy Garden metadata to the canonical discriminator on the next save.
-- [x] Reject unsupported declared data-format versions with a clear load error.
+- [x] Define one canonical discriminator, a required data-format version, and Garden identity metadata.
+- [x] Validate the canonical Garden discriminator and supported format version when loading a Garden.
 - [x] User-built and tested the updated branch in Obsidian; no issues were observed with the tested Garden creation, Markdown routing, metadata, and persistence workflow.
-- [x] Verify a Garden continues to open when `sprig-plugin: garden` is removed from its frontmatter (user-tested; legacy detection fallback works for the tested file).
 - [x] Verify renaming a Garden preserves its graph identity (user-tested).
 - [x] Verify moving a Garden preserves its graph identity (user-tested; the Garden reopened with its graph intact and continued to save changes).
 
@@ -165,15 +157,10 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 ## Deferred backlog
 
-- **Legacy Garden restart compatibility — Deferred / defensive verification.** The routing implementation supports historical Garden metadata without the canonical discriminator. A dedicated restart test against a genuinely old file has not been performed; revisit only if a real compatibility problem is reported or a suitable historical fixture becomes available.
-- **Unsupported future format-version UI verification — Deferred / defensive verification.** The parser rejects declared versions it does not support. A dedicated Obsidian UI test has not been performed; revisit if version-mismatch handling becomes a practical concern.
-
 - **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
-
 - **Multi-node deletion — Low priority / nice-to-have.** Explicitly deferred until core interactions and higher-priority graph features mature.
 - **Horizontal node resizing — Low priority / usability issue.** Nodes currently have a fixed width; long unwrapped content such as fenced code blocks can overflow the right edge. Allowing users to resize node width is useful but does not block current functionality.
 - **Top-to-bottom automatic layout — Deferred / future enhancement.** Add an alternative vertical tree orientation so users can organize and explore a Garden from top to bottom instead of the default left-to-right layout. Keep left-to-right as the initial/default orientation; revisit this after the current automatic layout is verified.
-
 - **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
 
 ## Development and verification policy
