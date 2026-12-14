@@ -147,6 +147,15 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Retain per-Garden history across saves and Garden close/reopen within the same Obsidian session; history resets when the plugin or Obsidian restarts.
 - [x] Add Garden-scoped keyboard shortcuts: Ctrl/Cmd+Z for undo, Ctrl/Cmd+Y and Ctrl/Cmd+Shift+Z for redo. Shortcuts do not intercept input while editing thought text or typing in search.
 
+### Milestone 9 — Thought reparenting
+**Status: Implemented; pending user verification in Obsidian.**
+
+- [ ] Add “Move under…” to a thought’s ellipsis menu with a searchable picker showing thought-content previews.
+- [ ] Prevent moving the root, moving a thought beneath itself, or moving it beneath any descendant.
+- [ ] Preserve the moved thought’s identity, content, descendant relationships, and all node positions.
+- [ ] Update the parent-child connection and keep the operation undoable/redoable.
+- [ ] Verify the picker, cycle prevention, subtree preservation, persistence, and undo/redo in Obsidian.
+
 ## Deferred backlog
 
 - **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
@@ -155,7 +164,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - **Multi-node deletion — Low priority / nice-to-have.** Explicitly deferred until core interactions and higher-priority graph features mature.
 - **Horizontal node resizing — Low priority / usability issue.** Nodes currently have a fixed width; long unwrapped content such as fenced code blocks can overflow the right edge. Allowing users to resize node width is useful but does not block current functionality.
 - **Top-to-bottom automatic layout — Deferred / future enhancement.** Add an alternative vertical tree orientation so users can organize and explore a Garden from top to bottom instead of the default left-to-right layout. Keep left-to-right as the initial/default orientation; revisit this after the current automatic layout is verified.
-- **Move thought under another thought — Medium / unprioritized.** A future action to change a node's parent.
+
 - **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
 
 ## Development and verification policy
