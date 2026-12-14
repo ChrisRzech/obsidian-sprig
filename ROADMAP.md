@@ -176,7 +176,6 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 - **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
 - **Multi-node deletion — Low priority / nice-to-have.** Explicitly deferred until core interactions and higher-priority graph features mature. Group movement and Delete All Children do not provide deletion of an arbitrary multi-selection, so this remains open.
-- **Horizontal node resizing — In progress.** Add a right-edge resize handle with a 220 px minimum width and unrestricted expansion. Persist optional per-thought widths without changing the default width of existing Gardens; include resizing in undo/redo and account for custom widths in connection anchors, viewport bounds, and automatic layout.
 - **Top-to-bottom automatic layout — Deferred / future enhancement.** Add an alternative vertical tree orientation so users can organize and explore a Garden from top to bottom instead of the default left-to-right layout. Keep left-to-right as the initial/default orientation; revisit this after the current automatic layout is verified.
 - **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
 

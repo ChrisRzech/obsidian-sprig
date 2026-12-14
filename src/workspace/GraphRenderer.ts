@@ -48,6 +48,7 @@ type Interaction =
       x: number;
       thought: Thought;
       startWidth: number;
+      originalWidth: number | undefined;
       before: GraphSnapshot;
     }
   | {
@@ -1338,6 +1339,7 @@ export class GraphRenderer {
       x: event.clientX,
       thought,
       startWidth: thought.width ?? NODE_WIDTH,
+      originalWidth: thought.width,
       before: this.history.capture(this.graph),
     };
     event.preventDefault();
@@ -1345,8 +1347,9 @@ export class GraphRenderer {
   }
 
   private finishNodeResize(interaction: Extract<Interaction, { kind: 'resize' }>): void {
-    if (interaction.thought.width === interaction.startWidth) {
-      delete interaction.thought.width;
+    if ((interaction.thought.width ?? NODE_WIDTH) === interaction.startWidth) {
+      if (interaction.originalWidth === undefined) delete interaction.thought.width;
+      else interaction.thought.width = interaction.originalWidth;
       return;
     }
     this.history.recordSnapshot(interaction.before);
