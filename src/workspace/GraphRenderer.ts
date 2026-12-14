@@ -162,15 +162,15 @@ export class GraphRenderer {
     this.searchNavigation.hidden = true;
     const previousResult = this.searchNavigation.createEl('button', {
       cls: 'sprig-search-nav-button',
-      text: '‹',
       attr: { type: 'button', 'aria-label': 'Previous search result', title: 'Previous result' },
     });
+    setIcon(previousResult, 'chevron-left');
     this.searchResultPosition = this.searchNavigation.createSpan({ cls: 'sprig-search-position' });
     const nextResult = this.searchNavigation.createEl('button', {
       cls: 'sprig-search-nav-button',
-      text: '›',
       attr: { type: 'button', 'aria-label': 'Next search result', title: 'Next result' },
     });
+    setIcon(nextResult, 'chevron-right');
     previousResult.addEventListener('pointerdown', (event) => event.stopPropagation());
     nextResult.addEventListener('pointerdown', (event) => event.stopPropagation());
     previousResult.addEventListener('click', (event) => {
@@ -473,10 +473,6 @@ export class GraphRenderer {
 
     this.searchMatches = matches.map(({ thought }) => thought);
     this.updateSearchNavigation();
-    results.createDiv({
-      cls: 'sprig-search-count',
-      text: matches.length === 1 ? '1 matching thought' : `${matches.length} matching thoughts`,
-    });
     if (matches.length === 0) {
       results.createDiv({ cls: 'sprig-search-empty', text: 'No matching thoughts' });
       return;
@@ -504,8 +500,8 @@ export class GraphRenderer {
     this.searchNavigation.hidden = count === 0;
     this.searchResultPosition.setText(
       this.activeSearchResultIndex < 0
-        ? `${count} results`
-        : `${this.activeSearchResultIndex + 1}/${count}`,
+        ? `1 of ${count}`
+        : `${this.activeSearchResultIndex + 1} of ${count}`,
     );
     this.searchNavigation
       .querySelectorAll<HTMLButtonElement>('.sprig-search-nav-button')
