@@ -419,3 +419,50 @@
   background: var(--scrollbar-thumb-bg-hover);
   background-clip: content-box;
 }
+
+.sprig-move-search {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+}
+
+.sprig-move-results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: min(50vh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sprig-move-option {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.sprig-move-option:hover,
+.sprig-move-option:focus-visible {
+  border-color: var(--interactive-accent);
+  background: var(--background-modifier-hover);
+  outline: none;
+}
+
+.sprig-move-option-text {
+  overflow-wrap: anywhere;
+  font-size: var(--font-ui-small);
+  line-height: 1.45;
+}
+
+.sprig-move-empty {
+  padding: 10px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
