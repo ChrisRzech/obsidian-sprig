@@ -150,7 +150,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 ### Milestone 9 — Thought reparenting
 **Status: Implemented; pending user verification in Obsidian.**
 
-- [ ] Add “Move under…” to a thought’s ellipsis menu with a searchable picker showing thought-content previews.
+- [ ] Add “Move under…” to a thought’s ellipsis menu and select the new parent directly in the Garden canvas.
 - [ ] Prevent moving the root, moving a thought beneath itself, or moving it beneath any descendant.
 - [ ] Preserve the moved thought’s identity, content, descendant relationships, and all node positions.
 - [ ] Update the parent-child connection and keep the operation undoable/redoable.
