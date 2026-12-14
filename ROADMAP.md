@@ -160,9 +160,10 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 ### File Explorer Garden creation
 **Status: Implemented in PR (awaiting user verification).**
 
-- [x] Add **New Sprig Garden** to Obsidian's File Explorer context menu for individual files and multi-selected files.
-- [x] Reuse the existing Garden creation workflow; new Gardens continue to be created as uniquely named Markdown files at the vault root.
+- [x] Add **New Sprig Garden** to the context menu opened by right-clicking empty space below the File Explorer's file list (the vault-root context menu).
+- [x] Reuse the existing Garden creation workflow; new Gardens continue to be created as uniquely named Markdown files at the vault root and open immediately.
 - [x] Keep **Sprig: Create new garden** as the only Command Palette command.
+- [x] Do not add the action to individual file, folder, or multi-selection context menus.
 
 ## Deferred backlog
 
