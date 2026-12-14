@@ -207,11 +207,7 @@ export class GraphRenderer {
     }
 
     const actions = container.createDiv({ cls: 'sprig-workspace-actions' });
-    const addAction = (
-      label: string,
-      icon: string,
-      onClick: () => void,
-    ): HTMLButtonElement => {
+    const addAction = (label: string, icon: string, onClick: () => void): HTMLButtonElement => {
       const button = actions.createEl('button', {
         cls: 'sprig-workspace-action',
         attr: { type: 'button', 'aria-label': label },
