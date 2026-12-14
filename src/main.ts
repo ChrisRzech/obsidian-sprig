@@ -3,7 +3,7 @@ import { around } from 'monkey-around';
 import { GraphRenderer } from './workspace/GraphRenderer';
 import { GraphManager } from './persistence/GraphManager';
 import { GraphHistory } from './graph/GraphHistory';
-import { hasLegacySprigMetadata, isSprigGardenFrontmatter, isSprigFile } from './persistence/GraphFile';
+import { isSprigGardenFrontmatter, isSprigGardenFile } from './persistence/GraphFile';
 
 export const SPRIG_VIEW_TYPE = 'sprig-workspace';
 
@@ -28,18 +28,6 @@ export default class SprigPlugin extends Plugin {
       name: 'Create new garden',
       callback: () => { void this.createNewGraph(); }
     });
-
-    this.addCommand({
-      id: 'organize-current-garden',
-      name: 'Organize current Garden',
-      checkCallback: checking => {
-        const view = this.app.workspace.getActiveViewOfType(SprigView);
-        if (!view) return false;
-        if (!checking) view.organizeGraph();
-        return true;
-      }
-    });
-
   }
 
   onunload(): void {
@@ -47,9 +35,8 @@ export default class SprigPlugin extends Plugin {
   }
 
   /**
-   * Route only Sprig Garden files to the custom view. New files use the
-   * explicit sprig-plugin discriminator. Older files are checked against
-   * their historical metadata and thought-block signature before routing.
+   * Route only files with the canonical Garden discriminator to the custom
+   * view. Ordinary Markdown notes remain on Obsidian's normal path.
    */
   private registerMarkdownGardenRouting(): void {
     const app = this.app;
@@ -64,14 +51,12 @@ export default class SprigPlugin extends Plugin {
 
             if (abstractFile instanceof TFile) {
               const cache = app.metadataCache.getFileCache(abstractFile);
-              const frontmatter = cache?.frontmatter;
-              let isGarden = isSprigGardenFrontmatter(frontmatter);
+              let isGarden = isSprigGardenFrontmatter(cache?.frontmatter);
 
-              // Only read legacy candidates (or files not indexed yet). This
-              // keeps ordinary Markdown notes on Obsidian's normal path.
-              if (!isGarden && (!cache || hasLegacySprigMetadata(frontmatter))) {
+              // Read the file only while Obsidian has not indexed its frontmatter.
+              if (!cache) {
                 try {
-                  isGarden = isSprigFile(await app.vault.cachedRead(abstractFile));
+                  isGarden = isSprigGardenFile(await app.vault.cachedRead(abstractFile));
                 } catch {
                   // A failed read must not prevent Obsidian opening the note.
                 }
