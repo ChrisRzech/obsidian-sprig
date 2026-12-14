@@ -10,7 +10,12 @@ import {
 } from 'obsidian';
 import type SprigPlugin from '../main';
 import type { Graph } from '../graph/Graph';
-import { THOUGHT_OUTLINE_COLORS, type ThoughtOutlineColor } from '../graph/Thought';
+import {
+  DEFAULT_THOUGHT_WIDTH,
+  MIN_THOUGHT_WIDTH,
+  THOUGHT_OUTLINE_COLORS,
+  type ThoughtOutlineColor,
+} from '../graph/Thought';
 import type { Thought } from '../graph/Thought';
 import { GraphHistory, type GraphSnapshot } from '../graph/GraphHistory';
 import {
@@ -23,7 +28,7 @@ import {
   calculateTreeLayout,
 } from '../graph/GraphOperations';
 
-const NODE_WIDTH = 300;
+const NODE_WIDTH = DEFAULT_THOUGHT_WIDTH;
 const WORLD_PADDING = 220;
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 2;
@@ -35,6 +40,14 @@ type Interaction =
       x: number;
       y: number;
       thoughts: Array<{ thought: Thought; startX: number; startY: number }>;
+      before: GraphSnapshot;
+    }
+  | {
+      kind: 'resize';
+      pointerId: number;
+      x: number;
+      thought: Thought;
+      startWidth: number;
       before: GraphSnapshot;
     }
   | {
@@ -334,12 +347,17 @@ export class GraphRenderer {
     new OrganizeGardenModal(this.plugin.app, this.graph.nodes.size, () => {
       if (!this.graph || !this.world) return;
       const heights = new Map<string, number>();
+      const widths = new Map<string, number>();
       this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
         const id = node.dataset.thoughtId;
-        if (id) heights.set(id, node.offsetHeight);
+        if (id) {
+          heights.set(id, node.offsetHeight);
+          const thought = this.graph?.nodes.get(id);
+          if (thought) widths.set(id, thought.width ?? NODE_WIDTH);
+        }
       });
 
-      const positions = calculateTreeLayout(this.graph, heights);
+      const positions = calculateTreeLayout(this.graph, heights, 180, 36, undefined, widths);
       if (
         [...positions].some(([id, position]) => {
           const current = this.graph?.nodes.get(id)?.position;
@@ -402,7 +420,7 @@ export class GraphRenderer {
         `[data-thought-id="${CSS.escape(thought.id)}"]`,
       );
       const nodeHeight = node?.offsetHeight || 180;
-      const thoughtCenterX = thought.position.x + this.offsetX + NODE_WIDTH / 2;
+      const thoughtCenterX = thought.position.x + this.offsetX + (thought.width ?? NODE_WIDTH) / 2;
       const thoughtCenterY = thought.position.y + this.offsetY + nodeHeight / 2;
       this.translateX = width / 2 - thoughtCenterX * this.zoom;
       this.translateY = height / 2 - thoughtCenterY * this.zoom;
@@ -604,7 +622,7 @@ export class GraphRenderer {
       ? {
           minX: Math.min(...nodes.map((n) => n.position.x)),
           minY: Math.min(...nodes.map((n) => n.position.y)),
-          maxX: Math.max(...nodes.map((n) => n.position.x + NODE_WIDTH)),
+          maxX: Math.max(...nodes.map((n) => n.position.x + (n.width ?? NODE_WIDTH))),
           maxY: Math.max(...nodes.map((n) => n.position.y + getHeight(n.id))),
         }
       : { minX: 0, minY: 0, maxX: NODE_WIDTH, maxY: 180 };
@@ -630,7 +648,7 @@ export class GraphRenderer {
         const nodeHeight = node?.offsetHeight || 180;
         minX = Math.min(minX, thought.position.x);
         minY = Math.min(minY, thought.position.y);
-        maxX = Math.max(maxX, thought.position.x + NODE_WIDTH);
+        maxX = Math.max(maxX, thought.position.x + (thought.width ?? NODE_WIDTH));
         maxY = Math.max(maxY, thought.position.y + nodeHeight);
       }
 
@@ -686,8 +704,21 @@ export class GraphRenderer {
     }
     node.style.left = `${thought.position.x + this.offsetX}px`;
     node.style.top = `${thought.position.y + this.offsetY}px`;
-    node.style.width = `${NODE_WIDTH}px`;
+    node.style.width = `${thought.width ?? NODE_WIDTH}px`;
     if (thought.parentId === null) node.addClass('sprig-root-node');
+
+    const resizeHandle = node.createEl('button', {
+      cls: 'sprig-node-resize-handle',
+      attr: {
+        type: 'button',
+        'aria-label': 'Resize thought width',
+        title: 'Drag to resize thought width',
+      },
+    });
+    resizeHandle.addEventListener('pointerdown', (event) => {
+      event.stopPropagation();
+      this.startNodeResize(event, thought);
+    });
 
     const bar = node.createDiv({ cls: 'sprig-node-bar' });
     bar.createSpan({ cls: 'sprig-drag-grip', text: '⠿' });
@@ -1003,14 +1034,19 @@ export class GraphRenderer {
     new OrganizeChildrenModal(this.plugin.app, descendantCount, () => {
       if (!this.graph || !this.world || !this.graph.nodes.has(thought.id)) return;
       const heights = new Map<string, number>();
+      const widths = new Map<string, number>();
       this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
         const id = node.dataset.thoughtId;
-        if (id) heights.set(id, node.offsetHeight);
+        if (id) {
+          heights.set(id, node.offsetHeight);
+          const item = this.graph?.nodes.get(id);
+          if (item) widths.set(id, item.width ?? NODE_WIDTH);
+        }
       });
 
       // The selected thought stays exactly where it is. Only its descendants
       // receive new positions, with each child branch laid out to its right.
-      const positions = calculateTreeLayout(this.graph, heights, 180, 36, thought.id);
+      const positions = calculateTreeLayout(this.graph, heights, 180, 36, thought.id, widths);
       if (
         [...positions].some(([id, position]) => {
           if (id === thought.id) return false;
@@ -1278,7 +1314,7 @@ export class GraphRenderer {
       const thoughtHeight = nodeHeights.get(thought.id);
       if (parentHeight === undefined || thoughtHeight === undefined) continue;
 
-      const x1 = parent.position.x + this.offsetX + NODE_WIDTH;
+      const x1 = parent.position.x + this.offsetX + (parent.width ?? NODE_WIDTH);
       const y1 = parent.position.y + this.offsetY + parentHeight / 2;
       const x2 = thought.position.x + this.offsetX;
       const y2 = thought.position.y + this.offsetY + thoughtHeight / 2;
@@ -1292,6 +1328,29 @@ export class GraphRenderer {
       path.classList.add('sprig-edge');
       this.svg.appendChild(path);
     }
+  }
+
+  private startNodeResize(event: PointerEvent, thought: Thought): void {
+    if (event.button !== 0 || !this.graph || this.interaction) return;
+    this.interaction = {
+      kind: 'resize',
+      pointerId: event.pointerId,
+      x: event.clientX,
+      thought,
+      startWidth: thought.width ?? NODE_WIDTH,
+      before: this.history.capture(this.graph),
+    };
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  private finishNodeResize(interaction: Extract<Interaction, { kind: 'resize' }>): void {
+    if (interaction.thought.width === interaction.startWidth) {
+      delete interaction.thought.width;
+      return;
+    }
+    this.history.recordSnapshot(interaction.before);
+    this.requestSave();
   }
 
   private startNodeDrag(event: PointerEvent, thought: Thought): void {
@@ -1508,6 +1567,17 @@ export class GraphRenderer {
 
     if (interaction.kind === 'marquee') {
       this.updateMarquee(event.clientX, event.clientY);
+    } else if (interaction.kind === 'resize') {
+      const nextWidth = Math.max(
+        MIN_THOUGHT_WIDTH,
+        interaction.startWidth + (event.clientX - interaction.x) / this.zoom,
+      );
+      interaction.thought.width = nextWidth;
+      const node = this.world.querySelector<HTMLElement>(
+        `[data-thought-id="${CSS.escape(interaction.thought.id)}"]`,
+      );
+      if (node) node.style.width = `${nextWidth}px`;
+      this.updateEdges();
     } else if (interaction.kind === 'node') {
       const deltaX = (event.clientX - interaction.x) / this.zoom;
       const deltaY = (event.clientY - interaction.y) / this.zoom;
@@ -1540,6 +1610,7 @@ export class GraphRenderer {
     }
     if (!this.interaction || event.pointerId !== this.interaction.pointerId) return;
     if (this.interaction.kind === 'node') this.finishNodeMove(this.interaction);
+    if (this.interaction.kind === 'resize') this.finishNodeResize(this.interaction);
     if (this.interaction.kind === 'marquee') this.finishMarquee();
     if (this.interaction.kind === 'pan') {
       const distance = Math.hypot(
@@ -1568,6 +1639,7 @@ export class GraphRenderer {
     // A window losing focus can interrupt the normal pointer-up lifecycle.
     // Persist any movement completed up to this point before clearing it.
     if (this.interaction?.kind === 'node') this.finishNodeMove(this.interaction);
+    if (this.interaction?.kind === 'resize') this.finishNodeResize(this.interaction);
     this.interaction = null;
     this.viewport?.removeClass('is-panning');
   };

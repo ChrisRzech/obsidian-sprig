@@ -117,6 +117,34 @@ test('calculateTreeLayout keeps the root anchored and places descendants by dept
   assert.equal(positions.size, graph.nodes.size);
 });
 
+test('GraphHistory restores thought widths through undo and redo', () => {
+  const graph = createGraph();
+  const history = new GraphHistory();
+  const child = graph.nodes.get('child-a')!;
+
+  history.record(graph);
+  child.width = 520;
+  assert.equal(history.undo(graph), true);
+  assert.equal(graph.nodes.get('child-a')!.width, undefined);
+  assert.equal(history.redo(graph), true);
+  assert.equal(graph.nodes.get('child-a')!.width, 520);
+});
+
+test('calculateTreeLayout accounts for resized node widths', () => {
+  const graph = createGraph();
+  const positions = calculateTreeLayout(
+    graph,
+    new Map(),
+    180,
+    36,
+    undefined,
+    new Map([['root', 520], ['child-a', 420]]),
+  );
+
+  assert.equal(positions.get('child-a')!.x, 700);
+  assert.equal(positions.get('grandchild')!.x, 1300);
+});
+
 test('GraphHistory restores thought outline colors through undo and redo', () => {
   const graph = createGraph();
   const history = new GraphHistory();

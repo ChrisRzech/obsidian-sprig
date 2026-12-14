@@ -1,3 +1,10 @@
+export const DEFAULT_THOUGHT_WIDTH = 300;
+export const MIN_THOUGHT_WIDTH = 220;
+
+export function isThoughtWidth(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= MIN_THOUGHT_WIDTH;
+}
+
 export interface ThoughtPosition {
   x: number;
   y: number;
@@ -26,4 +33,5 @@ export interface Thought {
   position: ThoughtPosition;
   content: string;
   outlineColor?: ThoughtOutlineColor;
+  width?: number;
 }

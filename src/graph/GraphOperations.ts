@@ -114,6 +114,7 @@ export function calculateTreeLayout(
   horizontalGap = 180,
   verticalGap = 36,
   rootId?: string,
+  nodeWidths: ReadonlyMap<string, number> = new Map(),
 ): Map<string, { x: number; y: number }> {
   // With no rootId, organize the complete Garden from its true root. When a
   // rootId is supplied, organize only that thought's descendants and keep
@@ -143,6 +144,17 @@ export function calculateTreeLayout(
 
   const heights = new Map<string, number>();
   const subtreeHeights = new Map<string, number>();
+  const depthWidths = new Map<number, number>();
+  const measureWidths = (thought: Thought, depth: number): void => {
+    depthWidths.set(depth, Math.max(depthWidths.get(depth) ?? 0, nodeWidths.get(thought.id) ?? 300));
+    for (const child of children.get(thought.id) ?? []) measureWidths(child, depth + 1);
+  };
+  measureWidths(root, 0);
+  const depthOffsets = new Map<number, number>([[0, originX]]);
+  const maxDepth = Math.max(0, ...depthWidths.keys());
+  for (let depth = 1; depth <= maxDepth; depth++) {
+    depthOffsets.set(depth, (depthOffsets.get(depth - 1) ?? originX) + (depthWidths.get(depth - 1) ?? 300) + horizontalGap);
+  }
 
   const measure = (thought: Thought): number => {
     const height = Math.max(120, nodeHeights.get(thought.id) ?? 180);
@@ -162,7 +174,7 @@ export function calculateTreeLayout(
     const height = heights.get(thought.id) ?? 180;
     const subtreeHeight = subtreeHeights.get(thought.id) ?? height;
     positions.set(thought.id, {
-      x: originX + depth * (300 + horizontalGap),
+      x: depthOffsets.get(depth) ?? originX + depth * (300 + horizontalGap),
       // The layout root stays anchored; descendants remain centered within
       // their allocated subtree bands.
       y: depth === 0 ? originY : top + (subtreeHeight - height) / 2,

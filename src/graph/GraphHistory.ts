@@ -20,6 +20,7 @@ function cloneThought(thought: Thought): Thought {
     position: { x: thought.position.x, y: thought.position.y },
     content: thought.content,
     outlineColor: thought.outlineColor,
+    width: thought.width,
   };
 }
 
