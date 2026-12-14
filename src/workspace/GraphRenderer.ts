@@ -1175,7 +1175,7 @@ class MoveThoughtModal extends Modal {
           cls: 'sprig-move-option',
           attr: { type: 'button' }
         });
-        const preview = candidate.content.replace(/\\s+/g, ' ').trim();
+        const preview = candidate.content.replace(/\s+/g, ' ').trim();
         button.createDiv({
           cls: 'sprig-move-option-text',
           text: preview ? (preview.length > 180 ? preview.slice(0, 177) + '…' : preview) : '(Empty thought)'
