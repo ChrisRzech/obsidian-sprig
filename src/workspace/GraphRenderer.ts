@@ -344,6 +344,8 @@ export class GraphRenderer {
     this.detachInteractions();
     this.pendingCenterObserver?.disconnect();
     this.pendingCenterObserver = null;
+    this.nodeResizeObserver?.disconnect();
+    this.nodeResizeObserver = null;
     this.component.unload();
     this.viewport = null;
     this.world = null;
