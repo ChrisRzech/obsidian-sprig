@@ -883,11 +883,13 @@ export class GraphRenderer {
 
       // The palette remains mounted while the thought is open. Keep its
       // selected state synchronized with the graph model after each choice.
-      node.querySelectorAll<HTMLButtonElement>('.sprig-outline-color-swatch-button').forEach((button) => {
+      node
+        .querySelectorAll<HTMLButtonElement>('.sprig-outline-color-swatch-button')
+        .forEach((button) => {
         const isActive = button.dataset.color === (color ?? 'default');
         button.classList.toggle('is-active', isActive);
-        button.setAttribute('aria-pressed', String(isActive));
-      });
+          button.setAttribute('aria-pressed', String(isActive));
+        });
     }
     this.requestSave();
   }
