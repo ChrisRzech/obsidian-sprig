@@ -44,9 +44,10 @@ export default class SprigPlugin extends Plugin {
   private registerGardenContextMenus(): void {
     this.registerEvent(
       this.app.workspace.on('file-menu', (menu, file, source) => {
-        // Match the root-folder action used by Obsidian's File Explorer menus
-        // (and by the Kanban plugin). Ignore link context menus.
-        if (file instanceof TFolder && file.path === '' && source !== 'link-context-menu') {
+        // Obsidian supplies the folder associated with the File Explorer menu.
+        // Use TFolder.isRoot() rather than comparing its path: the root folder
+        // is represented by Obsidian as "/" in current APIs.
+        if (file instanceof TFolder && file.isRoot() && source !== 'link-context-menu') {
           this.addCreateGardenMenuItem(menu);
         }
       }),
