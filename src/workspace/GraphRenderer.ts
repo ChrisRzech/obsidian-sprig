@@ -40,6 +40,7 @@ export class GraphRenderer {
   private zoom = 1;
   private interaction: Interaction = null;
   private selectedThoughtIds = new Set<string>();
+  private moveThoughtId: string | null = null;
   private marqueeElement: HTMLDivElement | null = null;
   private pendingCenterObserver: ResizeObserver | null = null;
 
@@ -145,6 +146,20 @@ export class GraphRenderer {
     // Keep essential workspace navigation visible and self-explanatory.
     // These controls are intentionally compact so they remain discoverable
     // without competing with the Garden itself.
+    if (this.moveThoughtId) {
+      const movePrompt = container.createDiv({ cls: 'sprig-move-prompt' });
+      movePrompt.createSpan({ text: 'Select a new parent thought' });
+      const cancelMove = movePrompt.createEl('button', {
+        text: 'Cancel',
+        attr: { type: 'button', 'aria-label': 'Cancel moving thought' }
+      });
+      cancelMove.addEventListener('pointerdown', event => event.stopPropagation());
+      cancelMove.addEventListener('click', event => {
+        event.stopPropagation();
+        this.cancelMoveThought();
+      });
+    }
+
     const actions = container.createDiv({ cls: 'sprig-workspace-actions' });
     const addAction = (label: string, description: string, onClick: () => void): HTMLButtonElement => {
       const button = actions.createEl('button', {
@@ -283,6 +298,7 @@ export class GraphRenderer {
     this.marqueeElement?.remove();
     this.marqueeElement = null;
     this.selectedThoughtIds.clear();
+    this.moveThoughtId = null;
 
   }
 
@@ -518,6 +534,13 @@ export class GraphRenderer {
     const node = layer.createDiv({ cls: 'sprig-thought-node' });
     node.dataset.thoughtId = thought.id;
     if (this.selectedThoughtIds.has(thought.id)) node.addClass('is-selected');
+    if (this.moveThoughtId && this.graph) {
+      const descendants = new Set(getDescendants(this.graph, this.moveThoughtId).map(item => item.id));
+      const currentParentId = this.graph.nodes.get(this.moveThoughtId)?.parentId;
+      if (thought.id === this.moveThoughtId) node.addClass('is-move-source');
+      else if (descendants.has(thought.id) || thought.id === currentParentId) node.addClass('is-move-unavailable');
+      else node.addClass('is-move-target');
+    }
     node.style.left = `${thought.position.x + this.offsetX}px`;
     node.style.top = `${thought.position.y + this.offsetY}px`;
     node.style.width = `${NODE_WIDTH}px`;
@@ -746,26 +769,61 @@ export class GraphRenderer {
 
   private confirmMoveThought(thought: Thought): void {
     if (!this.graph || thought.parentId === null || !this.graph.nodes.has(thought.id)) return;
-    const descendants = new Set(getDescendants(this.graph, thought.id).map(item => item.id));
-    const candidates = [...this.graph.nodes.values()].filter(candidate =>
-      candidate.id !== thought.id &&
-      candidate.id !== thought.parentId &&
-      !descendants.has(candidate.id)
-    );
-    if (candidates.length === 0) {
-      new Notice('There are no valid parent thoughts to move this thought under.');
+    this.moveThoughtId = thought.id;
+    this.updateMoveTargetStyles();
+    if (this.viewport && !this.viewport.querySelector('.sprig-move-prompt')) {
+      const prompt = this.viewport.createDiv({ cls: 'sprig-move-prompt' });
+      prompt.createSpan({ text: 'Select a new parent thought' });
+      const cancel = prompt.createEl('button', {
+        text: 'Cancel',
+        attr: { type: 'button', 'aria-label': 'Cancel moving thought' }
+      });
+      cancel.addEventListener('pointerdown', event => event.stopPropagation());
+      cancel.addEventListener('click', event => {
+        event.stopPropagation();
+        this.cancelMoveThought();
+      });
+    }
+    this.viewport?.addClass('is-moving-thought');
+    new Notice('Select a valid parent thought in the Garden. Press Escape to cancel.');
+  }
+
+  private updateMoveTargetStyles(): void {
+    if (!this.graph || !this.world || !this.moveThoughtId) return;
+    const descendants = new Set(getDescendants(this.graph, this.moveThoughtId).map(item => item.id));
+    const currentParentId = this.graph.nodes.get(this.moveThoughtId)?.parentId;
+    this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach(node => {
+      const id = node.dataset.thoughtId ?? '';
+      node.removeClass('is-move-source', 'is-move-target', 'is-move-unavailable');
+      if (id === this.moveThoughtId) node.addClass('is-move-source');
+      else if (descendants.has(id) || id === currentParentId) node.addClass('is-move-unavailable');
+      else node.addClass('is-move-target');
+    });
+  }
+
+  private cancelMoveThought(): void {
+    if (!this.moveThoughtId) return;
+    this.moveThoughtId = null;
+    this.viewport?.removeClass('is-moving-thought');
+    this.viewport?.querySelector('.sprig-move-prompt')?.remove();
+    this.world?.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach(node => {
+      node.removeClass('is-move-source', 'is-move-target', 'is-move-unavailable');
+    });
+  }
+
+  private completeMoveThought(parentId: string): void {
+    if (!this.graph || !this.moveThoughtId) return;
+    const thoughtId = this.moveThoughtId;
+    const beforeMove = this.history.capture(this.graph);
+    if (!reparentThought(this.graph, thoughtId, parentId)) {
+      new Notice('That thought cannot be used as the new parent.');
       return;
     }
-
-    new MoveThoughtModal(this.plugin.app, candidates, parent => {
-      if (!this.graph || !this.graph.nodes.has(thought.id) || !this.graph.nodes.has(parent.id)) return;
-      const beforeMove = this.history.capture(this.graph);
-      if (!reparentThought(this.graph, thought.id, parent.id)) return;
-      this.history.recordSnapshot(beforeMove);
-      this.requestSave();
-      void this.refresh();
-      new Notice('Thought moved. Its content, descendants, and positions were preserved.');
-    }).open();
+    this.cancelMoveThought();
+    this.history.recordSnapshot(beforeMove);
+    this.requestSave();
+    void this.refresh();
+    new Notice('Thought moved. Its content, descendants, and positions were preserved.');
   }
 
   private confirmDeleteAllChildren(thought: Thought): void {
@@ -984,6 +1042,12 @@ export class GraphRenderer {
 
   private onKeyDown = (event: KeyboardEvent): void => {
     if (!this.viewport || event.defaultPrevented || event.isComposing) return;
+    if (this.moveThoughtId && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.cancelMoveThought();
+      return;
+    }
 
     // Shortcuts are active only for the currently focused Garden view. A
     // document-level listener also works when the canvas itself has focus
@@ -1027,6 +1091,19 @@ export class GraphRenderer {
     if (target.closest('.sprig-search, .sprig-workspace-actions, textarea, input, select, [contenteditable="true"], .cm-content')) return;
 
     const node = target.closest<HTMLElement>('.sprig-thought-node');
+    if (this.moveThoughtId && node) {
+      event.preventDefault();
+      event.stopPropagation();
+      const targetId = node.dataset.thoughtId ?? '';
+      const descendants = this.graph ? new Set(getDescendants(this.graph, this.moveThoughtId).map(item => item.id)) : new Set<string>();
+      const currentParentId = this.graph?.nodes.get(this.moveThoughtId)?.parentId;
+      if (targetId !== this.moveThoughtId && targetId !== currentParentId && !descendants.has(targetId)) {
+        this.completeMoveThought(targetId);
+      } else {
+        new Notice('Choose a different thought outside the selected thought’s subtree.');
+      }
+      return;
+    }
     if (node) {
       // The dedicated node bar remains the only node-movement handle.
       // Its own pointer handler starts a node drag after this capture handler returns.
@@ -1106,6 +1183,7 @@ export class GraphRenderer {
   }
 
   private onWindowBlur = (): void => {
+    if (this.moveThoughtId) this.cancelMoveThought();
     if (this.interaction?.kind === 'marquee') this.finishMarquee();
     // A window losing focus can interrupt the normal pointer-up lifecycle.
     // Persist any movement completed up to this point before clearing it.
@@ -1131,70 +1209,6 @@ export class GraphRenderer {
     this.translateY = py - worldY * nextZoom;
     this.updateTransform();
   };
-}
-
-class MoveThoughtModal extends Modal {
-  constructor(
-    app: App,
-    private candidates: Thought[],
-    private onChoose: (parent: Thought) => void
-  ) {
-    super(app);
-  }
-
-  onOpen(): void {
-    const { contentEl } = this;
-    contentEl.empty();
-    contentEl.createEl('h2', { text: 'Move thought under…' });
-    contentEl.createEl('p', {
-      text: 'Choose a thought to become the new parent. The selected thought and all of its descendants will keep their current positions and content.'
-    });
-
-    const search = contentEl.createEl('input', {
-      attr: { type: 'search', placeholder: 'Find a thought…', 'aria-label': 'Find a parent thought' }
-    });
-    search.addClass('sprig-move-search');
-    const results = contentEl.createDiv({ cls: 'sprig-move-results' });
-
-    const renderResults = (): void => {
-      results.empty();
-      const query = search.value.trim().toLocaleLowerCase();
-      const matches = this.candidates.filter(candidate =>
-        candidate.content.toLocaleLowerCase().includes(query)
-      );
-      if (matches.length === 0) {
-        results.createDiv({
-          cls: 'sprig-move-empty',
-          text: query ? 'No matching thoughts.' : 'No available parent thoughts.'
-        });
-        return;
-      }
-
-      for (const candidate of matches) {
-        const button = results.createEl('button', {
-          cls: 'sprig-move-option',
-          attr: { type: 'button' }
-        });
-        const preview = candidate.content.replace(/\s+/g, ' ').trim();
-        button.createDiv({
-          cls: 'sprig-move-option-text',
-          text: preview ? (preview.length > 180 ? preview.slice(0, 177) + '…' : preview) : '(Empty thought)'
-        });
-        button.addEventListener('click', () => {
-          this.close();
-          this.onChoose(candidate);
-        });
-      }
-    };
-
-    search.addEventListener('input', renderResults);
-    renderResults();
-    search.focus();
-  }
-
-  onClose(): void {
-    this.contentEl.empty();
-  }
 }
 
 class DeleteThoughtModal extends Modal {
