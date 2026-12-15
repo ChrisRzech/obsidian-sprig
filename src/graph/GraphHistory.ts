@@ -11,6 +11,7 @@ import type { Thought } from './Thought';
 export interface GraphSnapshot {
   id: string;
   nodes: Thought[];
+  layoutOrientation?: Graph['layoutOrientation'];
 }
 
 function cloneThought(thought: Thought): Thought {
@@ -39,6 +40,7 @@ export class GraphHistory {
     return {
       id: graph.id,
       nodes: [...graph.nodes.values()].map(cloneThought),
+      layoutOrientation: graph.layoutOrientation,
     };
   }
 
@@ -51,6 +53,7 @@ export class GraphHistory {
     this.undoStack.push({
       id: snapshot.id,
       nodes: snapshot.nodes.map(cloneThought),
+      layoutOrientation: snapshot.layoutOrientation,
     });
     if (this.undoStack.length > this.maxEntries) this.undoStack.shift();
     this.redoStack.length = 0;
@@ -74,6 +77,7 @@ export class GraphHistory {
 
   private restore(graph: Graph, snapshot: GraphSnapshot): void {
     graph.id = snapshot.id;
+    graph.layoutOrientation = snapshot.layoutOrientation;
     graph.nodes = new Map(
       snapshot.nodes.map((thought) => {
         const clone = cloneThought(thought);
