@@ -128,7 +128,9 @@ export function calculateTreeLayout(
   for (const siblings of children.values()) {
     siblings.sort(
       (a, b) =>
-        (orientation === 'left-to-right' ? a.position.y - b.position.y : a.position.x - b.position.x) ||
+        (orientation === 'left-to-right'
+          ? a.position.y - b.position.y
+          : a.position.x - b.position.x) ||
         a.position.x - b.position.x ||
         a.position.y - b.position.y ||
         a.id.localeCompare(b.id),
@@ -144,7 +146,10 @@ export function calculateTreeLayout(
     const childrenSize =
       descendants.reduce((total, child) => total + measure(child), 0) +
       Math.max(0, descendants.length - 1) * verticalGap;
-    const subtreeSize = Math.max(orientation === 'left-to-right' ? height : 300, childrenSize);
+    const subtreeSize = Math.max(
+      orientation === 'left-to-right' ? height : 300,
+      childrenSize,
+    );
     subtreeSizes.set(thought.id, subtreeSize);
     return subtreeSize;
   };
