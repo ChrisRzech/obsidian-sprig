@@ -187,40 +187,18 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 ## Active work
 
+No implementation items are currently scheduled. Deferred research remains listed below; new feature work should be prioritized with the user before implementation.
+
+## Post-milestone completed enhancements
+
 ### Multi-node deletion
-**Status: In progress.**
+**Status: Complete; implemented in PR #48, merged into `trunk`, and user-verified in Obsidian.**
 
-- [ ] Add a Delete Selected Thoughts action to the upper-right workspace toolbar; keep it disabled when no deletable thoughts are selected.
-- [ ] Delete all selected non-root thoughts in one operation while preserving the root.
-- [ ] Reconnect surviving descendants to their nearest surviving ancestor so the Garden remains a valid rooted tree.
-- [ ] Record the complete deletion as one undoable/redoable operation, clear the selection, and persist the Garden.
-- [ ] Verify single-node and multi-node selections, disjoint branches, selected ancestors and descendants, root protection, and undo/redo in Obsidian.
-
-### Undoable operations without confirmation
-**Status: Merged in PR #44; awaiting user verification in Obsidian.**
-
-- [x] Remove confirmation dialogs from whole-Garden organization and layout-orientation switching.
-- [x] Remove the confirmation dialog from subtree organization.
-- [x] Remove confirmation dialogs from individual thought deletion and Delete All Children; preserve undo/redo snapshots for both operations.
-- [x] Preserve undo/redo snapshots for every layout operation so replaced manual positions can be restored.
-- [x] Keep automatic viewport fitting and concise action notices without undo-availability messaging.
-
-### Expanded zoom-out and Fit Garden scaling
-**Status: Merged in PR #45 and user-tested in Obsidian.**
-
-- [x] Expand manual zoom-out to a 15% minimum while retaining the existing 200% maximum.
-- [x] Allow Fit Garden to scale below the manual zoom minimum, down to 0.1%, when needed to show the entire Garden.
-- [x] Preserve smooth zoom-in from a Fit Garden scale below the manual minimum; manual zoom-out returns to the 15% floor.
-
-### Thought editing workflow
-**Status: Complete; implemented in PR #46, merged into `trunk`, and user-verified in Obsidian.**
-
-- [x] Keep the explicit Edit action for existing thoughts and support double-clicking a thought card as an alternative entry point.
-- [x] Automatically enter editing mode and focus the editor when creating a thought.
-- [x] Save edited content automatically when the editor loses focus.
-- [x] Make Escape discard the current uncommitted edit.
-- [x] Remove Save and Cancel action buttons while preserving Markdown rendering, node sizing, persistence, and undo/redo history.
-- [x] Verify editing, cancellation, focus transitions, and persistence in Obsidian (user-tested).
+- [x] Add a Delete Selected Thoughts action to the upper-right workspace toolbar; keep it disabled when no deletable thoughts are selected.
+- [x] Delete all selected non-root thoughts in one operation while preserving the root.
+- [x] Reconnect surviving descendants to their nearest surviving ancestor so the Garden remains a valid rooted tree.
+- [x] Record the complete deletion as one undoable/redoable operation, clear the selection, and persist the Garden.
+- [x] Verify single-node and multi-node selections, disjoint branches, selected ancestors and descendants, root protection, and undo/redo in Obsidian (user-tested).
 
 ## Deferred backlog
 
