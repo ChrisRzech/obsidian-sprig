@@ -83,6 +83,34 @@ export function deleteThought(graph: Graph, thought: Thought): void {
 }
 
 /**
+ * Delete a selection of thoughts as one graph operation. The root is never
+ * deleted. Any surviving thought whose parent is deleted is reconnected to
+ * its nearest surviving ancestor, preserving the rooted-tree structure.
+ */
+export function deleteThoughts(graph: Graph, thoughtIds: Iterable<string>): number {
+  const idsToDelete = new Set(
+    [...thoughtIds].filter((id) => {
+      const thought = graph.nodes.get(id);
+      return thought !== undefined && thought.parentId !== null;
+    }),
+  );
+  if (idsToDelete.size === 0) return 0;
+
+  for (const thought of graph.nodes.values()) {
+    if (idsToDelete.has(thought.id)) continue;
+
+    let parentId = thought.parentId;
+    while (parentId !== null && idsToDelete.has(parentId)) {
+      parentId = graph.nodes.get(parentId)?.parentId ?? null;
+    }
+    if (thought.parentId !== parentId) thought.parentId = parentId;
+  }
+
+  for (const id of idsToDelete) graph.nodes.delete(id);
+  return idsToDelete.size;
+}
+
+/**
  * Change a thought's parent without changing its identity, content, position,
  * or descendants. A node cannot be moved beneath itself or its own subtree.
  */

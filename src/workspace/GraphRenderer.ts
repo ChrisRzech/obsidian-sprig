@@ -8,6 +8,7 @@ import {
   validateGraph,
   createChild,
   deleteThought,
+  deleteThoughts,
   reparentThought,
   getDescendants,
   deleteAllChildren,
@@ -272,6 +273,11 @@ export class GraphRenderer {
       'arrow-down-up',
       () => this.switchLayoutOrientation(),
     );
+    const deleteSelectedButton = addAction('Delete Selected Thoughts', 'trash-2', () =>
+      this.handleDeleteSelectedThoughts(),
+    );
+    deleteSelectedButton.disabled = this.getDeletableSelectedThoughtIds().length === 0;
+    deleteSelectedButton.addClass('sprig-workspace-action-delete');
 
     const bounds = this.getBounds();
     const worldWidth = Math.max(1100, bounds.maxX - bounds.minX + WORLD_PADDING * 2);
@@ -1154,6 +1160,23 @@ export class GraphRenderer {
     void this.refresh();
   }
 
+  private handleDeleteSelectedThoughts(): void {
+    if (!this.graph) return;
+    const selectedIds = this.getDeletableSelectedThoughtIds();
+    if (selectedIds.length === 0) return;
+
+    this.history.record(this.graph);
+    const deletedCount = deleteThoughts(this.graph, selectedIds);
+    if (deletedCount === 0) return;
+
+    this.selectedThoughtIds.clear();
+    this.requestSave();
+    void this.refresh();
+    new Notice(
+      `Deleted ${deletedCount} selected ${deletedCount === 1 ? 'thought' : 'thoughts'}.`,
+    );
+  }
+
   private async refresh(): Promise<void> {
     if (this.viewport && this.graph) {
       const container = this.viewport;
@@ -1197,10 +1220,24 @@ export class GraphRenderer {
     this.updateSelectedNodes();
   }
 
+  private getDeletableSelectedThoughtIds(): string[] {
+    if (!this.graph) return [];
+    return [...this.selectedThoughtIds].filter((id) => {
+      const thought = this.graph?.nodes.get(id);
+      return thought !== undefined && thought.parentId !== null;
+    });
+  }
+
   private updateSelectedNodes(): void {
     this.world?.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
       node.toggleClass('is-selected', this.selectedThoughtIds.has(node.dataset.thoughtId ?? ''));
     });
+    const deleteSelected = this.viewport?.querySelector<HTMLButtonElement>(
+      '.sprig-workspace-action[aria-label="Delete Selected Thoughts"]',
+    );
+    if (deleteSelected) {
+      deleteSelected.disabled = this.getDeletableSelectedThoughtIds().length === 0;
+    }
   }
 
   private startMarquee(event: PointerEvent, additive: boolean): void {

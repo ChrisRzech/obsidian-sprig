@@ -448,9 +448,21 @@ body.theme-dark {
   height: 16px;
 }
 
-.sprig-workspace-action:hover {
+.sprig-workspace-action:hover:not(:disabled) {
   background: var(--background-modifier-hover);
   color: var(--text-normal);
+}
+
+.sprig-workspace-action:disabled {
+  color: var(--text-faint);
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sprig-workspace-action-delete {
+  margin-left: 3px;
+  border-left: 1px solid var(--background-modifier-border);
+  border-radius: 0 6px 6px 0;
 }
 
 .sprig-search {
