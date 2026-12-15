@@ -120,6 +120,7 @@ export function calculateTreeLayout(
   const root = rootId ? graph.nodes.get(rootId) : getRootThought(graph);
   const positions = new Map<string, { x: number; y: number }>();
   if (!root) return positions;
+
   const originX = rootId ? root.position.x : 0;
   const originY = rootId ? root.position.y : 0;
   const children = new Map<string, Thought[]>();
@@ -129,16 +130,20 @@ export function calculateTreeLayout(
     siblings.push(thought);
     children.set(thought.parentId, siblings);
   }
+
   for (const siblings of children.values()) {
-    siblings.sort(
-      (a, b) =>
-        (orientation === 'left-to-right'
+    siblings.sort((a, b) => {
+      const primaryDifference =
+        orientation === 'left-to-right'
           ? a.position.y - b.position.y
-          : a.position.x - b.position.x) ||
+          : a.position.x - b.position.x;
+      return (
+        primaryDifference ||
         a.position.x - b.position.x ||
         a.position.y - b.position.y ||
-        a.id.localeCompare(b.id),
-    );
+        a.id.localeCompare(b.id)
+      );
+    });
   }
 
   const heights = new Map<string, number>();
@@ -150,10 +155,8 @@ export function calculateTreeLayout(
     const childrenSize =
       descendants.reduce((total, child) => total + measure(child), 0) +
       Math.max(0, descendants.length - 1) * verticalGap;
-    const subtreeSize = Math.max(
-      orientation === 'left-to-right' ? height : 300,
-      childrenSize,
-    );
+    const ownSize = orientation === 'left-to-right' ? height : 300;
+    const subtreeSize = Math.max(ownSize, childrenSize);
     subtreeSizes.set(thought.id, subtreeSize);
     return subtreeSize;
   };
@@ -163,6 +166,7 @@ export function calculateTreeLayout(
     const height = heights.get(thought.id) ?? 180;
     const subtreeSize = subtreeSizes.get(thought.id) ?? height;
     const descendants = children.get(thought.id) ?? [];
+
     if (orientation === 'left-to-right') {
       const y = depth === 0 ? originY : bandStart + (subtreeSize - height) / 2;
       positions.set(thought.id, { x: originX + depth * (300 + horizontalGap), y });
@@ -180,9 +184,11 @@ export function calculateTreeLayout(
 
     const x = depth === 0 ? originX : bandStart + (subtreeSize - 300) / 2;
     const parent = thought.parentId ? positions.get(thought.parentId) : undefined;
-    const parentBottom = parent ? parent.y + (heights.get(thought.parentId!) ?? 180) : originY;
+    const parentHeight = thought.parentId ? (heights.get(thought.parentId) ?? 180) : 0;
+    const parentBottom = parent ? parent.y + parentHeight : originY;
     const y = depth === 0 ? originY : parentBottom + horizontalGap;
     positions.set(thought.id, { x, y });
+
     const childrenSize =
       descendants.reduce((total, child) => total + (subtreeSizes.get(child.id) ?? 300), 0) +
       Math.max(0, descendants.length - 1) * verticalGap;
@@ -193,6 +199,7 @@ export function calculateTreeLayout(
       childStart += childSize + verticalGap;
     }
   };
+
   place(root, 0, 0);
   return positions;
 }
