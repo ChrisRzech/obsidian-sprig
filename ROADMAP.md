@@ -21,6 +21,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Nodes grow to accommodate content within reasonable layout limits.
 - Nodes can be freely repositioned; positions persist.
 - Automatic layout supports left-to-right (default) and top-to-bottom orientations, selected through a workspace toggle and persisted per Garden.
+- Whole-Garden organization, subtree organization, layout-orientation switching, individual thought deletion, and Delete All Children apply immediately without confirmation dialogs. Each operation is undoable; undo/redo is the recovery mechanism.
 - A dedicated node drag bar separates node movement from text selection and editing.
 - Node action buttons remain visible. The plus button creates a child; the ellipsis menu contains secondary actions.
 - Clicking a thought or its dedicated top bar selects it; dragging the top bar also moves the thought.
@@ -61,8 +62,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add “Delete All Children” to the node ellipsis menu (user-verified).
 - [x] Delete every descendant at every depth while preserving the selected node (user-verified).
 - [x] Preserve valid graph structure and Markdown serialization (user-verified through the tested cases).
-- [x] Add a safeguard/confirmation when deleting a substantial subtree (user-verified).
-- [x] Confirm before deleting an individual non-root thought; explain that its direct children are reconnected to its parent and descendants are preserved (PR #20; user-tested).
+- [x] Make individual thought deletion and Delete All Children apply immediately without confirmation; both operations remain undoable (PR #44; awaiting user verification).
 - [x] Keep individual thought deletion undoable through the existing per-Garden history system (PR #20; user-tested).
 
 ### Milestone 3 — Multiple Gardens
@@ -111,7 +111,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Center each parent’s child group vertically around that parent, including the root, while allocating non-overlapping subtree space.
 - [x] Measure rendered thought heights and preserve existing sibling order to reduce unnecessary edge crossings and layout surprises.
 - [x] After organizing, recenter the viewport on the Garden and scale the layout to fit the available viewport space, subject to the workspace zoom limits.
-- [x] Show an explicit confirmation that manual node positions will be replaced while thought content and relationships remain unchanged.
+- [x] Apply whole-Garden organization immediately without confirmation; record changed positions in undo history.
 - [x] Add “Organize children” to each thought’s ellipsis menu; lay out only that thought’s descendants, preserve the selected thought’s position, and leave all other branches untouched.
 - [x] User verification: whole-Garden organization and subtree organization built and tested in Obsidian; user confirmed both work as expected.
 - [x] Ensure layout changes can be reversed through undo/redo (PR #17; user-verified).
@@ -178,19 +178,21 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 - [x] Add a workspace toolbar control to switch between left-to-right and top-to-bottom automatic layouts.
 - [x] Preserve left-to-right as the default for existing and new Gardens; persist the selected orientation per Garden.
-- [x] Confirm before replacing manual node positions when switching orientation.
+- [x] Switch layout orientation immediately without confirmation; preserve the previous orientation and positions in undo history.
 - [x] Apply the selected orientation to whole-Garden organization, subtree organization, new-child placement, and connection anchors.
 - [x] Include orientation and node positions in undo/redo history.
 - [x] Add graph-core tests for vertical layout geometry and orientation undo/redo.
 
 ## Active work
 
-### Garden search keyboard shortcut
-**Status: In progress.**
+### Undoable operations without confirmation
+**Status: Implemented in PR; awaiting user verification in Obsidian.**
 
-- [ ] Register Ctrl+F (Windows/Linux) and Cmd+F (macOS) through the active Sprig view's `Scope`, taking precedence over Obsidian's global search shortcut.
-- [ ] Finalize the persistent keyboard hint beside the search field; current visual candidate is a compact unified badge reading "Ctrl + F" or "⌘ + F" according to platform.
-- [ ] Preserve existing local search behavior, fuzzy matching, and result navigation.
+- [x] Remove confirmation dialogs from whole-Garden organization and layout-orientation switching.
+- [x] Remove the confirmation dialog from subtree organization.
+- [x] Remove confirmation dialogs from individual thought deletion and Delete All Children; preserve undo/redo snapshots for both operations.
+- [x] Preserve undo/redo snapshots for every layout operation so replaced manual positions can be restored.
+- [x] Keep automatic viewport fitting and concise action notices without undo-availability messaging.
 
 ## Deferred backlog
 
@@ -206,6 +208,7 @@ These items are newly captured from user feedback. They are proposals, not imple
 - **Center connection-line anchors — Implemented and user-verified (PR #36).** Connections attach to the vertical midpoint of each node's left/right edge, using rendered node heights. A `ResizeObserver` keeps endpoints aligned as thought content changes height, including while editing.
 - **Cycle through search results — Implemented and user-verified (PR #39).** Add compact previous/next chevron controls beside the search field and show the result position as “1 of N” without a separate match-count message. Navigation wraps at both ends; changing the query resets the active result. Enter advances to the next match and Shift+Enter moves to the previous match. Search remains local and preserves existing exact/fuzzy ranking.
 - **Organize Garden tooltip wording and capitalization — Implemented and user-verified (PR #37).** The workspace action tooltip now reads “Organize Garden” instead of “Optimize garden”. Workspace and thought-action tooltips use consistent title-style capitalization; action behavior is unchanged.
+- **Undoable operations without confirmation — Implemented in the current feature PR; awaiting user verification.** Whole-Garden organization, subtree organization, layout-orientation switching, individual thought deletion, and Delete All Children apply immediately. Each operation is recoverable through undo/redo rather than confirmation dialogs.
 - **Organize Garden icon — Implemented and user-verified (PR #38).** Use Lucide's `workflow` icon for the Organize Garden action in both the workspace action strip and the Garden pane menu. This communicates arranging a connected graph rather than sorting a list.
 - **Thought outline color coding — Implemented and user-verified (PR #40).** Add an eight-color preset palette plus Default, opened by a palette icon in the thought action bar. Display the choices in a compact anchored pane directly above the thought rather than an Obsidian modal or ellipsis-menu item. Change only the outer border; preserve fill, text, and connection lines. Keep the chosen outline visible when selected by layering selection styling separately. Use theme-specific opaque palette values, stronger borders when increased contrast is requested, and system colors in forced-colors mode. Persist a palette identifier in each thought's existing metadata; this is an optional additive field compatible with Garden format version 1. Color changes participate in undo/redo, and the anchored palette keeps its active swatch synchronized with the selected thought color.
 

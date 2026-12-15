@@ -1,13 +1,4 @@
-import {
-  Plugin,
-  WorkspaceLeaf,
-  TextFileView,
-  Notice,
-  TFile,
-  TFolder,
-  Menu,
-  Scope,
-} from 'obsidian';
+import { Plugin, WorkspaceLeaf, TextFileView, Notice, TFile, TFolder, Menu, Scope } from 'obsidian';
 import { around } from 'monkey-around';
 import { GraphRenderer } from './workspace/GraphRenderer';
 import { GraphManager } from './persistence/GraphManager';

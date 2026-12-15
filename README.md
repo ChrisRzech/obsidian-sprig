@@ -60,7 +60,7 @@ Thoughts have content rather than a separate title field. Use a sentence, questi
 - Drag the empty canvas to pan.
 - Use the mouse wheel to zoom.
 - Drag a thought's top bar to move it. Select multiple thoughts to move them together.
-- Use **Organize Garden** to arrange the complete Garden, or **Organize children** to arrange a thought's descendants. Sprig asks for confirmation before replacing manual positions.
+- Use **Organize Garden** to arrange the complete Garden, or **Organize children** to arrange a thought's descendants. Both apply immediately and can be undone.
 - Use **Move under…** in a thought's menu to change its parent.
 - Use the workspace controls or the pane's options menu to return to the root, fit the Garden to the view, undo, redo, or organize the Garden.
 
@@ -68,8 +68,8 @@ Thoughts have content rather than a separate title field. Use a sentence, questi
 
 - Search from the field in the upper-left of the workspace. Results are limited to the currently open Garden and can be selected to navigate to a thought.
 - Use a thought's ellipsis menu for actions such as reparenting and deletion.
-- Deleting a thought reconnects its direct children to that thought's parent. Descendants and their content are preserved.
-- **Delete All Children** removes the selected thought's entire descendant subtree after confirmation.
+- Deleting a thought reconnects its direct children to that thought's parent. Descendants and their content are preserved. Deletion can be undone.
+- **Delete All Children** immediately removes the selected thought's entire descendant subtree while keeping the selected thought. Deletion can be undone.
 
 ## Garden File Format
 
