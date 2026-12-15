@@ -275,8 +275,10 @@ export class GraphRenderer {
       'arrow-down-up',
       () => this.switchLayoutOrientation(),
     );
-    const combineSelectedButton = addAction('Create combined thought', 'git-merge', () =>
-      void this.createCombinedThoughtFromSelection(),
+    const combineSelectedButton = addAction(
+      'Create combined thought',
+      'git-merge',
+      () => void this.createCombinedThoughtFromSelection(),
     );
     combineSelectedButton.disabled = this.selectedThoughtIds.size < 2;
     const deleteSelectedButton = addAction('Delete Selected Thoughts', 'trash-2', () =>
