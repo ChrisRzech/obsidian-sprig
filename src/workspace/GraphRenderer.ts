@@ -1046,7 +1046,11 @@ export class GraphRenderer {
     const descendantCount = getDescendants(this.graph, thought.id).length;
     if (descendantCount === 0) return;
 
-    new OrganizeChildrenModal(this.plugin.app, descendantCount, () => {
+    new OrganizeChildrenModal(
+      this.plugin.app,
+      descendantCount,
+      this.graph.layoutOrientation ?? 'left-to-right',
+      () => {
       if (!this.graph || !this.world || !this.graph.nodes.has(thought.id)) return;
       const heights = new Map<string, number>();
       this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
@@ -1055,7 +1059,7 @@ export class GraphRenderer {
       });
 
       // The selected thought stays exactly where it is. Only its descendants
-      // receive new positions, with each child branch laid out to its right.
+      // receive new positions, following the Garden's selected orientation.
       const positions = calculateTreeLayout(
         this.graph,
         heights,
@@ -1692,6 +1696,7 @@ class DeleteDescendantsModal extends Modal {
   constructor(
     app: App,
     private descendantCount: number,
+    private orientation: LayoutOrientation,
     private onConfirm: () => void,
   ) {
     super(app);
@@ -1737,7 +1742,7 @@ class OrganizeChildrenModal extends Modal {
     contentEl.createEl('h2', { text: 'Organize children?' });
     const noun = this.descendantCount === 1 ? 'thought' : 'thoughts';
     contentEl.createEl('p', {
-      text: `This will arrange all ${this.descendantCount} descendant ${noun} beneath the selected thought into a left-to-right layout. The selected thought will remain in its current position; only the positions of its descendants will change. Thought content and parent-child relationships will remain unchanged.`,
+      text: `This will arrange all ${this.descendantCount} descendant ${noun} beneath the selected thought into a ${this.orientation === 'top-to-bottom' ? 'top-to-bottom' : 'left-to-right'} layout. The selected thought will remain in its current position; only the positions of its descendants will change. Thought content and parent-child relationships will remain unchanged.`,
     });
 
     const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
