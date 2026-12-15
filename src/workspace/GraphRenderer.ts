@@ -273,10 +273,8 @@ export class GraphRenderer {
       'arrow-down-up',
       () => this.switchLayoutOrientation(),
     );
-    const deleteSelectedButton = addAction(
-      'Delete Selected Thoughts',
-      'trash-2',
-      () => this.handleDeleteSelectedThoughts(),
+    const deleteSelectedButton = addAction('Delete Selected Thoughts', 'trash-2', () =>
+      this.handleDeleteSelectedThoughts(),
     );
     deleteSelectedButton.disabled = this.getDeletableSelectedThoughtIds().length === 0;
     deleteSelectedButton.addClass('sprig-workspace-action-delete');
@@ -1174,9 +1172,7 @@ export class GraphRenderer {
     this.selectedThoughtIds.clear();
     this.requestSave();
     void this.refresh();
-    new Notice(
-      `Deleted ${deletedCount} selected ${deletedCount === 1 ? 'thought' : 'thoughts'}.`,
-    );
+    new Notice(`Deleted ${deletedCount} selected ${deletedCount === 1 ? 'thought' : 'thoughts'}.`);
   }
 
   private async refresh(): Promise<void> {
