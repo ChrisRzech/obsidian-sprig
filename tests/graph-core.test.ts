@@ -6,6 +6,7 @@ import {
   calculateTreeLayout,
   deleteAllChildren,
   deleteThought,
+  deleteThoughts,
   getDescendants,
   reparentThought,
   validateGraph,
@@ -64,6 +65,31 @@ test('deleteThought reconnects direct children and preserves their descendants',
   assert.equal(graph.nodes.has('child-a'), false);
   assert.equal(graph.nodes.get('grandchild')!.parentId, 'root');
   assert.equal(graph.nodes.has('grandchild'), true);
+  assert.deepEqual(validateGraph(graph), []);
+});
+
+test('deleteThoughts removes selected nodes and reconnects surviving descendants', () => {
+  const graph = createGraph();
+  graph.nodes.set('great-grandchild', thought('great-grandchild', 'grandchild'));
+
+  const deleted = deleteThoughts(graph, ['root', 'child-a', 'grandchild', 'missing']);
+
+  assert.equal(deleted, 2);
+  assert.equal(graph.nodes.has('root'), true);
+  assert.equal(graph.nodes.has('child-a'), false);
+  assert.equal(graph.nodes.has('grandchild'), false);
+  assert.equal(graph.nodes.get('great-grandchild')!.parentId, 'root');
+  assert.equal(graph.nodes.get('child-b')!.parentId, 'root');
+  assert.deepEqual(validateGraph(graph), []);
+});
+
+test('deleteThoughts handles disjoint selections and leaves the root-only selection unchanged', () => {
+  const graph = createGraph();
+
+  assert.equal(deleteThoughts(graph, ['root']), 0);
+  assert.equal(deleteThoughts(graph, ['child-a', 'child-b']), 2);
+  assert.equal(graph.nodes.size, 2);
+  assert.equal(graph.nodes.get('grandchild')!.parentId, 'root');
   assert.deepEqual(validateGraph(graph), []);
 });
 
@@ -131,6 +157,23 @@ test('GraphHistory restores thought outline colors through undo and redo', () =>
 
   assert.equal(history.redo(graph), true);
   assert.equal(graph.nodes.get('child-a')!.outlineColor, 'rose');
+});
+
+test('one GraphHistory entry restores an entire multi-thought deletion', () => {
+  const graph = createGraph();
+  const history = new GraphHistory();
+
+  history.record(graph);
+  assert.equal(deleteThoughts(graph, ['child-a', 'child-b']), 2);
+  assert.equal(graph.nodes.size, 2);
+
+  assert.equal(history.undo(graph), true);
+  assert.equal(graph.nodes.size, 4);
+  assert.equal(graph.nodes.get('grandchild')!.parentId, 'child-a');
+
+  assert.equal(history.redo(graph), true);
+  assert.equal(graph.nodes.size, 2);
+  assert.deepEqual(validateGraph(graph), []);
 });
 
 test('GraphHistory restores graph state through undo and redo', () => {

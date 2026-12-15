@@ -21,7 +21,8 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Nodes grow to accommodate content within reasonable layout limits.
 - Nodes can be freely repositioned; positions persist.
 - Automatic layout supports left-to-right (default) and top-to-bottom orientations, selected through a workspace toggle and persisted per Garden.
-- Whole-Garden organization, subtree organization, layout-orientation switching, individual thought deletion, and Delete All Children apply immediately without confirmation dialogs. Each operation is undoable; undo/redo is the recovery mechanism.
+- Whole-Garden organization, subtree organization, layout-orientation switching, individual thought deletion, Delete All Children, and multi-node deletion apply immediately without confirmation dialogs. Each operation is undoable; undo/redo is the recovery mechanism.
+- Multi-node deletion removes selected non-root thoughts in one operation. Surviving descendants of deleted thoughts reconnect to their nearest surviving ancestor; the root is always preserved.
 - A dedicated node drag bar separates node movement from text selection and editing.
 - Node action buttons remain visible. The plus button creates a child; the ellipsis menu contains secondary actions.
 - Clicking a thought or its dedicated top bar selects it; dragging the top bar also moves the thought.
@@ -186,6 +187,15 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 ## Active work
 
+### Multi-node deletion
+**Status: In progress.**
+
+- [ ] Add a Delete Selected Thoughts action to the upper-right workspace toolbar; keep it disabled when no deletable thoughts are selected.
+- [ ] Delete all selected non-root thoughts in one operation while preserving the root.
+- [ ] Reconnect surviving descendants to their nearest surviving ancestor so the Garden remains a valid rooted tree.
+- [ ] Record the complete deletion as one undoable/redoable operation, clear the selection, and persist the Garden.
+- [ ] Verify single-node and multi-node selections, disjoint branches, selected ancestors and descendants, root protection, and undo/redo in Obsidian.
+
 ### Undoable operations without confirmation
 **Status: Merged in PR #44; awaiting user verification in Obsidian.**
 
@@ -215,8 +225,6 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 ## Deferred backlog
 
 - **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
-- **Multi-node deletion — Low priority / nice-to-have.** Explicitly deferred until core interactions and higher-priority graph features mature. Group movement and Delete All Children do not provide deletion of an arbitrary multi-selection, so this remains open.
-- **Horizontal node resizing — Low priority / usability issue.** Nodes currently have a fixed width; long unwrapped content such as fenced code blocks can overflow the right edge. Allowing users to resize node width is useful but does not block current functionality.
 - **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
 
 ## Proposed enhancements
