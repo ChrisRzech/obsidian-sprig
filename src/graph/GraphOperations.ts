@@ -1,4 +1,4 @@
-import type { Graph } from './Graph';
+import type { Graph, LayoutOrientation } from './Graph';
 import type { Thought } from './Thought';
 
 export function getRootThought(graph: Graph): Thought | undefined {
@@ -60,17 +60,17 @@ export function validateGraph(graph: Graph): string[] {
 export function createChild(graph: Graph, parent: Thought): Thought {
   const siblings = getChildren(graph, parent.id);
   const id = crypto.randomUUID();
+  const siblingOffset =
+    siblings.length === 0
+      ? 0
+      : (siblings.length % 2 ? 1 : -1) * Math.ceil(siblings.length / 2) * 190;
   const child: Thought = {
     id,
     parentId: parent.id,
-    position: {
-      x: parent.position.x + 420,
-      y:
-        parent.position.y +
-        (siblings.length === 0
-          ? 0
-          : (siblings.length % 2 ? 1 : -1) * Math.ceil(siblings.length / 2) * 190),
-    },
+    position:
+      graph.layoutOrientation === 'top-to-bottom'
+        ? { x: parent.position.x + siblingOffset, y: parent.position.y + 240 }
+        : { x: parent.position.x + 420, y: parent.position.y + siblingOffset },
     content: '',
   };
   graph.nodes.set(id, child);
@@ -102,11 +102,8 @@ export function reparentThought(graph: Graph, thoughtId: string, newParentId: st
 }
 
 /**
- * Calculate a deterministic, left-to-right tree layout.
- *
- * Node heights are supplied by the renderer so the layout accounts for
- * variable-length Markdown content. Existing vertical order determines
- * sibling order, keeping the result predictable and minimizing reordering.
+ * Calculate a deterministic tree layout in either orientation.
+ * Rendered node heights allow both layouts to account for variable Markdown content.
  */
 export function calculateTreeLayout(
   graph: Graph,
@@ -114,18 +111,13 @@ export function calculateTreeLayout(
   horizontalGap = 180,
   verticalGap = 36,
   rootId?: string,
+  orientation: LayoutOrientation = graph.layoutOrientation ?? 'left-to-right',
 ): Map<string, { x: number; y: number }> {
-  // With no rootId, organize the complete Garden from its true root. When a
-  // rootId is supplied, organize only that thought's descendants and keep
-  // the selected thought anchored at its existing position.
   const root = rootId ? graph.nodes.get(rootId) : getRootThought(graph);
   const positions = new Map<string, { x: number; y: number }>();
   if (!root) return positions;
-  // Whole-Garden organization always anchors the true root at (0, 0).
-  // Subtree organization instead preserves the selected thought's position.
   const originX = rootId ? root.position.x : 0;
   const originY = rootId ? root.position.y : 0;
-
   const children = new Map<string, Thought[]>();
   for (const thought of graph.nodes.values()) {
     if (thought.parentId === null) continue;
@@ -133,56 +125,65 @@ export function calculateTreeLayout(
     siblings.push(thought);
     children.set(thought.parentId, siblings);
   }
-
   for (const siblings of children.values()) {
     siblings.sort(
       (a, b) =>
-        a.position.y - b.position.y || a.position.x - b.position.x || a.id.localeCompare(b.id),
+        (orientation === 'left-to-right' ? a.position.y - b.position.y : a.position.x - b.position.x) ||
+        a.position.x - b.position.x ||
+        a.position.y - b.position.y ||
+        a.id.localeCompare(b.id),
     );
   }
 
   const heights = new Map<string, number>();
-  const subtreeHeights = new Map<string, number>();
-
+  const subtreeSizes = new Map<string, number>();
   const measure = (thought: Thought): number => {
     const height = Math.max(120, nodeHeights.get(thought.id) ?? 180);
     heights.set(thought.id, height);
     const descendants = children.get(thought.id) ?? [];
-    const childHeight =
+    const childrenSize =
       descendants.reduce((total, child) => total + measure(child), 0) +
       Math.max(0, descendants.length - 1) * verticalGap;
-    const totalHeight = Math.max(height, childHeight);
-    subtreeHeights.set(thought.id, totalHeight);
-    return totalHeight;
+    const subtreeSize = Math.max(orientation === 'left-to-right' ? height : 300, childrenSize);
+    subtreeSizes.set(thought.id, subtreeSize);
+    return subtreeSize;
   };
-
   measure(root);
 
-  const place = (thought: Thought, depth: number, top: number): void => {
+  const place = (thought: Thought, depth: number, bandStart: number): void => {
     const height = heights.get(thought.id) ?? 180;
-    const subtreeHeight = subtreeHeights.get(thought.id) ?? height;
-    positions.set(thought.id, {
-      x: originX + depth * (300 + horizontalGap),
-      // The layout root stays anchored; descendants remain centered within
-      // their allocated subtree bands.
-      y: depth === 0 ? originY : top + (subtreeHeight - height) / 2,
-    });
-
+    const subtreeSize = subtreeSizes.get(thought.id) ?? height;
     const descendants = children.get(thought.id) ?? [];
-    const childrenHeight =
-      descendants.reduce((total, child) => total + (subtreeHeights.get(child.id) ?? 180), 0) +
+    if (orientation === 'left-to-right') {
+      const y = depth === 0 ? originY : bandStart + (subtreeSize - height) / 2;
+      positions.set(thought.id, { x: originX + depth * (300 + horizontalGap), y });
+      const childrenSize =
+        descendants.reduce((total, child) => total + (subtreeSizes.get(child.id) ?? 180), 0) +
+        Math.max(0, descendants.length - 1) * verticalGap;
+      let childStart = y + (height - childrenSize) / 2;
+      for (const child of descendants) {
+        const childSize = subtreeSizes.get(child.id) ?? 180;
+        place(child, depth + 1, childStart);
+        childStart += childSize + verticalGap;
+      }
+      return;
+    }
+
+    const x = depth === 0 ? originX : bandStart + (subtreeSize - 300) / 2;
+    const parent = thought.parentId ? positions.get(thought.parentId) : undefined;
+    const parentBottom = parent ? parent.y + (heights.get(thought.parentId!) ?? 180) : originY;
+    const y = depth === 0 ? originY : parentBottom + horizontalGap;
+    positions.set(thought.id, { x, y });
+    const childrenSize =
+      descendants.reduce((total, child) => total + (subtreeSizes.get(child.id) ?? 300), 0) +
       Math.max(0, descendants.length - 1) * verticalGap;
-    // Center the complete child group on its parent node. The layout root
-    // remains fixed at its origin, while its children may extend either way.
-    const parentY = depth === 0 ? originY : top + (subtreeHeight - height) / 2;
-    let childTop = parentY + (height - childrenHeight) / 2;
+    let childStart = x + (300 - childrenSize) / 2;
     for (const child of descendants) {
-      const childHeight = subtreeHeights.get(child.id) ?? 180;
-      place(child, depth + 1, childTop);
-      childTop += childHeight + verticalGap;
+      const childSize = subtreeSizes.get(child.id) ?? 300;
+      place(child, depth + 1, childStart);
+      childStart += childSize + verticalGap;
     }
   };
-
   place(root, 0, 0);
   return positions;
 }
