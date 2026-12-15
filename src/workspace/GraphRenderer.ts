@@ -1036,7 +1036,9 @@ export class GraphRenderer {
     this.updateSelectedNodes();
     this.updateEdges();
     this.requestSave();
-    const node = layer.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(thought.id)}"]`);
+    const node = layer.querySelector<HTMLElement>(
+      `[data-thought-id="${CSS.escape(thought.id)}"]`,
+    );
     const content = node?.querySelector<HTMLElement>('.sprig-thought-content');
     const edit = node?.querySelector<HTMLButtonElement>('.sprig-node-edit-button');
     if (content && edit) this.beginEditing(content, thought, { edit });
