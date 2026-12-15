@@ -1696,7 +1696,6 @@ class DeleteDescendantsModal extends Modal {
   constructor(
     app: App,
     private descendantCount: number,
-    private orientation: LayoutOrientation,
     private onConfirm: () => void,
   ) {
     super(app);
@@ -1731,6 +1730,7 @@ class OrganizeChildrenModal extends Modal {
   constructor(
     app: App,
     private descendantCount: number,
+    private orientation: LayoutOrientation,
     private onConfirm: () => void,
   ) {
     super(app);
