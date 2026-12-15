@@ -16,7 +16,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - A thought node has content, not a separate title field. Content may be a sentence, question, fragment, or longer Markdown.
 - Thought content is real selectable and editable text, not a rasterized image.
 - Editing existing thought content requires an explicit Edit button; clicking or dragging over the body must not enter edit mode.
-- Edit mode exposes explicit Save and Cancel controls. Unsaved edits are committed only by Save; Cancel discards them.
+- Editing an existing thought requires the explicit Edit action. Edits save automatically when the editor loses focus; Escape cancels the current edit. New thoughts enter edit mode immediately.
 - Creating a child from a node-local plus button places it to the right of its parent, spaces siblings, and immediately enters editing mode as a direct capture action.
 - Nodes grow to accommodate content within reasonable layout limits.
 - Nodes can be freely repositioned; positions persist.
@@ -196,11 +196,20 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Keep automatic viewport fitting and concise action notices without undo-availability messaging.
 
 ### Expanded zoom-out and Fit Garden scaling
-**Status: Implemented in feature PR; awaiting CI and user verification.**
+**Status: Merged in PR #45 and user-tested in Obsidian.**
 
 - [x] Expand manual zoom-out to a 15% minimum while retaining the existing 200% maximum.
 - [x] Allow Fit Garden to scale below the manual zoom minimum, down to 0.1%, when needed to show the entire Garden.
 - [x] Preserve smooth zoom-in from a Fit Garden scale below the manual minimum; manual zoom-out returns to the 15% floor.
+
+### Thought editing workflow
+**Status: In progress.**
+
+- [ ] Keep explicit Edit action for existing thoughts; automatically focus the editor when creating a thought.
+- [ ] Save edited content automatically when the editor loses focus.
+- [ ] Make Escape discard the current uncommitted edit.
+- [ ] Remove Save and Cancel action buttons while preserving Markdown rendering, node sizing, persistence, and undo/redo history.
+- [ ] Verify editing, cancellation, focus transitions, and persistence in Obsidian.
 
 ## Deferred backlog
 

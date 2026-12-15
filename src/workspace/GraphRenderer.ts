@@ -40,8 +40,6 @@ type Interaction =
   | null;
 interface NodeEditControls {
   edit: HTMLButtonElement;
-  save: HTMLButtonElement;
-  cancel: HTMLButtonElement;
 }
 
 export class GraphRenderer {
@@ -327,11 +325,7 @@ export class GraphRenderer {
         const node = world.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(root.id)}"]`);
         const content = node?.querySelector<HTMLElement>('.sprig-thought-content');
         const edit = node?.querySelector<HTMLButtonElement>('.sprig-node-edit-button');
-        const save = node?.querySelector<HTMLButtonElement>('.sprig-node-save-button');
-        const cancel = node?.querySelector<HTMLButtonElement>('.sprig-node-cancel-button');
-        if (content && edit && save && cancel) {
-          this.beginEditing(content, root, { edit, save, cancel });
-        }
+        if (content && edit) this.beginEditing(content, root, { edit });
       }
     }
   }
@@ -761,24 +755,8 @@ export class GraphRenderer {
     setIcon(colorToggle, 'palette');
     setTooltip(colorToggle, 'Change Outline Color');
 
-    const save = actions.createEl('button', {
-      cls: 'sprig-node-button sprig-node-save-button',
-      attr: { type: 'button', 'aria-label': 'Save thought' },
-    });
-    save.hidden = true;
-
-    const cancel = actions.createEl('button', {
-      cls: 'sprig-node-button sprig-node-cancel-button',
-      attr: { type: 'button', 'aria-label': 'Cancel editing' },
-    });
-    cancel.hidden = true;
-
     setIcon(edit, 'pencil');
-    setIcon(save, 'check');
-    setIcon(cancel, 'x');
     setTooltip(edit, 'Edit Thought');
-    setTooltip(save, 'Save Changes');
-    setTooltip(cancel, 'Cancel Editing');
 
     const more = actions.createEl('button', {
       cls: 'sprig-node-button',
@@ -786,24 +764,13 @@ export class GraphRenderer {
     });
     setIcon(more, 'ellipsis');
     setTooltip(more, 'More Actions');
-    for (const button of [edit, colorToggle, save, cancel, more]) {
+    for (const button of [edit, colorToggle, more]) {
       button.addEventListener('pointerdown', (e) => e.stopPropagation());
     }
     edit.addEventListener('click', (e) => {
       e.stopPropagation();
       const content = node.querySelector<HTMLElement>('.sprig-thought-content');
-      if (content) this.beginEditing(content, thought, { edit, save, cancel });
-    });
-    save.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const content = node.querySelector<HTMLElement>('.sprig-thought-content');
-      const editor = content?.querySelector<HTMLTextAreaElement>('.sprig-thought-editor');
-      if (content && editor) this.saveEditing(content, thought, editor, { edit, save, cancel });
-    });
-    cancel.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const content = node.querySelector<HTMLElement>('.sprig-thought-content');
-      if (content) this.cancelEditing(content, thought, { edit, save, cancel });
+      if (content) this.beginEditing(content, thought, { edit });
     });
 
     const colorPane = node.createDiv({
@@ -949,6 +916,7 @@ export class GraphRenderer {
 
     const renderedHeight = content.offsetHeight;
     const originalContent = thought.content;
+    let finished = false;
     content.empty();
     content.removeClass('is-rendered');
     content.addClass('is-editing');
@@ -970,17 +938,18 @@ export class GraphRenderer {
     editor.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        this.cancelEditing(content, thought, controls);
+        if (finished) return;
+        finished = true;
+        void this.cancelEditing(content, thought, controls);
       }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        e.preventDefault();
-        this.saveEditing(content, thought, editor, controls);
-      }
+    });
+    editor.addEventListener('blur', () => {
+      if (finished) return;
+      finished = true;
+      void this.saveEditing(content, thought, editor, controls);
     });
 
     controls.edit.hidden = true;
-    controls.save.hidden = false;
-    controls.cancel.hidden = false;
     editor.focus();
     editor.setSelectionRange(editor.value.length, editor.value.length);
   }
@@ -991,13 +960,14 @@ export class GraphRenderer {
     editor: HTMLTextAreaElement,
     controls: NodeEditControls,
   ): Promise<void> {
-    if (thought.content !== editor.value && this.graph) this.history.record(this.graph);
-    thought.content = editor.value;
+    const updatedContent = editor.value;
+    if (thought.content !== updatedContent && this.graph) {
+      this.history.record(this.graph);
+      thought.content = updatedContent;
+      this.requestSave();
+    }
     content.removeClass('is-editing');
     controls.edit.hidden = false;
-    controls.save.hidden = true;
-    controls.cancel.hidden = true;
-    this.requestSave();
     await this.renderContent(content, thought);
   }
 
@@ -1008,8 +978,6 @@ export class GraphRenderer {
   ): Promise<void> {
     content.removeClass('is-editing');
     controls.edit.hidden = false;
-    controls.save.hidden = true;
-    controls.cancel.hidden = true;
     await this.renderContent(content, thought);
   }
 
@@ -1034,11 +1002,7 @@ export class GraphRenderer {
     const node = layer.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(child.id)}"]`);
     const content = node?.querySelector<HTMLElement>('.sprig-thought-content');
     const edit = node?.querySelector<HTMLButtonElement>('.sprig-node-edit-button');
-    const save = node?.querySelector<HTMLButtonElement>('.sprig-node-save-button');
-    const cancel = node?.querySelector<HTMLButtonElement>('.sprig-node-cancel-button');
-    if (content && edit && save && cancel) {
-      this.beginEditing(content, child, { edit, save, cancel });
-    }
+    if (content && edit) this.beginEditing(content, child, { edit });
   }
 
   private organizeChildren(thought: Thought): void {
