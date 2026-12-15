@@ -1,14 +1,4 @@
-import {
-  App,
-  Component,
-  MarkdownRenderer,
-  Menu,
-  Modal,
-  Platform,
-  Notice,
-  setIcon,
-  setTooltip,
-} from 'obsidian';
+import { Component, MarkdownRenderer, Menu, Platform, Notice, setIcon, setTooltip } from 'obsidian';
 import type SprigPlugin from '../main';
 import type { Graph, LayoutOrientation } from '../graph/Graph';
 import { THOUGHT_OUTLINE_COLORS, type ThoughtOutlineColor } from '../graph/Thought';
@@ -351,40 +341,32 @@ export class GraphRenderer {
       return;
     }
 
-    new OrganizeGardenModal(
-      this.plugin.app,
-      this.graph.nodes.size,
-      this.graph.layoutOrientation ?? 'left-to-right',
-      () => {
-        if (!this.graph || !this.world) return;
-        const heights = new Map<string, number>();
-        this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
-          const id = node.dataset.thoughtId;
-          if (id) heights.set(id, node.offsetHeight);
-        });
+    const heights = new Map<string, number>();
+    this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
+      const id = node.dataset.thoughtId;
+      if (id) heights.set(id, node.offsetHeight);
+    });
 
-        const positions = calculateTreeLayout(this.graph, heights);
-        if (
-          [...positions].some(([id, position]) => {
-            const current = this.graph?.nodes.get(id)?.position;
-            return current && (current.x !== position.x || current.y !== position.y);
-          })
-        ) {
-          this.history.record(this.graph);
-        }
-        for (const [id, position] of positions) {
-          const thought = this.graph.nodes.get(id);
-          if (thought) thought.position = position;
-        }
+    const positions = calculateTreeLayout(this.graph, heights);
+    if (
+      [...positions].some(([id, position]) => {
+        const current = this.graph?.nodes.get(id)?.position;
+        return current && (current.x !== position.x || current.y !== position.y);
+      })
+    ) {
+      this.history.record(this.graph);
+    }
+    for (const [id, position] of positions) {
+      const thought = this.graph.nodes.get(id);
+      if (thought) thought.position = position;
+    }
 
-        this.requestSave();
-        const container = this.viewport;
-        void this.refresh().then(() => {
-          if (container) this.fitGardenToViewportWhenReady(container);
-          new Notice(`Organized ${positions.size} thoughts.`);
-        });
-      },
-    ).open();
+    this.requestSave();
+    const container = this.viewport;
+    void this.refresh().then(() => {
+      if (container) this.fitGardenToViewportWhenReady(container);
+      new Notice('Garden organized.');
+    });
   }
 
   private switchLayoutOrientation(): void {
@@ -395,35 +377,27 @@ export class GraphRenderer {
     const current = this.graph.layoutOrientation ?? 'left-to-right';
     const target: LayoutOrientation =
       current === 'left-to-right' ? 'top-to-bottom' : 'left-to-right';
-    new OrganizeGardenModal(
-      this.plugin.app,
-      this.graph.nodes.size,
-      target,
-      () => {
-        if (!this.graph || !this.world) return;
-        const heights = new Map<string, number>();
-        this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
-          const id = node.dataset.thoughtId;
-          if (id) heights.set(id, node.offsetHeight);
-        });
-        this.history.record(this.graph);
-        this.graph.layoutOrientation = target;
-        const positions = calculateTreeLayout(this.graph, heights, 180, 36, undefined, target);
-        for (const [id, position] of positions) {
-          const thought = this.graph.nodes.get(id);
-          if (thought) thought.position = position;
-        }
-        this.requestSave();
-        const container = this.viewport;
-        void this.refresh().then(() => {
-          if (container) this.fitGardenToViewportWhenReady(container);
-          new Notice(
-            `Switched to ${target === 'top-to-bottom' ? 'top-to-bottom' : 'left-to-right'} layout.`,
-          );
-        });
-      },
-      true,
-    ).open();
+
+    const heights = new Map<string, number>();
+    this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
+      const id = node.dataset.thoughtId;
+      if (id) heights.set(id, node.offsetHeight);
+    });
+    this.history.record(this.graph);
+    this.graph.layoutOrientation = target;
+    const positions = calculateTreeLayout(this.graph, heights, 180, 36, undefined, target);
+    for (const [id, position] of positions) {
+      const thought = this.graph.nodes.get(id);
+      if (thought) thought.position = position;
+    }
+    this.requestSave();
+    const container = this.viewport;
+    void this.refresh().then(() => {
+      if (container) this.fitGardenToViewportWhenReady(container);
+      new Notice(
+        `Switched to ${target === 'top-to-bottom' ? 'top-to-bottom' : 'left-to-right'} layout.`,
+      );
+    });
   }
 
   fitGarden(): void {
@@ -896,7 +870,7 @@ export class GraphRenderer {
           .setTitle('Organize children')
           .setIcon('git-branch')
           .setDisabled(descendantCount === 0)
-          .onClick(() => this.confirmOrganizeChildren(thought)),
+          .onClick(() => this.organizeChildren(thought)),
       );
       menu.addItem((item) =>
         item
@@ -910,14 +884,14 @@ export class GraphRenderer {
           .setTitle('Delete all children')
           .setIcon('trash-2')
           .setDisabled(descendantCount === 0)
-          .onClick(() => this.confirmDeleteAllChildren(thought)),
+          .onClick(() => this.handleDeleteAllChildren(thought)),
       );
       menu.addSeparator();
       menu.addItem((item) =>
         item
           .setTitle('Delete thought')
           .setIcon('trash')
-          .onClick(() => this.confirmDeleteThought(thought)),
+          .onClick(() => this.handleDeleteThought(thought)),
       );
       menu.showAtMouseEvent(e as MouseEvent);
     });
@@ -1066,54 +1040,46 @@ export class GraphRenderer {
     }
   }
 
-  private confirmOrganizeChildren(thought: Thought): void {
-    if (!this.graph) return;
+  private organizeChildren(thought: Thought): void {
+    if (!this.graph || !this.world || !this.graph.nodes.has(thought.id)) return;
     const descendantCount = getDescendants(this.graph, thought.id).length;
     if (descendantCount === 0) return;
 
-    new OrganizeChildrenModal(
-      this.plugin.app,
-      descendantCount,
+    const heights = new Map<string, number>();
+    this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
+      const id = node.dataset.thoughtId;
+      if (id) heights.set(id, node.offsetHeight);
+    });
+
+    // The selected thought stays exactly where it is. Only its descendants
+    // receive new positions, following the Garden's selected orientation.
+    const positions = calculateTreeLayout(
+      this.graph,
+      heights,
+      180,
+      36,
+      thought.id,
       this.graph.layoutOrientation ?? 'left-to-right',
-      () => {
-        if (!this.graph || !this.world || !this.graph.nodes.has(thought.id)) return;
-        const heights = new Map<string, number>();
-        this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
-          const id = node.dataset.thoughtId;
-          if (id) heights.set(id, node.offsetHeight);
-        });
+    );
+    if (
+      [...positions].some(([id, position]) => {
+        if (id === thought.id) return false;
+        const current = this.graph?.nodes.get(id)?.position;
+        return current && (current.x !== position.x || current.y !== position.y);
+      })
+    ) {
+      this.history.record(this.graph);
+    }
+    for (const [id, position] of positions) {
+      if (id === thought.id) continue;
+      const descendant = this.graph.nodes.get(id);
+      if (descendant) descendant.position = position;
+    }
 
-        // The selected thought stays exactly where it is. Only its descendants
-        // receive new positions, following the Garden's selected orientation.
-        const positions = calculateTreeLayout(
-          this.graph,
-          heights,
-          180,
-          36,
-          thought.id,
-          this.graph.layoutOrientation ?? 'left-to-right',
-        );
-        if (
-          [...positions].some(([id, position]) => {
-            if (id === thought.id) return false;
-            const current = this.graph?.nodes.get(id)?.position;
-            return current && (current.x !== position.x || current.y !== position.y);
-          })
-        ) {
-          this.history.record(this.graph);
-        }
-        for (const [id, position] of positions) {
-          if (id === thought.id) continue;
-          const descendant = this.graph.nodes.get(id);
-          if (descendant) descendant.position = position;
-        }
-
-        this.requestSave();
-        void this.refresh().then(() => {
-          new Notice(`Organized ${descendantCount} thoughts beneath this thought.`);
-        });
-      },
-    ).open();
+    this.requestSave();
+    void this.refresh().then(() => {
+      new Notice('Thoughts beneath this thought organized.');
+    });
   }
 
   private confirmMoveThought(thought: Thought): void {
@@ -1188,24 +1154,19 @@ export class GraphRenderer {
     new Notice('Thought moved. Its content, descendants, and positions were preserved.');
   }
 
-  private confirmDeleteAllChildren(thought: Thought): void {
-    if (!this.graph) return;
-    const descendantCount = getDescendants(this.graph, thought.id).length;
-    if (descendantCount === 0) return;
+  private handleDeleteAllChildren(thought: Thought): void {
+    if (!this.graph || !this.graph.nodes.has(thought.id)) return;
+    if (getDescendants(this.graph, thought.id).length === 0) return;
 
-    new DeleteDescendantsModal(this.plugin.app, descendantCount, () => {
-      if (!this.graph || !this.graph.nodes.has(thought.id)) return;
-      if (getDescendants(this.graph, thought.id).length === 0) return;
-      this.history.record(this.graph);
-      const deletedCount = deleteAllChildren(this.graph, thought.id);
-      if (deletedCount === 0) return;
-      this.requestSave();
-      void this.refresh();
-      new Notice(`Deleted ${deletedCount} ${deletedCount === 1 ? 'descendant' : 'descendants'}.`);
-    }).open();
+    this.history.record(this.graph);
+    const deletedCount = deleteAllChildren(this.graph, thought.id);
+    if (deletedCount === 0) return;
+    this.requestSave();
+    void this.refresh();
+    new Notice(`Deleted ${deletedCount} ${deletedCount === 1 ? 'descendant' : 'descendants'}.`);
   }
 
-  private confirmDeleteThought(thought: Thought): void {
+  private handleDeleteThought(thought: Thought): void {
     if (!this.graph || this.graph.nodes.size <= 1) {
       new Notice('The root thought cannot be deleted while it is the only thought.');
       return;
@@ -1215,18 +1176,11 @@ export class GraphRenderer {
       return;
     }
 
-    const directChildCount = [...this.graph.nodes.values()].filter(
-      (candidate) => candidate.parentId === thought.id,
-    ).length;
-
-    new DeleteThoughtModal(this.plugin.app, directChildCount, () => {
-      if (!this.graph || !this.graph.nodes.has(thought.id) || thought.parentId === null) return;
-      this.history.record(this.graph);
-      deleteThought(this.graph, thought);
-      this.selectedThoughtIds.delete(thought.id);
-      this.requestSave();
-      void this.refresh();
-    }).open();
+    this.history.record(this.graph);
+    deleteThought(this.graph, thought);
+    this.selectedThoughtIds.delete(thought.id);
+    this.requestSave();
+    void this.refresh();
   }
 
   private async refresh(): Promise<void> {
@@ -1673,151 +1627,4 @@ export class GraphRenderer {
     this.translateY = py - worldY * nextZoom;
     this.updateTransform();
   };
-}
-
-class DeleteThoughtModal extends Modal {
-  constructor(
-    app: App,
-    private directChildCount: number,
-    private onConfirm: () => void,
-  ) {
-    super(app);
-  }
-
-  onOpen(): void {
-    const { contentEl } = this;
-    contentEl.empty();
-    contentEl.createEl('h2', { text: 'Delete this thought?' });
-
-    const impact =
-      this.directChildCount > 0
-        ? `Its ${this.directChildCount} direct ${this.directChildCount === 1 ? 'child' : 'children'} will be reconnected to its parent. All descendant thoughts and their content will be preserved.`
-        : 'No other thoughts will be deleted.';
-    contentEl.createEl('p', {
-      text: `This will permanently delete the selected thought. ${impact} You can undo this action with Undo.`,
-    });
-
-    const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
-    const cancel = buttons.createEl('button', { text: 'Cancel' });
-    cancel.addEventListener('click', () => this.close());
-
-    const confirm = buttons.createEl('button', { text: 'Delete thought', cls: 'mod-warning' });
-    confirm.addEventListener('click', () => {
-      this.close();
-      this.onConfirm();
-    });
-  }
-
-  onClose(): void {
-    this.contentEl.empty();
-  }
-}
-
-class DeleteDescendantsModal extends Modal {
-  constructor(
-    app: App,
-    private descendantCount: number,
-    private onConfirm: () => void,
-  ) {
-    super(app);
-  }
-
-  onOpen(): void {
-    const { contentEl } = this;
-    contentEl.empty();
-    contentEl.createEl('h2', { text: 'Delete all children?' });
-    const noun = this.descendantCount === 1 ? 'thought' : 'thoughts';
-    contentEl.createEl('p', {
-      text: `This will permanently delete all ${this.descendantCount} descendant ${noun} beneath this thought, including descendants at every depth. The selected thought will be kept.`,
-    });
-
-    const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
-    const cancel = buttons.createEl('button', { text: 'Cancel' });
-    cancel.addEventListener('click', () => this.close());
-
-    const confirm = buttons.createEl('button', { text: 'Delete all children', cls: 'mod-warning' });
-    confirm.addEventListener('click', () => {
-      this.close();
-      this.onConfirm();
-    });
-  }
-
-  onClose(): void {
-    this.contentEl.empty();
-  }
-}
-
-class OrganizeChildrenModal extends Modal {
-  constructor(
-    app: App,
-    private descendantCount: number,
-    private orientation: LayoutOrientation,
-    private onConfirm: () => void,
-  ) {
-    super(app);
-  }
-
-  onOpen(): void {
-    const { contentEl } = this;
-    contentEl.empty();
-    contentEl.createEl('h2', { text: 'Organize children?' });
-    const noun = this.descendantCount === 1 ? 'thought' : 'thoughts';
-    contentEl.createEl('p', {
-      text: `This will arrange all ${this.descendantCount} descendant ${noun} beneath the selected thought into a ${this.orientation === 'top-to-bottom' ? 'top-to-bottom' : 'left-to-right'} layout. The selected thought will remain in its current position; only the positions of its descendants will change. Thought content and parent-child relationships will remain unchanged.`,
-    });
-
-    const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
-    const cancel = buttons.createEl('button', { text: 'Cancel' });
-    cancel.addEventListener('click', () => this.close());
-
-    const confirm = buttons.createEl('button', { text: 'Organize children', cls: 'mod-cta' });
-    confirm.addEventListener('click', () => {
-      this.close();
-      this.onConfirm();
-    });
-  }
-
-  onClose(): void {
-    this.contentEl.empty();
-  }
-}
-
-class OrganizeGardenModal extends Modal {
-  constructor(
-    app: App,
-    private thoughtCount: number,
-    private orientation: LayoutOrientation,
-    private onConfirm: () => void,
-    private isOrientationChange = false,
-  ) {
-    super(app);
-  }
-
-  onOpen(): void {
-    const { contentEl } = this;
-    contentEl.empty();
-    contentEl.createEl('h2', {
-      text: this.isOrientationChange ? 'Change layout orientation?' : 'Organize this Garden?',
-    });
-    contentEl.createEl('p', {
-      text: `This will arrange all ${this.thoughtCount} thoughts into a ${this.orientation === 'top-to-bottom' ? 'top-to-bottom' : 'left-to-right'} layout, with the root thought anchored at coordinate (0, 0). Your current manual node positions will be replaced; thought content and parent-child relationships will remain unchanged. The selected orientation will be saved with this Garden.`,
-    });
-
-    const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
-    const cancel = buttons.createEl('button', { text: 'Cancel' });
-    cancel.addEventListener('click', () => this.close());
-
-    const confirm = buttons.createEl('button', {
-      text: this.isOrientationChange ? 'Change layout' : 'Organize Garden',
-      cls: 'mod-cta',
-    });
-    confirm.addEventListener('click', () => {
-      this.close();
-      this.onConfirm();
-    });
-  }
-
-  onClose(): void {
-    this.contentEl.empty();
-  }
 }
