@@ -25,6 +25,9 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=moderate
 
+      - name: Temporary formatter diagnostic
+        run: npx prettier src/workspace/GraphRenderer.ts | diff -u src/workspace/GraphRenderer.ts - || true
+
       - name: Check formatting
         run: npm run format:check
 
