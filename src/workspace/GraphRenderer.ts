@@ -735,10 +735,10 @@ export class GraphRenderer {
 
     const add = actions.createEl('button', {
       cls: 'sprig-node-button',
-      attr: { type: 'button', 'aria-label': 'Create child thought' },
+      attr: { type: 'button', 'aria-label': 'Create branch' },
     });
     setIcon(add, 'plus');
-    setTooltip(add, 'Create Child Thought');
+    setTooltip(add, 'Create branch');
     add.addEventListener('pointerdown', (e) => e.stopPropagation());
     add.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -834,7 +834,7 @@ export class GraphRenderer {
       const menu = new Menu();
       menu.addItem((item) =>
         item
-          .setTitle('Create child thought')
+          .setTitle('Create branch')
           .setIcon('plus')
           .onClick(() => void this.addChild(thought)),
       );
