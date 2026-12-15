@@ -1,4 +1,13 @@
-import { Plugin, WorkspaceLeaf, TextFileView, Notice, TFile, TFolder, Menu } from 'obsidian';
+import {
+  Plugin,
+  WorkspaceLeaf,
+  TextFileView,
+  Notice,
+  TFile,
+  TFolder,
+  Menu,
+  Scope,
+} from 'obsidian';
 import { around } from 'monkey-around';
 import { GraphRenderer } from './workspace/GraphRenderer';
 import { GraphManager } from './persistence/GraphManager';
@@ -146,6 +155,14 @@ class SprigView extends TextFileView {
     super(leaf);
     this.manager = new GraphManager(plugin.app);
     this.navigation = true;
+
+    // Register this shortcut in the view's own scope so it takes precedence
+    // over Obsidian's global Ctrl/Cmd+F search command while a Garden is active.
+    this.scope = new Scope(this.app.scope);
+    this.scope.register(['Mod'], 'f', () => {
+      this.focusSearch();
+      return false;
+    });
   }
 
   getViewType(): string {
@@ -233,6 +250,10 @@ class SprigView extends TextFileView {
     this.clear();
     this.workspaceEl = null;
     this.contentEl.empty();
+  }
+
+  focusSearch(): void {
+    this.renderer?.focusSearch();
   }
 
   undo(): void {

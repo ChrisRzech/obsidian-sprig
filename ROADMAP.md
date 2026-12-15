@@ -185,7 +185,12 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 ## Active work
 
-No active implementation items.
+### Garden search keyboard shortcut
+**Status: In progress.**
+
+- [ ] Register Ctrl+F (Windows/Linux) and Cmd+F (macOS) through the active Sprig view's `Scope`, taking precedence over Obsidian's global search shortcut.
+- [ ] Finalize the persistent keyboard hint beside the search field; current visual candidate is a compact unified badge reading "Ctrl + F" or "⌘ + F" according to platform.
+- [ ] Preserve existing local search behavior, fuzzy matching, and result navigation.
 
 ## Deferred backlog
 
