@@ -841,7 +841,7 @@ export class GraphRenderer {
       const descendantCount = this.graph ? getDescendants(this.graph, thought.id).length : 0;
       menu.addItem((item) =>
         item
-          .setTitle('Organize children')
+          .setTitle('Organize branches')
           .setIcon('git-branch')
           .setDisabled(descendantCount === 0)
           .onClick(() => this.organizeChildren(thought)),
@@ -855,7 +855,7 @@ export class GraphRenderer {
       );
       menu.addItem((item) =>
         item
-          .setTitle('Delete all children')
+          .setTitle('Delete all branches')
           .setIcon('trash-2')
           .setDisabled(descendantCount === 0)
           .onClick(() => this.handleDeleteAllChildren(thought)),
