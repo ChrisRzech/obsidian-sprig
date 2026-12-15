@@ -15,8 +15,8 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Opening a graph starts at its root thought, centered in the viewport.
 - A thought node has content, not a separate title field. Content may be a sentence, question, fragment, or longer Markdown.
 - Thought content is real selectable and editable text, not a rasterized image.
-- Editing existing thought content requires an explicit Edit button; clicking or dragging over the body must not enter edit mode.
-- Editing an existing thought requires the explicit Edit action. Edits save automatically when the editor loses focus; Escape cancels the current edit. New thoughts enter edit mode immediately.
+- Existing thoughts can enter edit mode through the explicit Edit action or by double-clicking the thought card; a single click or drag over the body must not enter edit mode.
+- Existing thoughts support both the explicit Edit action and double-click-to-edit. Edits save automatically when the editor loses focus; Escape cancels the current uncommitted edit. New thoughts enter edit mode immediately.
 - Creating a child from a node-local plus button places it to the right of its parent, spaces siblings, and immediately enters editing mode as a direct capture action.
 - Nodes grow to accommodate content within reasonable layout limits.
 - Nodes can be freely repositioned; positions persist.
@@ -49,7 +49,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 - [x] Preserve the viewport when nodes are deleted (user-tested).
 - [x] Keep node dimensions from shrinking when editing long content (user-tested).
-- [x] Require explicit Edit, Save, and Cancel actions for editing existing thought content (user-tested).
+- [x] Provide explicit Edit, Save, and Cancel actions for editing existing thought content (original workflow; Save and Cancel were later removed by PR #46 in favor of blur autosave and Escape cancellation).
 - [x] Preserve the intended boundaries between text editing, text selection, node dragging, and canvas panning, including confining text-selection gestures to their originating thought (PR #23; user-tested).
 - [x] Verify graph integrity after create, edit, delete, and reparent operations (user sign-off on current implementation).
 - [x] Remove the redundant renderer-side save timer and hand save requests immediately to Obsidian's TextFileView lifecycle (PR #7, user-tested).
@@ -203,13 +203,14 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Preserve smooth zoom-in from a Fit Garden scale below the manual minimum; manual zoom-out returns to the 15% floor.
 
 ### Thought editing workflow
-**Status: In progress.**
+**Status: Complete; implemented in PR #46, merged into `trunk`, and user-verified in Obsidian.**
 
-- [ ] Keep explicit Edit action for existing thoughts; support double-clicking a thought card to edit; automatically focus the editor when creating a thought.
-- [ ] Save edited content automatically when the editor loses focus.
-- [ ] Make Escape discard the current uncommitted edit.
-- [ ] Remove Save and Cancel action buttons while preserving Markdown rendering, node sizing, persistence, and undo/redo history.
-- [ ] Verify editing, cancellation, focus transitions, and persistence in Obsidian.
+- [x] Keep the explicit Edit action for existing thoughts and support double-clicking a thought card as an alternative entry point.
+- [x] Automatically enter editing mode and focus the editor when creating a thought.
+- [x] Save edited content automatically when the editor loses focus.
+- [x] Make Escape discard the current uncommitted edit.
+- [x] Remove Save and Cancel action buttons while preserving Markdown rendering, node sizing, persistence, and undo/redo history.
+- [x] Verify editing, cancellation, focus transitions, and persistence in Obsidian (user-tested).
 
 ## Deferred backlog
 
