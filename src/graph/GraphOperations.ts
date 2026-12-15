@@ -47,8 +47,12 @@ export function validateGraph(graph: Graph): string[] {
   for (const [key, t] of graph.nodes) {
     if (key !== t.id) errors.push(`Map key does not match thought ID ${t.id}.`);
     for (const parentId of getParentIds(t)) {
-      if (!graph.nodes.has(parentId)) errors.push(`Thought ${t.id} references missing parent ${parentId}.`);
-      if (parentId === t.id) errors.push(`Thought ${t.id} cannot be its own parent.`);
+      if (!graph.nodes.has(parentId)) {
+        errors.push(`Thought ${t.id} references missing parent ${parentId}.`);
+      }
+      if (parentId === t.id) {
+        errors.push(`Thought ${t.id} cannot be its own parent.`);
+      }
     }
     if (
       t.additionalParentIds &&
@@ -154,7 +158,9 @@ export function deleteThoughts(graph: Graph, thoughtIds: Iterable<string>): numb
 
   for (const thought of graph.nodes.values()) {
     if (idsToDelete.has(thought.id)) continue;
-    const additional = (thought.additionalParentIds ?? []).filter((id) => !idsToDelete.has(id));
+    const additional = (thought.additionalParentIds ?? []).filter(
+      (id) => !idsToDelete.has(id),
+    );
     let parentId = thought.parentId;
     while (parentId !== null && idsToDelete.has(parentId)) {
       parentId = graph.nodes.get(parentId)?.parentId ?? null;

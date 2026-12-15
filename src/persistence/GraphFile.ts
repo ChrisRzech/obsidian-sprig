@@ -135,7 +135,9 @@ export function parseGraph(markdown: string): Graph {
       nodes.set(current.id, {
         id: current.id,
         parentId: current.parentId,
-        ...(current.additionalParentIds?.length ? { additionalParentIds: current.additionalParentIds } : {}),
+        ...(current.additionalParentIds?.length
+          ? { additionalParentIds: current.additionalParentIds }
+          : {}),
         position: current.position,
         content: current.contentLines.join('\n').replace(/^\n+|\n+$/g, ''),
         ...(isThoughtOutlineColor(current.outlineColor)

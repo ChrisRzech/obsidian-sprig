@@ -1352,8 +1352,10 @@ export class GraphRenderer {
         const parentHeight = nodeHeights.get(parent.id);
         if (parentHeight === undefined) continue;
         const vertical = this.graph.layoutOrientation === 'top-to-bottom';
-        const x1 = parent.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : NODE_WIDTH);
-        const y1 = parent.position.y + this.offsetY + (vertical ? parentHeight : parentHeight / 2);
+        const x1 =
+          parent.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : NODE_WIDTH);
+        const y1 =
+          parent.position.y + this.offsetY + (vertical ? parentHeight : parentHeight / 2);
         const x2 = thought.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : 0);
         const y2 = thought.position.y + this.offsetY + (vertical ? 0 : thoughtHeight / 2);
         const curve = Math.max(45, Math.abs(vertical ? y2 - y1 : x2 - x1) * 0.45);
