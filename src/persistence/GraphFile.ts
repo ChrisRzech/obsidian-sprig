@@ -43,7 +43,12 @@ export function serializeGraph(graph: Graph, existingFrontmatter: SprigFrontmatt
   const frontmatter: SprigFrontmatter = {
     ...existingFrontmatter,
     'sprig-plugin': 'garden',
-    sprig: { ...existingSprig, version: GARDEN_FORMAT_VERSION, id: graph.id },
+    sprig: {
+      ...existingSprig,
+      version: GARDEN_FORMAT_VERSION,
+      id: graph.id,
+      orientation: graph.layoutOrientation ?? 'left-to-right',
+    },
   };
   const yaml = stringifyYaml(frontmatter).trimEnd();
   const lines = ['---', yaml, '---', ''];
@@ -135,7 +140,8 @@ export function parseGraph(markdown: string): Graph {
   }
 
   if (current) throw new Error('A thought block is missing its end marker.');
-  return { id: graphId, nodes };
+  const orientation = sprig.orientation === 'top-to-bottom' ? 'top-to-bottom' : 'left-to-right';
+  return { id: graphId, nodes, layoutOrientation: orientation };
 }
 
 export function getNoteBody(markdown: string): string {
