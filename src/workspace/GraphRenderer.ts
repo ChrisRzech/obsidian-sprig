@@ -9,7 +9,7 @@ import {
   setTooltip,
 } from 'obsidian';
 import type SprigPlugin from '../main';
-import type { Graph } from '../graph/Graph';
+import type { Graph, LayoutOrientation } from '../graph/Graph';
 import { THOUGHT_OUTLINE_COLORS, type ThoughtOutlineColor } from '../graph/Thought';
 import type { Thought } from '../graph/Thought';
 import { GraphHistory, type GraphSnapshot } from '../graph/GraphHistory';
@@ -263,6 +263,12 @@ export class GraphRenderer {
     addAction('Go to Garden Root', 'crosshair', () => this.goToRoot());
     addAction('Fit Garden to View', 'maximize', () => this.fitGarden());
     addAction('Organize Garden', 'workflow', () => this.organizeGraph());
+    const orientation = this.graph?.layoutOrientation ?? 'left-to-right';
+    addAction(
+      orientation === 'left-to-right' ? 'Switch to top-to-bottom layout' : 'Switch to left-to-right layout',
+      'arrow-down-up',
+      () => this.switchLayoutOrientation(),
+    );
 
     const bounds = this.getBounds();
     const worldWidth = Math.max(1100, bounds.maxX - bounds.minX + WORLD_PADDING * 2);
@@ -331,7 +337,11 @@ export class GraphRenderer {
       return;
     }
 
-    new OrganizeGardenModal(this.plugin.app, this.graph.nodes.size, () => {
+    new OrganizeGardenModal(
+      this.plugin.app,
+      this.graph.nodes.size,
+      this.graph.layoutOrientation ?? 'left-to-right',
+      () => {
       if (!this.graph || !this.world) return;
       const heights = new Map<string, number>();
       this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
@@ -359,6 +369,36 @@ export class GraphRenderer {
         new Notice(`Organized ${positions.size} thoughts.`);
       });
     }).open();
+  }
+
+  private switchLayoutOrientation(): void {
+    if (!this.graph || !this.world || this.graph.nodes.size < 2) {
+      new Notice('Add more thoughts before changing the layout.');
+      return;
+    }
+    const current = this.graph.layoutOrientation ?? 'left-to-right';
+    const target: LayoutOrientation = current === 'left-to-right' ? 'top-to-bottom' : 'left-to-right';
+    new OrganizeGardenModal(this.plugin.app, this.graph.nodes.size, target, () => {
+      if (!this.graph || !this.world) return;
+      const heights = new Map<string, number>();
+      this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
+        const id = node.dataset.thoughtId;
+        if (id) heights.set(id, node.offsetHeight);
+      });
+      this.history.record(this.graph);
+      this.graph.layoutOrientation = target;
+      const positions = calculateTreeLayout(this.graph, heights, 180, 36, undefined, target);
+      for (const [id, position] of positions) {
+        const thought = this.graph.nodes.get(id);
+        if (thought) thought.position = position;
+      }
+      this.requestSave();
+      const container = this.viewport;
+      void this.refresh().then(() => {
+        if (container) this.fitGardenToViewportWhenReady(container);
+        new Notice(`Switched to ${target === 'top-to-bottom' ? 'top-to-bottom' : 'left-to-right'} layout.`);
+      });
+    }, true).open();
   }
 
   fitGarden(): void {
@@ -977,6 +1017,12 @@ export class GraphRenderer {
     if (!this.graph || !this.world) return;
     this.history.record(this.graph);
     const child = createChild(this.graph, parent);
+    if (this.graph.layoutOrientation === 'top-to-bottom') {
+      const parentNode = this.world.querySelector<HTMLElement>(
+        `[data-thought-id="${CSS.escape(parent.id)}"]`,
+      );
+      if (parentNode) child.position.y = parent.position.y + parentNode.offsetHeight + 180;
+    }
     const layer = this.world.querySelector<HTMLElement>('.sprig-nodes-layer');
     if (!layer) return;
     await this.renderNode(layer, child);
@@ -1010,7 +1056,14 @@ export class GraphRenderer {
 
       // The selected thought stays exactly where it is. Only its descendants
       // receive new positions, with each child branch laid out to its right.
-      const positions = calculateTreeLayout(this.graph, heights, 180, 36, thought.id);
+      const positions = calculateTreeLayout(
+        this.graph,
+        heights,
+        180,
+        36,
+        thought.id,
+        this.graph.layoutOrientation ?? 'left-to-right',
+      );
       if (
         [...positions].some(([id, position]) => {
           if (id === thought.id) return false;
@@ -1278,16 +1331,19 @@ export class GraphRenderer {
       const thoughtHeight = nodeHeights.get(thought.id);
       if (parentHeight === undefined || thoughtHeight === undefined) continue;
 
-      const x1 = parent.position.x + this.offsetX + NODE_WIDTH;
-      const y1 = parent.position.y + this.offsetY + parentHeight / 2;
-      const x2 = thought.position.x + this.offsetX;
-      const y2 = thought.position.y + this.offsetY + thoughtHeight / 2;
-      const curve = Math.max(45, Math.abs(x2 - x1) * 0.45);
+      const vertical = this.graph.layoutOrientation === 'top-to-bottom';
+      const x1 = parent.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : NODE_WIDTH);
+      const y1 = parent.position.y + this.offsetY + (vertical ? parentHeight : parentHeight / 2);
+      const x2 = thought.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : 0);
+      const y2 = thought.position.y + this.offsetY + (vertical ? 0 : thoughtHeight / 2);
+      const curve = Math.max(45, Math.abs(vertical ? y2 - y1 : x2 - x1) * 0.45);
 
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute(
         'd',
-        `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2} ${y2}`,
+        vertical
+          ? `M ${x1} ${y1} C ${x1} ${y1 + curve}, ${x2} ${y2 - curve}, ${x2} ${y2}`
+          : `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2} ${y2}`,
       );
       path.classList.add('sprig-edge');
       this.svg.appendChild(path);
@@ -1704,7 +1760,9 @@ class OrganizeGardenModal extends Modal {
   constructor(
     app: App,
     private thoughtCount: number,
+    private orientation: LayoutOrientation,
     private onConfirm: () => void,
+    private isOrientationChange = false,
   ) {
     super(app);
   }
@@ -1712,16 +1770,21 @@ class OrganizeGardenModal extends Modal {
   onOpen(): void {
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.createEl('h2', { text: 'Organize this Garden?' });
+    contentEl.createEl('h2', {
+      text: this.isOrientationChange ? 'Change layout orientation?' : 'Organize this Garden?',
+    });
     contentEl.createEl('p', {
-      text: `This will arrange all ${this.thoughtCount} thoughts into a left-to-right layout, with the root thought anchored at coordinate (0, 0). Your current manual node positions will be replaced; thought content and parent-child relationships will remain unchanged.`,
+      text: `This will arrange all ${this.thoughtCount} thoughts into a ${this.orientation === 'top-to-bottom' ? 'top-to-bottom' : 'left-to-right'} layout, with the root thought anchored at coordinate (0, 0). Your current manual node positions will be replaced; thought content and parent-child relationships will remain unchanged. The selected orientation will be saved with this Garden.`,
     });
 
     const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
     const cancel = buttons.createEl('button', { text: 'Cancel' });
     cancel.addEventListener('click', () => this.close());
 
-    const confirm = buttons.createEl('button', { text: 'Organize Garden', cls: 'mod-cta' });
+    const confirm = buttons.createEl('button', {
+      text: this.isOrientationChange ? 'Change layout' : 'Organize Garden',
+      cls: 'mod-cta',
+    });
     confirm.addEventListener('click', () => {
       this.close();
       this.onConfirm();
