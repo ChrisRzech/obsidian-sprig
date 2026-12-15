@@ -1358,9 +1358,12 @@ export class GraphRenderer {
         const y2 = thought.position.y + this.offsetY + (vertical ? 0 : thoughtHeight / 2);
         const curve = Math.max(45, Math.abs(vertical ? y2 - y1 : x2 - x1) * 0.45);
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', vertical
-          ? `M ${x1} ${y1} C ${x1} ${y1 + curve}, ${x2} ${y2 - curve}, ${x2} ${y2}`
-          : `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2} ${y2}`);
+        path.setAttribute(
+          'd',
+          vertical
+            ? `M ${x1} ${y1} C ${x1} ${y1 + curve}, ${x2} ${y2 - curve}, ${x2} ${y2}`
+            : `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2} ${y2}`,
+        );
         path.classList.add('sprig-edge');
         this.svg.appendChild(path);
       }

@@ -120,7 +120,11 @@ export function parseGraph(markdown: string): Graph {
         parentId: meta.parent,
         position: meta.position,
         outlineColor: meta.outlineColor,
-        additionalParentIds: Array.isArray(meta.additionalParents) && meta.additionalParents.every((id) => typeof id === 'string') ? meta.additionalParents : undefined,
+        additionalParentIds:
+          Array.isArray(meta.additionalParents) &&
+          meta.additionalParents.every((id) => typeof id === 'string')
+            ? meta.additionalParents
+            : undefined,
         contentLines: [],
       };
       continue;

@@ -234,7 +234,6 @@ test('GraphHistory restores layout orientation through undo and redo', () => {
   assert.equal(graph.layoutOrientation, 'top-to-bottom');
 });
 
-
 test('createCombinedThought connects a new thought to every selected parent', () => {
   const graph = createGraph();
   const combined = createCombinedThought(graph, ['child-a', 'child-b', 'child-a']);
