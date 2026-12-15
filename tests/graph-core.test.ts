@@ -151,3 +151,40 @@ test('GraphHistory restores graph state through undo and redo', () => {
   assert.equal(graph.nodes.get('child-a')!.content, 'updated content');
   assert.equal(graph.nodes.has('child-b'), false);
 });
+
+test('top-to-bottom tree layout places descendants below parents and siblings side by side', () => {
+  const graph = createGraph();
+  const positions = calculateTreeLayout(
+    graph,
+    new Map([
+      ['root', 180],
+      ['child-a', 140],
+      ['child-b', 120],
+      ['grandchild', 160],
+    ]),
+    180,
+    36,
+    undefined,
+    'top-to-bottom',
+  );
+
+  assert.deepEqual(positions.get('root'), { x: 0, y: 0 });
+  assert.equal(positions.get('child-a')!.y, 360);
+  assert.equal(positions.get('child-b')!.y, 360);
+  assert.notEqual(positions.get('child-a')!.x, positions.get('child-b')!.x);
+  assert.equal(positions.get('grandchild')!.y, 680);
+});
+
+test('GraphHistory restores layout orientation through undo and redo', () => {
+  const graph = createGraph();
+  graph.layoutOrientation = 'left-to-right';
+  const history = new GraphHistory();
+
+  history.record(graph);
+  graph.layoutOrientation = 'top-to-bottom';
+
+  assert.equal(history.undo(graph), true);
+  assert.equal(graph.layoutOrientation, 'left-to-right');
+  assert.equal(history.redo(graph), true);
+  assert.equal(graph.layoutOrientation, 'top-to-bottom');
+});
