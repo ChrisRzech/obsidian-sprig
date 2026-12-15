@@ -866,6 +866,12 @@ export class GraphRenderer {
 
     const content = node.createDiv({ cls: 'sprig-thought-content' });
     await this.renderContent(content, thought);
+    node.addEventListener('dblclick', (event) => {
+      const target = event.target as HTMLElement;
+      if (target.closest('button, a, input, textarea, select, [contenteditable="true"]')) return;
+      event.preventDefault();
+      this.beginEditing(content, thought, { edit });
+    });
     bar.addEventListener('pointerdown', (e) => {
       if ((e.target as HTMLElement).closest('button')) return;
       this.startNodeDrag(e, thought);

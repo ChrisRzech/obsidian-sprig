@@ -205,7 +205,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 ### Thought editing workflow
 **Status: In progress.**
 
-- [ ] Keep explicit Edit action for existing thoughts; automatically focus the editor when creating a thought.
+- [ ] Keep explicit Edit action for existing thoughts; support double-clicking a thought card to edit; automatically focus the editor when creating a thought.
 - [ ] Save edited content automatically when the editor loses focus.
 - [ ] Make Escape discard the current uncommitted edit.
 - [ ] Remove Save and Cancel action buttons while preserving Markdown rendering, node sizing, persistence, and undo/redo history.
