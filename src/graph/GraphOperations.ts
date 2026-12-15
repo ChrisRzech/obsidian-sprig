@@ -64,12 +64,16 @@ export function createChild(graph: Graph, parent: Thought): Thought {
     siblings.length === 0
       ? 0
       : (siblings.length % 2 ? 1 : -1) * Math.ceil(siblings.length / 2) * 190;
+  const verticalSiblingOffset =
+    siblings.length === 0
+      ? 0
+      : (siblings.length % 2 ? 1 : -1) * Math.ceil(siblings.length / 2) * 336;
   const child: Thought = {
     id,
     parentId: parent.id,
     position:
       graph.layoutOrientation === 'top-to-bottom'
-        ? { x: parent.position.x + siblingOffset, y: parent.position.y + 240 }
+        ? { x: parent.position.x + verticalSiblingOffset, y: parent.position.y + 240 }
         : { x: parent.position.x + 420, y: parent.position.y + siblingOffset },
     content: '',
   };
