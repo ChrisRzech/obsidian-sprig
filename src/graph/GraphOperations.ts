@@ -202,8 +202,8 @@ export function calculateTreeLayout(
 function calculateTopToBottomTreeLayout(
   graph: Graph,
   nodeHeights: ReadonlyMap<string, number>,
-  verticalGap: number,
   horizontalGap: number,
+  verticalGap: number,
   rootId?: string,
 ): Map<string, { x: number; y: number }> {
   const root = rootId ? graph.nodes.get(rootId) : getRootThought(graph);
