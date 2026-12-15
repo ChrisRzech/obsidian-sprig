@@ -7,6 +7,8 @@ import { GraphHistory, type GraphSnapshot } from '../graph/GraphHistory';
 import {
   validateGraph,
   createChild,
+  createCombinedThought,
+  getParentIds,
   deleteThought,
   deleteThoughts,
   reparentThought,
@@ -273,6 +275,10 @@ export class GraphRenderer {
       'arrow-down-up',
       () => this.switchLayoutOrientation(),
     );
+    const combineSelectedButton = addAction('Create combined thought', 'git-merge', () =>
+      void this.createCombinedThoughtFromSelection(),
+    );
+    combineSelectedButton.disabled = this.selectedThoughtIds.size < 2;
     const deleteSelectedButton = addAction('Delete Selected Thoughts', 'trash-2', () =>
       this.handleDeleteSelectedThoughts(),
     );
@@ -1017,6 +1023,26 @@ export class GraphRenderer {
     if (content && edit) this.beginEditing(content, child, { edit });
   }
 
+  private async createCombinedThoughtFromSelection(): Promise<void> {
+    if (!this.graph || !this.world || this.selectedThoughtIds.size < 2) return;
+    this.history.record(this.graph);
+    const thought = createCombinedThought(this.graph, [...this.selectedThoughtIds]);
+    if (!thought) return;
+    this.selectedThoughtIds.clear();
+    this.selectedThoughtIds.add(thought.id);
+    const layer = this.world.querySelector<HTMLElement>('.sprig-nodes-layer');
+    if (!layer) return;
+    await this.renderNode(layer, thought);
+    this.updateSelectedNodes();
+    this.updateEdges();
+    this.requestSave();
+    const node = layer.querySelector<HTMLElement>(`[data-thought-id="${CSS.escape(thought.id)}"]`);
+    const content = node?.querySelector<HTMLElement>('.sprig-thought-content');
+    const edit = node?.querySelector<HTMLButtonElement>('.sprig-node-edit-button');
+    if (content && edit) this.beginEditing(content, thought, { edit });
+    new Notice('Combined thought created.');
+  }
+
   private organizeChildren(thought: Thought): void {
     if (!this.graph || !this.world || !this.graph.nodes.has(thought.id)) return;
     const descendantCount = getDescendants(this.graph, thought.id).length;
@@ -1230,6 +1256,10 @@ export class GraphRenderer {
     this.world?.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
       node.toggleClass('is-selected', this.selectedThoughtIds.has(node.dataset.thoughtId ?? ''));
     });
+    const combineSelected = this.viewport?.querySelector<HTMLButtonElement>(
+      '.sprig-workspace-action[aria-label="Create combined thought"]',
+    );
+    if (combineSelected) combineSelected.disabled = this.selectedThoughtIds.size < 2;
     const deleteSelected = this.viewport?.querySelector<HTMLButtonElement>(
       '.sprig-workspace-action[aria-label="Delete Selected Thoughts"]',
     );
@@ -1314,30 +1344,26 @@ export class GraphRenderer {
     });
 
     for (const thought of this.graph.nodes.values()) {
-      if (!thought.parentId) continue;
-      const parent = this.graph.nodes.get(thought.parentId);
-      if (!parent) continue;
-
-      const parentHeight = nodeHeights.get(parent.id);
       const thoughtHeight = nodeHeights.get(thought.id);
-      if (parentHeight === undefined || thoughtHeight === undefined) continue;
-
-      const vertical = this.graph.layoutOrientation === 'top-to-bottom';
-      const x1 = parent.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : NODE_WIDTH);
-      const y1 = parent.position.y + this.offsetY + (vertical ? parentHeight : parentHeight / 2);
-      const x2 = thought.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : 0);
-      const y2 = thought.position.y + this.offsetY + (vertical ? 0 : thoughtHeight / 2);
-      const curve = Math.max(45, Math.abs(vertical ? y2 - y1 : x2 - x1) * 0.45);
-
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute(
-        'd',
-        vertical
+      if (thoughtHeight === undefined) continue;
+      for (const parentId of getParentIds(thought)) {
+        const parent = this.graph.nodes.get(parentId);
+        if (!parent) continue;
+        const parentHeight = nodeHeights.get(parent.id);
+        if (parentHeight === undefined) continue;
+        const vertical = this.graph.layoutOrientation === 'top-to-bottom';
+        const x1 = parent.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : NODE_WIDTH);
+        const y1 = parent.position.y + this.offsetY + (vertical ? parentHeight : parentHeight / 2);
+        const x2 = thought.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : 0);
+        const y2 = thought.position.y + this.offsetY + (vertical ? 0 : thoughtHeight / 2);
+        const curve = Math.max(45, Math.abs(vertical ? y2 - y1 : x2 - x1) * 0.45);
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', vertical
           ? `M ${x1} ${y1} C ${x1} ${y1 + curve}, ${x2} ${y2 - curve}, ${x2} ${y2}`
-          : `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2} ${y2}`,
-      );
-      path.classList.add('sprig-edge');
-      this.svg.appendChild(path);
+          : `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2} ${y2}`);
+        path.classList.add('sprig-edge');
+        this.svg.appendChild(path);
+      }
     }
   }
 

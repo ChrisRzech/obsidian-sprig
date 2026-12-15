@@ -22,7 +22,10 @@ export function isThoughtOutlineColor(value: unknown): value is ThoughtOutlineCo
 
 export interface Thought {
   id: string;
+  /** Primary parent preserves existing branch hierarchy and layout behavior. */
   parentId: string | null;
+  /** Additional incoming connections, rendered like the primary connection. */
+  additionalParentIds?: string[];
   position: ThoughtPosition;
   content: string;
   outlineColor?: ThoughtOutlineColor;

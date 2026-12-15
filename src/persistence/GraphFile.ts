@@ -57,6 +57,7 @@ export function serializeGraph(graph: Graph, existingFrontmatter: SprigFrontmatt
     const metadata = {
       id: thought.id,
       parent: thought.parentId,
+      additionalParents: thought.additionalParentIds,
       position: thought.position,
       outlineColor: thought.outlineColor,
     };
@@ -89,6 +90,7 @@ export function parseGraph(markdown: string): Graph {
     parentId: string | null;
     position: { x: number; y: number };
     outlineColor?: unknown;
+    additionalParentIds?: string[];
     contentLines: string[];
   } | null = null;
   let inFence = false;
@@ -103,6 +105,7 @@ export function parseGraph(markdown: string): Graph {
         parent: string | null;
         position: { x: number; y: number };
         outlineColor?: unknown;
+        additionalParents?: unknown;
       };
       if (
         !meta.id ||
@@ -117,6 +120,7 @@ export function parseGraph(markdown: string): Graph {
         parentId: meta.parent,
         position: meta.position,
         outlineColor: meta.outlineColor,
+        additionalParentIds: Array.isArray(meta.additionalParents) && meta.additionalParents.every((id) => typeof id === 'string') ? meta.additionalParents : undefined,
         contentLines: [],
       };
       continue;
@@ -127,6 +131,7 @@ export function parseGraph(markdown: string): Graph {
       nodes.set(current.id, {
         id: current.id,
         parentId: current.parentId,
+        ...(current.additionalParentIds?.length ? { additionalParentIds: current.additionalParentIds } : {}),
         position: current.position,
         content: current.contentLines.join('\n').replace(/^\n+|\n+$/g, ''),
         ...(isThoughtOutlineColor(current.outlineColor)

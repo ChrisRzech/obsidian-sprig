@@ -4,6 +4,8 @@ import type { Graph } from '../src/graph/Graph';
 import { GraphHistory } from '../src/graph/GraphHistory';
 import {
   calculateTreeLayout,
+  createCombinedThought,
+  getParentIds,
   deleteAllChildren,
   deleteThought,
   deleteThoughts,
@@ -230,4 +232,41 @@ test('GraphHistory restores layout orientation through undo and redo', () => {
   assert.equal(graph.layoutOrientation, 'left-to-right');
   assert.equal(history.redo(graph), true);
   assert.equal(graph.layoutOrientation, 'top-to-bottom');
+});
+
+
+test('createCombinedThought connects a new thought to every selected parent', () => {
+  const graph = createGraph();
+  const combined = createCombinedThought(graph, ['child-a', 'child-b', 'child-a']);
+  assert.ok(combined);
+  assert.equal(combined.parentId, 'child-a');
+  assert.deepEqual(combined.additionalParentIds, ['child-b']);
+  assert.deepEqual(getParentIds(combined), ['child-a', 'child-b']);
+  assert.deepEqual(validateGraph(graph), []);
+});
+
+test('validateGraph detects cycles through additional parent connections', () => {
+  const graph = createGraph();
+  graph.nodes.get('grandchild')!.additionalParentIds = ['child-b'];
+  graph.nodes.get('child-b')!.additionalParentIds = ['grandchild'];
+  assert.ok(validateGraph(graph).some((error) => error.includes('Cycle detected')));
+});
+
+test('deleting a primary parent promotes a surviving additional parent', () => {
+  const graph = createGraph();
+  const combined = createCombinedThought(graph, ['child-a', 'child-b'])!;
+  deleteThought(graph, graph.nodes.get('child-a')!);
+  assert.equal(combined.parentId, 'child-b');
+  assert.deepEqual(combined.additionalParentIds, []);
+  assert.deepEqual(validateGraph(graph), []);
+});
+
+test('GraphHistory preserves additional parent relationships', () => {
+  const graph = createGraph();
+  const combined = createCombinedThought(graph, ['child-a', 'child-b'])!;
+  const history = new GraphHistory();
+  history.record(graph);
+  combined.additionalParentIds = [];
+  assert.equal(history.undo(graph), true);
+  assert.deepEqual(graph.nodes.get(combined.id)?.additionalParentIds, ['child-b']);
 });

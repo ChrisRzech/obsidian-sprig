@@ -9,6 +9,10 @@ export function getChildren(graph: Graph, parentId: string): Thought[] {
   return [...graph.nodes.values()].filter((t) => t.parentId === parentId);
 }
 
+export function getParentIds(thought: Thought): string[] {
+  return thought.parentId === null ? [] : [thought.parentId, ...(thought.additionalParentIds ?? []).filter((id) => id !== thought.parentId)];
+}
+
 export function getDescendants(graph: Graph, parentId: string): Thought[] {
   const descendants: Thought[] = [];
   const visited = new Set<string>([parentId]);
@@ -37,23 +41,29 @@ export function validateGraph(graph: Graph): string[] {
   if (roots.length !== 1) errors.push(`Expected exactly one root thought; found ${roots.length}.`);
   for (const [key, t] of graph.nodes) {
     if (key !== t.id) errors.push(`Map key does not match thought ID ${t.id}.`);
-    if (t.parentId !== null && !graph.nodes.has(t.parentId))
-      errors.push(`Thought ${t.id} references missing parent ${t.parentId}.`);
+    for (const parentId of getParentIds(t)) {
+      if (!graph.nodes.has(parentId)) errors.push(`Thought ${t.id} references missing parent ${parentId}.`);
+      if (parentId === t.id) errors.push(`Thought ${t.id} cannot be its own parent.`);
+    }
+    if (t.additionalParentIds && new Set(t.additionalParentIds).size !== t.additionalParentIds.length)
+      errors.push(`Thought ${t.id} contains duplicate parent references.`);
     if (!Number.isFinite(t.position.x) || !Number.isFinite(t.position.y))
       errors.push(`Thought ${t.id} has an invalid position.`);
   }
-  for (const t of graph.nodes.values()) {
-    const seen = new Set<string>();
-    let current: Thought | undefined = t;
-    while (current) {
-      if (seen.has(current.id)) {
-        errors.push(`Cycle detected involving thought ${current.id}.`);
-        break;
-      }
-      seen.add(current.id);
-      current = current.parentId ? graph.nodes.get(current.parentId) : undefined;
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (thought: Thought): void => {
+    if (visiting.has(thought.id)) { errors.push(`Cycle detected involving thought ${thought.id}.`); return; }
+    if (visited.has(thought.id)) return;
+    visiting.add(thought.id);
+    for (const parentId of getParentIds(thought)) {
+      const parent = graph.nodes.get(parentId);
+      if (parent) visit(parent);
     }
-  }
+    visiting.delete(thought.id);
+    visited.add(thought.id);
+  };
+  for (const thought of graph.nodes.values()) visit(thought);
   return [...new Set(errors)];
 }
 
@@ -77,8 +87,36 @@ export function createChild(graph: Graph, parent: Thought): Thought {
   return child;
 }
 
+export function createCombinedThought(graph: Graph, parentIds: string[]): Thought | undefined {
+  const uniqueIds = [...new Set(parentIds)].filter((id) => graph.nodes.has(id));
+  if (uniqueIds.length < 2) return undefined;
+  const parents = uniqueIds.map((id) => graph.nodes.get(id)!);
+  const primary = parents[0];
+  const averageY = parents.reduce((sum, parent) => sum + parent.position.y, 0) / parents.length;
+  const thought: Thought = {
+    id: crypto.randomUUID(),
+    parentId: primary.id,
+    additionalParentIds: uniqueIds.slice(1),
+    position: graph.layoutOrientation === 'top-to-bottom'
+      ? { x: parents.reduce((sum, parent) => sum + parent.position.x, 0) / parents.length, y: Math.max(...parents.map((parent) => parent.position.y)) + 240 }
+      : { x: Math.max(...parents.map((parent) => parent.position.x)) + 420, y: averageY },
+    content: '',
+  };
+  graph.nodes.set(thought.id, thought);
+  return thought;
+}
+
 export function deleteThought(graph: Graph, thought: Thought): void {
-  for (const child of getChildren(graph, thought.id)) child.parentId = thought.parentId;
+  for (const child of graph.nodes.values()) {
+    if (child.id === thought.id) continue;
+    if (child.parentId === thought.id) {
+      const replacement = (child.additionalParentIds ?? []).find((id) => id !== thought.id);
+      child.parentId = replacement ?? thought.parentId;
+      child.additionalParentIds = (child.additionalParentIds ?? []).filter((id) => id !== thought.id && id !== child.parentId);
+    } else if (child.additionalParentIds?.includes(thought.id)) {
+      child.additionalParentIds = child.additionalParentIds.filter((id) => id !== thought.id);
+    }
+  }
   graph.nodes.delete(thought.id);
 }
 
@@ -98,12 +136,13 @@ export function deleteThoughts(graph: Graph, thoughtIds: Iterable<string>): numb
 
   for (const thought of graph.nodes.values()) {
     if (idsToDelete.has(thought.id)) continue;
-
+    const additional = (thought.additionalParentIds ?? []).filter((id) => !idsToDelete.has(id));
     let parentId = thought.parentId;
-    while (parentId !== null && idsToDelete.has(parentId)) {
-      parentId = graph.nodes.get(parentId)?.parentId ?? null;
-    }
-    if (thought.parentId !== parentId) thought.parentId = parentId;
+    while (parentId !== null && idsToDelete.has(parentId)) parentId = graph.nodes.get(parentId)?.parentId ?? null;
+    if (parentId === null && additional.length) parentId = additional.shift()!;
+    thought.parentId = parentId;
+    thought.additionalParentIds = additional.filter((id) => id !== parentId);
+    if (!thought.additionalParentIds.length) delete thought.additionalParentIds;
   }
 
   for (const id of idsToDelete) graph.nodes.delete(id);

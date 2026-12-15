@@ -41,7 +41,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Garden metadata is standardized: `sprig-plugin: garden` is the required file discriminator; `sprig.version` is the required data-format version; `sprig.id` is the stable Garden identifier.
 - New Garden files use data-format version 1. Files must declare a supported version; unsupported or missing versions are rejected with a clear error instead of being interpreted as version 1.
 - Future format changes must preserve compatibility with version 1 where possible. If a future change cannot remain compatible, it must use an explicit, deliberate migration rather than silently reinterpret existing data.
-- Initial graph structure has exactly one root and one parent per non-root thought. Multiple-parent thoughts are deferred.
+- Gardens retain one root. Thoughts may have multiple incoming parent connections; the first parent remains the layout/branch parent for this initial prototype, while additional parents render as equivalent connections. Existing version-1 Garden files remain compatible.
 
 ## Milestones
 
@@ -203,7 +203,7 @@ No implementation items are currently scheduled. Deferred research remains liste
 ## Deferred backlog
 
 - **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
-- **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
+- **Multiple-parent thoughts — Initial prototype in progress.** Create a new combined thought from two or more selected thoughts. All incoming connections initially render identically; the first selected parent remains the layout parent. The primary-versus-remembered (dotted-line) distinction is intentionally deferred until user feedback on this baseline.
 
 ## Proposed enhancements
 
