@@ -125,6 +125,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Add Garden-specific actions to the existing Obsidian pane ellipsis menu (Go to Garden root, Fit Garden to view, Organize Garden; PR #14; user-verified).
 - [x] Search the text of all thoughts in the current Garden and present matching thoughts as navigable results (local, offline substring search; PR #15 merged and user-verified).
 - [x] Add local fuzzy matching for approximate words and misspellings; preserve exact-match priority and rank approximate matches by closeness (PR #18; merged and user-verified).
+- [x] Add a Garden-scoped Ctrl/Cmd+F shortcut that focuses and selects the existing search field, with a matching visual keyboard hint (PR #43).
 - [x] Defer semantic search unless real usage demonstrates a need that local keyword and fuzzy matching cannot meet; preserve offline operation and avoid a mandatory cloud service.
 - [x] Evaluate the initial search approach for local/offline operation, privacy, and responsiveness: substring matching runs in memory against the open Garden, with no external service or indexing dependency. Fuzzy and semantic search remain separate investigations.
 
@@ -186,13 +187,20 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 ## Active work
 
 ### Undoable operations without confirmation
-**Status: Implemented in PR; awaiting user verification in Obsidian.**
+**Status: Merged in PR #44; awaiting user verification in Obsidian.**
 
 - [x] Remove confirmation dialogs from whole-Garden organization and layout-orientation switching.
 - [x] Remove the confirmation dialog from subtree organization.
 - [x] Remove confirmation dialogs from individual thought deletion and Delete All Children; preserve undo/redo snapshots for both operations.
 - [x] Preserve undo/redo snapshots for every layout operation so replaced manual positions can be restored.
 - [x] Keep automatic viewport fitting and concise action notices without undo-availability messaging.
+
+### Expanded zoom-out and Fit Garden scaling
+**Status: Implemented in feature PR; awaiting CI and user verification.**
+
+- [x] Expand manual zoom-out to a 15% minimum while retaining the existing 200% maximum.
+- [x] Allow Fit Garden to scale below the manual zoom minimum, down to 0.1%, when needed to show the entire Garden.
+- [x] Preserve smooth zoom-in from a Fit Garden scale below the manual minimum; manual zoom-out returns to the 15% floor.
 
 ## Deferred backlog
 
