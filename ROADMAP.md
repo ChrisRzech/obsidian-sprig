@@ -173,9 +173,19 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - [x] Use native Obsidian-styled tooltips with concise action names, while preserving accessible `aria-label` values.
 - [x] Retain existing action behavior and placement.
 
+### Switchable automatic layout orientation
+**Status: Merged in PR #42; user-approved after Obsidian testing.**
+
+- [x] Add a workspace toolbar control to switch between left-to-right and top-to-bottom automatic layouts.
+- [x] Preserve left-to-right as the default for existing and new Gardens; persist the selected orientation per Garden.
+- [x] Confirm before replacing manual node positions when switching orientation.
+- [x] Apply the selected orientation to whole-Garden organization, subtree organization, new-child placement, and connection anchors.
+- [x] Include orientation and node positions in undo/redo history.
+- [x] Add graph-core tests for vertical layout geometry and orientation undo/redo.
+
 ## Active work
 
-- **Top-to-bottom automatic layout — In progress (feature/top-to-bottom-layout).** Add a workspace control to switch between left-to-right and top-to-bottom tree orientations. Left-to-right remains the default for existing and new Gardens. The selected orientation is persisted per Garden; switching reorganizes all thoughts with confirmation and is undoable. Subtree organization, child placement, and connection anchors follow the selected orientation.
+No active implementation items.
 
 ## Deferred backlog
 
