@@ -192,7 +192,6 @@ export function calculateTreeLayout(
   return positions;
 }
 
-
 /**
  * Calculate a deterministic top-to-bottom tree layout.
  *
@@ -222,9 +221,7 @@ function calculateTopToBottomTreeLayout(
   for (const siblings of children.values()) {
     siblings.sort(
       (a, b) =>
-        a.position.x - b.position.x ||
-        a.position.y - b.position.y ||
-        a.id.localeCompare(b.id),
+        a.position.x - b.position.x || a.position.y - b.position.y || a.id.localeCompare(b.id),
     );
   }
 
