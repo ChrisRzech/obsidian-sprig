@@ -25,6 +25,11 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=moderate
 
+      - name: Preview Prettier formatting
+        run: |
+          npx prettier --write "src/graph/GraphOperations.ts" "src/workspace/GraphRenderer.ts"
+          git diff -- "src/graph/GraphOperations.ts" "src/workspace/GraphRenderer.ts"
+
       - name: Check formatting
         run: npm run format:check
 
