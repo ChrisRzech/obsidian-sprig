@@ -265,7 +265,9 @@ export class GraphRenderer {
     addAction('Organize Garden', 'workflow', () => this.organizeGraph());
     const orientation = this.graph?.layoutOrientation ?? 'left-to-right';
     addAction(
-      orientation === 'left-to-right' ? 'Switch to top-to-bottom layout' : 'Switch to left-to-right layout',
+      orientation === 'left-to-right'
+        ? 'Switch to top-to-bottom layout'
+        : 'Switch to left-to-right layout',
       'arrow-down-up',
       () => this.switchLayoutOrientation(),
     );
@@ -342,33 +344,35 @@ export class GraphRenderer {
       this.graph.nodes.size,
       this.graph.layoutOrientation ?? 'left-to-right',
       () => {
-      if (!this.graph || !this.world) return;
-      const heights = new Map<string, number>();
-      this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
-        const id = node.dataset.thoughtId;
-        if (id) heights.set(id, node.offsetHeight);
-      });
+        if (!this.graph || !this.world) return;
+        const heights = new Map<string, number>();
+        this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
+          const id = node.dataset.thoughtId;
+          if (id) heights.set(id, node.offsetHeight);
+        });
 
-      const positions = calculateTreeLayout(this.graph, heights);
-      if (
-        [...positions].some(([id, position]) => {
-          const current = this.graph?.nodes.get(id)?.position;
-          return current && (current.x !== position.x || current.y !== position.y);
-        })
-      )
-        this.history.record(this.graph);
-      for (const [id, position] of positions) {
-        const thought = this.graph.nodes.get(id);
-        if (thought) thought.position = position;
-      }
+        const positions = calculateTreeLayout(this.graph, heights);
+        if (
+          [...positions].some(([id, position]) => {
+            const current = this.graph?.nodes.get(id)?.position;
+            return current && (current.x !== position.x || current.y !== position.y);
+          })
+        ) {
+          this.history.record(this.graph);
+        }
+        for (const [id, position] of positions) {
+          const thought = this.graph.nodes.get(id);
+          if (thought) thought.position = position;
+        }
 
-      this.requestSave();
-      const container = this.viewport;
-      void this.refresh().then(() => {
-        if (container) this.fitGardenToViewportWhenReady(container);
-        new Notice(`Organized ${positions.size} thoughts.`);
-      });
-    }).open();
+        this.requestSave();
+        const container = this.viewport;
+        void this.refresh().then(() => {
+          if (container) this.fitGardenToViewportWhenReady(container);
+          new Notice(`Organized ${positions.size} thoughts.`);
+        });
+      },
+    ).open();
   }
 
   private switchLayoutOrientation(): void {
@@ -377,28 +381,37 @@ export class GraphRenderer {
       return;
     }
     const current = this.graph.layoutOrientation ?? 'left-to-right';
-    const target: LayoutOrientation = current === 'left-to-right' ? 'top-to-bottom' : 'left-to-right';
-    new OrganizeGardenModal(this.plugin.app, this.graph.nodes.size, target, () => {
-      if (!this.graph || !this.world) return;
-      const heights = new Map<string, number>();
-      this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
-        const id = node.dataset.thoughtId;
-        if (id) heights.set(id, node.offsetHeight);
-      });
-      this.history.record(this.graph);
-      this.graph.layoutOrientation = target;
-      const positions = calculateTreeLayout(this.graph, heights, 180, 36, undefined, target);
-      for (const [id, position] of positions) {
-        const thought = this.graph.nodes.get(id);
-        if (thought) thought.position = position;
-      }
-      this.requestSave();
-      const container = this.viewport;
-      void this.refresh().then(() => {
-        if (container) this.fitGardenToViewportWhenReady(container);
-        new Notice(`Switched to ${target === 'top-to-bottom' ? 'top-to-bottom' : 'left-to-right'} layout.`);
-      });
-    }, true).open();
+    const target: LayoutOrientation =
+      current === 'left-to-right' ? 'top-to-bottom' : 'left-to-right';
+    new OrganizeGardenModal(
+      this.plugin.app,
+      this.graph.nodes.size,
+      target,
+      () => {
+        if (!this.graph || !this.world) return;
+        const heights = new Map<string, number>();
+        this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
+          const id = node.dataset.thoughtId;
+          if (id) heights.set(id, node.offsetHeight);
+        });
+        this.history.record(this.graph);
+        this.graph.layoutOrientation = target;
+        const positions = calculateTreeLayout(this.graph, heights, 180, 36, undefined, target);
+        for (const [id, position] of positions) {
+          const thought = this.graph.nodes.get(id);
+          if (thought) thought.position = position;
+        }
+        this.requestSave();
+        const container = this.viewport;
+        void this.refresh().then(() => {
+          if (container) this.fitGardenToViewportWhenReady(container);
+          new Notice(
+            `Switched to ${target === 'top-to-bottom' ? 'top-to-bottom' : 'left-to-right'} layout.`,
+          );
+        });
+      },
+      true,
+    ).open();
   }
 
   fitGarden(): void {
@@ -1051,42 +1064,44 @@ export class GraphRenderer {
       descendantCount,
       this.graph.layoutOrientation ?? 'left-to-right',
       () => {
-      if (!this.graph || !this.world || !this.graph.nodes.has(thought.id)) return;
-      const heights = new Map<string, number>();
-      this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
-        const id = node.dataset.thoughtId;
-        if (id) heights.set(id, node.offsetHeight);
-      });
+        if (!this.graph || !this.world || !this.graph.nodes.has(thought.id)) return;
+        const heights = new Map<string, number>();
+        this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
+          const id = node.dataset.thoughtId;
+          if (id) heights.set(id, node.offsetHeight);
+        });
 
-      // The selected thought stays exactly where it is. Only its descendants
-      // receive new positions, following the Garden's selected orientation.
-      const positions = calculateTreeLayout(
-        this.graph,
-        heights,
-        180,
-        36,
-        thought.id,
-        this.graph.layoutOrientation ?? 'left-to-right',
-      );
-      if (
-        [...positions].some(([id, position]) => {
-          if (id === thought.id) return false;
-          const current = this.graph?.nodes.get(id)?.position;
-          return current && (current.x !== position.x || current.y !== position.y);
-        })
-      )
-        this.history.record(this.graph);
-      for (const [id, position] of positions) {
-        if (id === thought.id) continue;
-        const descendant = this.graph.nodes.get(id);
-        if (descendant) descendant.position = position;
-      }
+        // The selected thought stays exactly where it is. Only its descendants
+        // receive new positions, following the Garden's selected orientation.
+        const positions = calculateTreeLayout(
+          this.graph,
+          heights,
+          180,
+          36,
+          thought.id,
+          this.graph.layoutOrientation ?? 'left-to-right',
+        );
+        if (
+          [...positions].some(([id, position]) => {
+            if (id === thought.id) return false;
+            const current = this.graph?.nodes.get(id)?.position;
+            return current && (current.x !== position.x || current.y !== position.y);
+          })
+        ) {
+          this.history.record(this.graph);
+        }
+        for (const [id, position] of positions) {
+          if (id === thought.id) continue;
+          const descendant = this.graph.nodes.get(id);
+          if (descendant) descendant.position = position;
+        }
 
-      this.requestSave();
-      void this.refresh().then(() => {
-        new Notice(`Organized ${descendantCount} thoughts beneath this thought.`);
-      });
-    }).open();
+        this.requestSave();
+        void this.refresh().then(() => {
+          new Notice(`Organized ${descendantCount} thoughts beneath this thought.`);
+        });
+      },
+    ).open();
   }
 
   private confirmMoveThought(thought: Thought): void {
@@ -1336,8 +1351,10 @@ export class GraphRenderer {
       if (parentHeight === undefined || thoughtHeight === undefined) continue;
 
       const vertical = this.graph.layoutOrientation === 'top-to-bottom';
-      const x1 = parent.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : NODE_WIDTH);
-      const y1 = parent.position.y + this.offsetY + (vertical ? parentHeight : parentHeight / 2);
+      const x1 =
+        parent.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : NODE_WIDTH);
+      const y1 =
+        parent.position.y + this.offsetY + (vertical ? parentHeight : parentHeight / 2);
       const x2 = thought.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : 0);
       const y2 = thought.position.y + this.offsetY + (vertical ? 0 : thoughtHeight / 2);
       const curve = Math.max(45, Math.abs(vertical ? y2 - y1 : x2 - x1) * 0.45);
