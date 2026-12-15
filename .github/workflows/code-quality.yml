@@ -1,8 +1,5 @@
 name: Code quality
 
-permissions:
-  contents: write
-
 on:
   pull_request:
   push:
@@ -27,19 +24,6 @@ jobs:
 
       - name: Audit dependencies
         run: npm audit --audit-level=moderate
-
-      - name: Apply Prettier formatting
-        run: |
-          git fetch origin "${GITHUB_HEAD_REF}"
-          git checkout -B "${GITHUB_HEAD_REF}" "origin/${GITHUB_HEAD_REF}"
-          npx prettier --write "src/graph/GraphOperations.ts" "src/workspace/GraphRenderer.ts"
-          if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add "src/graph/GraphOperations.ts" "src/workspace/GraphRenderer.ts"
-            git commit -m "Apply Prettier formatting"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
-          fi
 
       - name: Check formatting
         run: npm run format:check
