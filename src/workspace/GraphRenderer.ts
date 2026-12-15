@@ -16,7 +16,8 @@ import {
 
 const NODE_WIDTH = 300;
 const WORLD_PADDING = 220;
-const MIN_ZOOM = 0.35;
+const MIN_ZOOM = 0.15;
+const MIN_FIT_ZOOM = 0.001;
 const MAX_ZOOM = 2;
 type Interaction =
   | { kind: 'pan'; pointerId: number; x: number; y: number; startX: number; startY: number }
@@ -679,7 +680,7 @@ export class GraphRenderer {
       const gardenWidth = Math.max(1, maxX - minX);
       const gardenHeight = Math.max(1, maxY - minY);
       this.zoom = Math.max(
-        MIN_ZOOM,
+        MIN_FIT_ZOOM,
         Math.min(MAX_ZOOM, availableWidth / gardenWidth, availableHeight / gardenHeight),
       );
       this.translateX = width / 2 - ((minX + maxX) / 2 + this.offsetX) * this.zoom;
@@ -1618,10 +1619,11 @@ export class GraphRenderer {
     const py = event.clientY - rect.top;
     const worldX = (px - this.translateX) / this.zoom;
     const worldY = (py - this.translateY) / this.zoom;
-    const nextZoom = Math.min(
-      MAX_ZOOM,
-      Math.max(MIN_ZOOM, this.zoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1)),
-    );
+    const zoomFactor = event.deltaY < 0 ? 1.1 : 1 / 1.1;
+    // Fit Garden may place the viewport below the manual zoom floor. Allow
+    // smooth zoom-in from that fitted scale, but clamp manual zoom-out.
+    const minimumZoom = event.deltaY < 0 ? MIN_FIT_ZOOM : MIN_ZOOM;
+    const nextZoom = Math.min(MAX_ZOOM, Math.max(minimumZoom, this.zoom * zoomFactor));
     this.zoom = nextZoom;
     this.translateX = px - worldX * nextZoom;
     this.translateY = py - worldY * nextZoom;
