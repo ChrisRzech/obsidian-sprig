@@ -158,9 +158,7 @@ export function deleteThoughts(graph: Graph, thoughtIds: Iterable<string>): numb
 
   for (const thought of graph.nodes.values()) {
     if (idsToDelete.has(thought.id)) continue;
-    const additional = (thought.additionalParentIds ?? []).filter(
-      (id) => !idsToDelete.has(id),
-    );
+    const additional = (thought.additionalParentIds ?? []).filter((id) => !idsToDelete.has(id));
     let parentId = thought.parentId;
     while (parentId !== null && idsToDelete.has(parentId)) {
       parentId = graph.nodes.get(parentId)?.parentId ?? null;
