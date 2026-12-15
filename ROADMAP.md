@@ -24,7 +24,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Whole-Garden organization, subtree organization, layout-orientation switching, individual thought deletion, Delete All Children, and multi-node deletion apply immediately without confirmation dialogs. Each operation is undoable; undo/redo is the recovery mechanism.
 - Multi-node deletion removes selected non-root thoughts in one operation. Surviving descendants of deleted thoughts reconnect to their nearest surviving ancestor; the root is always preserved.
 - A dedicated node drag bar separates node movement from text selection and editing.
-- Node action buttons remain visible. The plus button creates a child; the ellipsis menu contains secondary actions.
+- Node action buttons remain visible. The plus button is labeled “Create branch”; the ellipsis menu contains secondary actions.
 - Clicking a thought or its dedicated top bar selects it; dragging the top bar also moves the thought.
 - Dragging empty canvas pans the workspace; holding Shift while dragging empty canvas marquee-selects thoughts. Shift-click adds or toggles thoughts in the selection.
 - Clicking empty background without dragging clears the selection; dragging the background pans while preserving selection. Escape does not clear workspace selection. There are no persistent interaction modes or mode toolbar.
