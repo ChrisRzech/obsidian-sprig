@@ -4,6 +4,7 @@ import {
   MarkdownRenderer,
   Menu,
   Modal,
+  Platform,
   Notice,
   setIcon,
   setTooltip,
@@ -84,6 +85,12 @@ export class GraphRenderer {
     this.component.load();
   }
 
+  focusSearch(): void {
+    const searchInput = this.viewport?.querySelector<HTMLInputElement>('.sprig-search-input');
+    searchInput?.focus();
+    searchInput?.select();
+  }
+
   get canUndo(): boolean {
     return this.history.canUndo;
   }
@@ -161,6 +168,11 @@ export class GraphRenderer {
     clearSearch.hidden = true;
     this.searchNavigation = searchBar.createDiv({ cls: 'sprig-search-navigation' });
     this.searchNavigation.hidden = true;
+    const shortcutHint = searchBar.createSpan({
+      cls: 'sprig-search-shortcut',
+      attr: { 'aria-hidden': 'true' },
+    });
+    shortcutHint.setText(Platform.isMacOS ? '⌘ + F' : 'Ctrl + F');
     const previousResult = this.searchNavigation.createEl('button', {
       cls: 'sprig-search-nav-button',
       attr: { type: 'button', 'aria-label': 'Previous search result', title: 'Previous result' },
@@ -1441,9 +1453,8 @@ export class GraphRenderer {
       return;
     }
 
-    // Shortcuts are active only for the currently focused Garden view. A
-    // document-level listener also works when the canvas itself has focus
-    // implicitly (for example, after clicking empty background).
+    // Keep graph undo/redo scoped to the active Garden and leave native
+    // editing shortcuts alone when focus is in an input or editor.
     const activeView = this.plugin.app.workspace.activeLeaf?.view;
     if (!activeView?.containerEl.contains(this.viewport)) return;
 
@@ -1455,11 +1466,6 @@ export class GraphRenderer {
         'input, textarea, select, [contenteditable="true"], [role="textbox"], .cm-content',
       );
     if (isEditable(target) || isEditable(activeElement)) return;
-
-    // Ignore shortcuts originating in Obsidian chrome or modal dialogs. The
-    // body is allowed because clicking the canvas often leaves it focused.
-    if (target instanceof Node && target !== document.body && !this.viewport.contains(target))
-      return;
 
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
     const key = event.key.toLowerCase();
