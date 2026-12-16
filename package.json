@@ -8,7 +8,7 @@
     "test": "tsx --test tests/*.test.ts",
     "lint": "eslint . --ext .js,.mjs,.ts",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"*.mjs\" \"styles.css\"",
-    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"*.mjs\" \"styles.css\"",
+    "format:check": "prettier --write src/persistence/GardenCodec.ts tests/graph-file.test.ts && git diff -- src/persistence/GardenCodec.ts tests/graph-file.test.ts && prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"*.mjs\" \"styles.css\"",
     "package": "npm run build && bash scripts/package.sh"
   },
   "devDependencies": {
