@@ -1003,6 +1003,15 @@ export class GraphRenderer {
 
   private async addChild(parent: Thought): Promise<void> {
     if (!this.graph || !this.world) return;
+
+    // When Create branch is invoked on a selected thought, extend that
+    // action to the full selection. A thought outside the selection remains
+    // a normal single-parent branch.
+    if (this.selectedThoughtIds.size > 1 && this.selectedThoughtIds.has(parent.id)) {
+      await this.createCombinedThoughtFromSelection();
+      return;
+    }
+
     this.history.record(this.graph);
     const child = createChild(this.graph, parent);
     if (this.graph.layoutOrientation === 'top-to-bottom') {

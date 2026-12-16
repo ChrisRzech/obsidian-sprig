@@ -17,7 +17,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Thought content is real selectable and editable text, not a rasterized image.
 - Existing thoughts can enter edit mode through the explicit Edit action or by double-clicking the thought card; a single click or drag over the body must not enter edit mode.
 - Existing thoughts support both the explicit Edit action and double-click-to-edit. Edits save automatically when the editor loses focus; Escape cancels the current uncommitted edit. New thoughts enter edit mode immediately.
-- Creating a child from a node-local plus button places it to the right of its parent, spaces siblings, and immediately enters editing mode as a direct capture action.
+- Creating a branch from a node-local plus button places it to the right of its parent, spaces siblings, and immediately enters editing mode. If multiple thoughts are selected and Create branch is invoked on one of those selected thoughts, the new thought uses the entire selection as equal parents; invoking it on an unselected thought creates a normal single-parent branch.
 - Nodes grow to accommodate content within reasonable layout limits.
 - Nodes can be freely repositioned; positions persist.
 - Automatic layout supports left-to-right (default) and top-to-bottom orientations, selected through a workspace toggle and persisted per Garden.
@@ -203,7 +203,7 @@ No implementation items are currently scheduled. Deferred research remains liste
 ## Deferred backlog
 
 - **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
-- **Multiple-parent thoughts — Initial prototype in progress.** Create a new combined thought from two or more selected thoughts. All incoming connections initially render identically; the first selected parent remains the layout parent. The primary-versus-remembered (dotted-line) distinction is intentionally deferred until user feedback on this baseline.
+- **Multiple-parent thoughts — Initial prototype in progress.** Create a new thought connected to two or more selected thoughts. All incoming connections render identically; the first selected parent remains the layout parent. The node-local Create branch action is selection-aware: invoking it on a selected thought uses the full selection as equal parents, while invoking it on an unselected thought creates a normal child. The primary-versus-remembered (dotted-line) distinction is deferred.
 
 ## Proposed enhancements
 
