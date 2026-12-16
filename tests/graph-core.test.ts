@@ -387,3 +387,22 @@ test('rounded orthogonal SVG paths preserve endpoints and include corner curves'
   assert.ok(path.includes('Q 100 0'));
   assert.ok(path.endsWith('L 100 100'));
 });
+
+
+test('node connection lead-ins preserve straight center-edge attachment', () => {
+  const start = { x: 300, y: 90 };
+  const startLead = { x: 332, y: 90 };
+  const endLead = { x: 468, y: 90 };
+  const end = { x: 500, y: 90 };
+  const middle = routeAroundObstacles(startLead, endLead, [
+    { x: 380, y: 40, width: 40, height: 100 },
+  ]);
+  const route = [start, ...middle, end];
+
+  assert.deepEqual(route[0], start);
+  assert.deepEqual(route[1], startLead);
+  assert.deepEqual(route[route.length - 2], endLead);
+  assert.deepEqual(route[route.length - 1], end);
+  assert.equal(route[0].y, route[1].y);
+  assert.equal(route[route.length - 2].y, route[route.length - 1].y);
+});

@@ -1385,11 +1385,21 @@ export class GraphRenderer {
             this.offsetY +
             (vertical ? (forward ? 0 : thoughtHeight) : thoughtHeight / 2),
         };
-        const route = routeAroundObstacles(
-          start,
-          end,
+        const leadDistance = 32;
+        const startLead = {
+          x: start.x + (vertical ? 0 : forward ? leadDistance : -leadDistance),
+          y: start.y + (vertical ? (forward ? leadDistance : -leadDistance) : 0),
+        };
+        const endLead = {
+          x: end.x + (vertical ? 0 : forward ? -leadDistance : leadDistance),
+          y: end.y + (vertical ? (forward ? -leadDistance : leadDistance) : 0),
+        };
+        const routed = routeAroundObstacles(
+          startLead,
+          endLead,
           obstacles.filter((obstacle) => obstacle.id !== parent.id && obstacle.id !== thought.id),
         );
+        const route = [start, ...routed, end];
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         path.setAttribute('d', buildRoundedOrthogonalPath(route));
         path.classList.add('sprig-edge');
