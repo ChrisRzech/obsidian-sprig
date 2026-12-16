@@ -206,7 +206,7 @@ export function calculateTreeLayout(
   verticalGap = 36,
   rootId?: string,
   orientation: LayoutOrientation = graph.layoutOrientation ?? 'left-to-right',
-): Map<string, { x: number; y: number }> {
+): Map<string, { x: number; y: number }> => {
   if (orientation === 'top-to-bottom') {
     return calculateTopToBottomTreeLayout(graph, nodeHeights, horizontalGap, verticalGap, rootId);
   }
