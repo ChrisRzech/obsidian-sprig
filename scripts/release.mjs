@@ -128,29 +128,46 @@ if (currentVersions.some((value) => !value || value !== currentVersions[0])) {
 }
 const currentVersion = currentVersions[0];
 parseVersion(currentVersion);
-if (compareVersions(version, currentVersion) <= 0) {
-  fail(`requested version ${version} must be greater than current version ${currentVersion}.`);
+const versionComparison = compareVersions(version, currentVersion);
+if (versionComparison < 0) {
+  fail(`requested version ${version} must not be less than current version ${currentVersion}.`);
 }
+const isCurrentVersion = versionComparison === 0;
 
 if (git(['tag', '--list', version], { quiet: true })) fail(`local tag ${version} already exists.`);
 if (remoteTagExists(version)) fail(`remote tag ${version} already exists.`);
 
-manifest.version = version;
-packageJson.version = version;
-lock.version = version;
-lock.packages[''].version = version;
-
-const updates = [
-  ['manifest.json', serializeJson(manifest)],
-  ['package.json', serializeJson(packageJson)],
-  ['package-lock.json', serializeJson(lock)],
-];
+const updates = isCurrentVersion
+  ? []
+  : (() => {
+      manifest.version = version;
+      packageJson.version = version;
+      lock.version = version;
+      lock.packages[''].version = version;
+      return [
+        ['manifest.json', serializeJson(manifest)],
+        ['package.json', serializeJson(packageJson)],
+        ['package-lock.json', serializeJson(lock)],
+      ];
+    })();
 
 console.log(`\nRelease preview: ${currentVersion} → ${version}`);
-console.log('Files to update: manifest.json, package.json, package-lock.json');
-console.log(`Commit: chore: prepare release ${version}`);
+console.log(
+  isCurrentVersion
+    ? 'Files to update: none (the project files already use this version)'
+    : 'Files to update: manifest.json, package.json, package-lock.json',
+);
+console.log(
+  isCurrentVersion
+    ? 'Commit: none (the release tag will point to the current trunk commit)'
+    : `Commit: chore: prepare release ${version}`,
+);
 console.log(`Annotated tag: ${version}`);
-console.log('Push: trunk and the version tag to origin (atomic push)');
+console.log(
+  isCurrentVersion
+    ? 'Push: the version tag to origin'
+    : 'Push: trunk and the version tag to origin (atomic push)',
+);
 if (dryRun) {
   console.log('\nDry run complete. No files, commits, tags, or remote refs were changed.');
   process.exit(0);
@@ -164,18 +181,23 @@ if (
   process.exit(0);
 }
 
-for (const [file, content] of updates) {
-  await writeFile(path.join(ROOT, file), content, 'utf8');
-}
+if (!isCurrentVersion) {
+  for (const [file, content] of updates) {
+    await writeFile(path.join(ROOT, file), content, 'utf8');
+  }
 
-git(['diff', '--check']);
-git(['add', 'manifest.json', 'package.json', 'package-lock.json']);
-git(['commit', '-m', `chore: prepare release ${version}`]);
+  git(['diff', '--check']);
+  git(['add', 'manifest.json', 'package.json', 'package-lock.json']);
+  git(['commit', '-m', `chore: prepare release ${version}`]);
+}
 git(['tag', '-a', version, '-m', version]);
 
-console.log('\nPushing the version commit and tag atomically...');
+console.log('\nPushing the release tag atomically...');
 try {
-  git(['push', '--atomic', 'origin', 'trunk', `refs/tags/${version}`]);
+  const pushArgs = isCurrentVersion
+    ? ['push', '--atomic', 'origin', `refs/tags/${version}`]
+    : ['push', '--atomic', 'origin', 'trunk', `refs/tags/${version}`];
+  git(pushArgs);
 } catch {
   console.error('\nThe commit and tag were created locally, but the push failed.');
   console.error('No remote release should have been triggered. Inspect the local branch and tag before retrying.');
