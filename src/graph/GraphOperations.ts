@@ -348,9 +348,8 @@ export const calculateHybridGraphLayout = (
       orientation === 'top-to-bottom'
         ? {
             x:
-              parents.reduce((sum, parent) => sum + parent.position.x + 150, 0) /
-                parents.length -
-              150,
+              parents.reduce((sum, parent) => sum + parent.position.x + 150, 0) / parents.length -
+                150,
             y:
               Math.max(...parents.map((parent) => parent.position.y + parent.height)) +
               horizontalGap,
@@ -358,12 +357,9 @@ export const calculateHybridGraphLayout = (
         : {
             x: Math.max(...parents.map((parent) => parent.position.x + 300)) + horizontalGap,
             y:
-              parents.reduce(
-                (sum, parent) => sum + parent.position.y + parent.height / 2,
-                0,
-              ) /
+              parents.reduce((sum, parent) => sum + parent.position.y + parent.height / 2, 0) /
                 parents.length -
-              thoughtHeight / 2,
+                thoughtHeight / 2,
           };
 
     const subtreeIds = new Set([
