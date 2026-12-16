@@ -1045,8 +1045,7 @@ export class GraphRenderer {
     }
 
     this.requestSave();
-    void this.refresh().then(() => {
-    });
+    void this.refresh();
   }
 
   private confirmMoveThought(thought: Thought): void {
