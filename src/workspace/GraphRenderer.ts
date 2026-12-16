@@ -1334,7 +1334,6 @@ export class GraphRenderer {
     }
   }
 
-  // prettier-ignore
   private updateEdges(): void {
     if (!this.svg || !this.graph || !this.world) return;
     while (this.svg.firstChild) this.svg.removeChild(this.svg.firstChild);

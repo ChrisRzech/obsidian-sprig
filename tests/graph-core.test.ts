@@ -271,7 +271,6 @@ test('GraphHistory preserves additional parent relationships', () => {
   assert.deepEqual(graph.nodes.get(combined.id)?.additionalParentIds, ['child-b']);
 });
 
-// prettier-ignore
 test(
   'hybrid layout preserves the existing tree layout when no thought has multiple parents',
   () => {
@@ -289,7 +288,6 @@ test(
   },
 );
 
-// prettier-ignore
 test(
   'hybrid layout places a multi-parent thought after all parents without overlapping other nodes',
   () => {
@@ -316,7 +314,6 @@ test(
   },
 );
 
-// prettier-ignore
 test(
   'hybrid layout translates a multi-parent thought and its primary descendants together',
   () => {
@@ -343,7 +340,6 @@ test(
   },
 );
 
-// prettier-ignore
 test('hybrid layout supports top-to-bottom Gardens with multiple parents', () => {
   const graph = createGraph();
   graph.layoutOrientation = 'top-to-bottom';
