@@ -1140,7 +1140,6 @@ export class GraphRenderer {
     if (deletedCount === 0) return;
     this.requestSave();
     void this.refresh();
-    new Notice(`Deleted ${deletedCount} ${deletedCount === 1 ? 'descendant' : 'descendants'}.`);
   }
 
   private handleDeleteThought(thought: Thought): void {
@@ -1172,7 +1171,6 @@ export class GraphRenderer {
     this.selectedThoughtIds.clear();
     this.requestSave();
     void this.refresh();
-    new Notice(`Deleted ${deletedCount} selected ${deletedCount === 1 ? 'thought' : 'thoughts'}.`);
   }
 
   private async refresh(): Promise<void> {
