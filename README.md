@@ -33,13 +33,10 @@ Each Garden is stored as a separate Markdown file in your vault. Open an existin
 
 ### Install a local development build
 
-For now, the repository can be packaged for manual installation:
-
 1. Clone the repository and install dependencies with `npm ci`.
-2. Run `npm run package`.
-3. Extract the generated `dist/sprig-<version>.zip` archive into your vault's `.obsidian/plugins/` directory.
-4. Confirm the extracted plugin folder is named `sprig` and contains `manifest.json`, `main.js`, and `styles.css`.
-5. In Obsidian, open **Settings → Community plugins** and enable **Sprig**.
+2. Run `npm run build`.
+3. Copy `main.js`, `manifest.json`, and `styles.css` into your vault's `.obsidian/plugins/sprig/` directory (create the directory if necessary).
+4. In Obsidian, open **Settings → Community plugins** and enable **Sprig**.
 
 A public release and Community Plugin installation instructions will be provided when distribution is ready.
 
@@ -118,7 +115,6 @@ Ordinary Markdown notes are not routed to the Sprig workspace.
 
 - Node.js 22
 - npm
-- The `zip` command-line utility for packaging
 
 ### Install dependencies
 
@@ -140,21 +136,31 @@ Apply formatting when needed:
 npm run format
 ```
 
-### Build and package
-
-Build the plugin:
+### Build
 
 ```bash
 npm run build
 ```
 
-Create a versioned deployment archive:
+The build generates `main.js` in the repository root. Copy `main.js`, `manifest.json`, and `styles.css` into `.obsidian/plugins/sprig/` in a test vault to install the local build.
+
+### Release
+
+Releases are created from an up-to-date, clean `trunk` checkout. Run:
 
 ```bash
-npm run package
+npm run release -- 0.2.0
 ```
 
-The package command builds the plugin, validates the required deployment files, and creates `dist/sprig-<version>.zip`. The archive contains a top-level `sprig/` directory with `manifest.json`, `main.js`, and `styles.css`, ready to extract into `.obsidian/plugins/`.
+The release script validates the requested stable Semantic Version, updates the versions in `manifest.json`, `package.json`, and `package-lock.json`, commits the changes, creates an annotated Git tag, and atomically pushes the commit and tag to GitHub. It asks for confirmation before making changes.
+
+Preview without changing files or Git refs:
+
+```bash
+npm run release -- 0.2.0 --dry-run
+```
+
+After the tag is pushed, GitHub Actions runs the quality checks and build, generates provenance attestations, and creates a draft GitHub Release with `main.js`, `manifest.json`, and `styles.css`. Review the generated release notes and assets, then publish the draft manually.
 
 ## License
 

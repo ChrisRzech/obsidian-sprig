@@ -34,5 +34,5 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Build and package
-        run: npm run package
+      - name: Build
+        run: npm run build
