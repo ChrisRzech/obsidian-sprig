@@ -62,10 +62,7 @@ export function routeAroundObstacles(
   }));
 
   const pointBlocked = (x: number, y: number): boolean =>
-    expanded.some(
-      (rect) =>
-        x > rect.left && x < rect.right && y > rect.top && y < rect.bottom,
-    );
+    expanded.some((rect) => x > rect.left && x < rect.right && y > rect.top && y < rect.bottom);
 
   const segmentBlocked = (from: EdgePoint, to: EdgePoint): boolean =>
     expanded.some((rect) => {
@@ -73,23 +70,20 @@ export function routeAroundObstacles(
         return (
           from.y > rect.top &&
           from.y < rect.bottom &&
-          Math.max(Math.min(from.x, to.x), rect.left) <
-            Math.min(Math.max(from.x, to.x), rect.right)
+          Math.max(Math.min(from.x, to.x), rect.left) < Math.min(Math.max(from.x, to.x), rect.right)
         );
       }
       return (
         from.x > rect.left &&
         from.x < rect.right &&
-        Math.max(Math.min(from.y, to.y), rect.top) <
-          Math.min(Math.max(from.y, to.y), rect.bottom)
+        Math.max(Math.min(from.y, to.y), rect.top) < Math.min(Math.max(from.y, to.y), rect.bottom)
       );
     });
 
   const goalX = Math.round((end.x - start.x) / gridSize);
   const goalY = Math.round((end.y - start.y) / gridSize);
   const startKey = '0,0,4';
-  const goalKey = (x: number, y: number, direction: number): string =>
-    `${x},${y},${direction}`;
+  const goalKey = (x: number, y: number, direction: number): string => `${x},${y},${direction}`;
   const heuristic = (x: number, y: number): number =>
     (Math.abs(goalX - x) + Math.abs(goalY - y)) * gridSize;
   const toPoint = (x: number, y: number): EdgePoint => ({

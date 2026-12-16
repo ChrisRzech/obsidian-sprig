@@ -350,13 +350,15 @@ test('A* edge routing detours around padded thought-card obstacles', () => {
     const bottom = obstacle.y + obstacle.height + 16;
     if (from.y === to.y) {
       assert.ok(
-        from.y <= top || from.y >= bottom ||
+        from.y <= top ||
+          from.y >= bottom ||
           Math.max(Math.min(from.x, to.x), left) >= Math.min(Math.max(from.x, to.x), right),
         'horizontal segment intersects the padded obstacle',
       );
     } else {
       assert.ok(
-        from.x <= left || from.x >= right ||
+        from.x <= left ||
+          from.x >= right ||
           Math.max(Math.min(from.y, to.y), top) >= Math.min(Math.max(from.y, to.y), bottom),
         'vertical segment intersects the padded obstacle',
       );
@@ -365,11 +367,9 @@ test('A* edge routing detours around padded thought-card obstacles', () => {
 });
 
 test('A* edge routing supports vertical and reversed connections', () => {
-  const route = routeAroundObstacles(
-    { x: 100, y: 220 },
-    { x: 100, y: 0 },
-    [{ x: 60, y: 70, width: 80, height: 80 }],
-  );
+  const route = routeAroundObstacles({ x: 100, y: 220 }, { x: 100, y: 0 }, [
+    { x: 60, y: 70, width: 80, height: 80 },
+  ]);
 
   assert.ok(route.length > 2);
   assert.deepEqual(route[0], { x: 100, y: 220 });
