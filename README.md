@@ -151,8 +151,8 @@ Sprig uses a tag-driven release process. Merging changes into `trunk` does not p
 #### Before releasing
 
 1. Confirm that the changes intended for the release are merged into `trunk`.
-2. Decide that the current build is ready for distribution. Early public feedback releases should use a `0.x` version; they are opportunities to gather feedback, not a claim that the plugin is feature-complete.
-3. Choose a new stable Semantic Version (`MAJOR.MINOR.PATCH`) greater than the current plugin version. For example, use `0.2.0` when moving from `0.1.0`.
+2. Confirm that the current build is ready to release.
+3. Choose a new stable Semantic Version (`MAJOR.MINOR.PATCH`) greater than the current plugin version.
 
 #### Prepare the release
 
@@ -164,22 +164,22 @@ git switch trunk
 git reset --hard origin/trunk
 ```
 
-Preview the release first:
+Preview the release first, replacing `1.2.3` with the version you intend to release:
 
 ```bash
 npm ci
-npm run release -- 0.2.0 --dry-run
+npm run release -- 1.2.3 --dry-run
 ```
 
 The dry run fetches remote refs and checks that local `trunk` is synchronized. It validates the requested version and previews the files, commit, tag, and push without changing files or creating commits, tags, or remote refs.
 
-If the preview is correct and you are ready to create the release, run the command without `--dry-run`:
+If the preview is correct, run the command without `--dry-run`:
 
 ```bash
-npm run release -- 0.2.0
+npm run release -- 1.2.3
 ```
 
-The script requires a clean, synchronized `trunk` checkout and a version greater than the current version. It updates the versions in `manifest.json`, `package.json`, and `package-lock.json`, creates a release commit and annotated Git tag, and atomically pushes the `trunk` commit and tag to GitHub. It asks for confirmation before making these changes. Treat this as the release-creation step: do not reuse a version or tag that has already been pushed.
+The script requires a clean, synchronized `trunk` checkout and a version greater than the current version. It updates the versions in `manifest.json`, `package.json`, and `package-lock.json`, creates a release commit and annotated Git tag, and atomically pushes the `trunk` commit and tag to GitHub. It asks for confirmation before making these changes. Do not reuse a version or tag that has already been pushed.
 
 #### Validate and publish the draft
 
@@ -193,10 +193,6 @@ Once the workflow succeeds:
 4. Publish the draft when the notes and assets are correct.
 
 The workflow creates a draft; it does not publish the release automatically.
-
-#### Distribute and collect feedback
-
-After publishing, share the release with early testers. Invite them to try Sprig, report problems, and share feedback. Use that feedback to guide subsequent fixes and releases.
 
 ## License
 
