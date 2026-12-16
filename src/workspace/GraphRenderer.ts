@@ -861,6 +861,7 @@ export class GraphRenderer {
         item
           .setTitle('Delete thought')
           .setIcon('trash')
+          .setDisabled(thought.parentId === null)
           .onClick(() => this.handleDeleteThought(thought)),
       );
       menu.showAtMouseEvent(e as MouseEvent);
