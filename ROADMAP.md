@@ -188,7 +188,9 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 ## Active work
 
-- **Notification consistency — In progress.** Successful actions remain silent. Keep notifications for errors and rejected or unavailable operations; use inline guidance for guided interactions. Remove success notices from whole-Garden organization, layout switching, subtree organization, and thought moves. Whole-Garden organization and layout-orientation switching also work in a root-only Garden. Verify these behaviors, the move prompt, and remaining failure notices in Obsidian.
+- **Persistence test coverage — In progress.** Add focused behavioral tests for Garden Markdown serialization, parsing, metadata validation, and round-trip preservation. Continue prioritizing tests for data integrity and core graph behavior; do not add render/DOM tests or code-coverage tooling.
+
+Notification consistency is complete (PR #54 merged). Successful actions remain silent; errors and rejected or unavailable operations retain notifications, while guided interactions use inline instructions. Root-only Gardens support whole-Garden organization and layout-orientation switching.
 
 Deferred research remains listed below; prioritize any additional feature work with the user before implementation.
 
@@ -224,7 +226,8 @@ These items are newly captured from user feedback. They are proposals, not imple
 - Use `trunk` as the default integration branch. Implement changes on focused feature branches and submit pull requests against `trunk`; do not commit directly to `trunk`.
 - Preserve the existing Git repository and history unless a separately approved history rewrite is requested.
 - Source deliveries must include this `ROADMAP.md` whenever status, priorities, or design decisions change.
-- Run `npm run lint` for static code analysis, `npm run format:check` to verify formatting, and `npm test` for graph-core unit tests.
+- Run `npm run lint` for static code analysis, `npm run format:check` to verify formatting, and `npm test` for focused behavioral tests.
+- Keep testing pragmatic: use the existing Node.js test runner, prioritize persistence/data integrity, graph operations, undo/redo, and regression cases. Do not add render/DOM tests, code-coverage tooling, or coverage thresholds. Manual Obsidian testing remains necessary for workspace interactions.
 - Use `npm run package` to build and create a versioned deployable ZIP under `dist/`.
 - The packaging script validates required deployment files and creates an archive containing a top-level `sprig/` directory with `manifest.json`, `main.js`, and `styles.css`, ready to extract into `.obsidian/plugins/`.
 - Do not mark work complete or claim tests/builds passed unless they were actually run and verified.
