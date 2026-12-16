@@ -344,6 +344,7 @@ export const calculateHybridGraphLayout = (
 
     const current = positions.get(thought.id)!;
     const thoughtHeight = getHeight(thought.id);
+    // prettier-ignore
     const desired =
       orientation === 'top-to-bottom'
         ? {
