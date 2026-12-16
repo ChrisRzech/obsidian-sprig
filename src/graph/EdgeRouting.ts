@@ -181,7 +181,27 @@ export function routeAroundObstacles(
   }
   cells.reverse();
 
-  const points = [start, ...cells, end];
+  const goalPoint = toPoint(goalX, goalY);
+  let terminalPoints: EdgePoint[] = [end];
+  if (goalPoint.x !== end.x && goalPoint.y !== end.y) {
+    const horizontalThenVertical = { x: end.x, y: goalPoint.y };
+    const verticalThenHorizontal = { x: goalPoint.x, y: end.y };
+    if (
+      !segmentBlocked(goalPoint, horizontalThenVertical) &&
+      !segmentBlocked(horizontalThenVertical, end)
+    ) {
+      terminalPoints = [horizontalThenVertical, end];
+    } else if (
+      !segmentBlocked(goalPoint, verticalThenHorizontal) &&
+      !segmentBlocked(verticalThenHorizontal, end)
+    ) {
+      terminalPoints = [verticalThenHorizontal, end];
+    } else if (segmentBlocked(goalPoint, end)) {
+      return [start, end];
+    }
+  }
+
+  const points = [start, ...cells, ...terminalPoints];
   const simplified: EdgePoint[] = [];
   for (const point of points) {
     const previousPoint = simplified[simplified.length - 1];
