@@ -4,6 +4,7 @@ import type { Graph, LayoutOrientation } from '../graph/Graph';
 import { THOUGHT_OUTLINE_COLORS, type ThoughtOutlineColor } from '../graph/Thought';
 import type { Thought } from '../graph/Thought';
 import { GraphHistory, type GraphSnapshot } from '../graph/GraphHistory';
+import { buildRoundedOrthogonalPath, routeAroundObstacles } from '../graph/EdgeRouting';
 import {
   validateGraph,
   createChild,
@@ -1359,77 +1360,38 @@ export class GraphRenderer {
         if (!parent) continue;
         const parentHeight = nodeHeights.get(parent.id);
         if (parentHeight === undefined) continue;
+
         const vertical = this.graph.layoutOrientation === 'top-to-bottom';
         const forward = vertical
           ? thought.position.y + thoughtHeight / 2 >= parent.position.y + parentHeight / 2
           : thought.position.x + NODE_WIDTH / 2 >= parent.position.x + NODE_WIDTH / 2;
-        const x1 =
-          parent.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : forward ? NODE_WIDTH : 0);
-        const y1 =
-          parent.position.y +
-          this.offsetY +
-          (vertical ? (forward ? parentHeight : 0) : parentHeight / 2);
-        const x2 =
-          thought.position.x +
-          this.offsetX +
-          (vertical ? NODE_WIDTH / 2 : forward ? 0 : NODE_WIDTH);
-        const y2 =
-          thought.position.y +
-          this.offsetY +
-          (vertical ? (forward ? 0 : thoughtHeight) : thoughtHeight / 2);
-        const mainDistance = vertical ? y2 - y1 : x2 - x1;
-        const direction = Math.sign(mainDistance) || 1;
-        const curve = Math.max(45, Math.abs(mainDistance) * 0.45);
-        const offsets = [0, 60, -60, 120, -120, 180, -180, 240, -240];
-        let bestPath = '';
-        let bestCollisions = Number.POSITIVE_INFINITY;
-
-        for (const offset of offsets) {
-          const c1x = vertical ? x1 + offset : x1 + direction * curve;
-          const c1y = vertical ? y1 + direction * curve : y1 + offset;
-          const c2x = vertical ? x2 + offset : x2 - direction * curve;
-          const c2y = vertical ? y2 - direction * curve : y2 + offset;
-          let collisions = 0;
-
-          // Sample the Bézier curve and prefer the smallest detour that clears
-          // every unrelated thought rectangle.
-          for (let sample = 1; sample < 16; sample++) {
-            const t = sample / 16;
-            const inverse = 1 - t;
-            const x =
-              inverse ** 3 * x1 +
-              3 * inverse ** 2 * t * c1x +
-              3 * inverse * t ** 2 * c2x +
-              t ** 3 * x2;
-            const y =
-              inverse ** 3 * y1 +
-              3 * inverse ** 2 * t * c1y +
-              3 * inverse * t ** 2 * c2y +
-              t ** 3 * y2;
-            if (
-              obstacles.some(
-                (obstacle) =>
-                  obstacle.id !== parent.id &&
-                  obstacle.id !== thought.id &&
-                  x >= obstacle.x - 10 &&
-                  x <= obstacle.x + obstacle.width + 10 &&
-                  y >= obstacle.y - 10 &&
-                  y <= obstacle.y + obstacle.height + 10,
-              )
-            ) {
-              collisions++;
-            }
-          }
-
-          if (collisions < bestCollisions) {
-            bestCollisions = collisions;
-            bestPath = `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`;
-          }
-          if (collisions === 0) break;
-        }
-
+        const start = {
+          x:
+            parent.position.x +
+            this.offsetX +
+            (vertical ? NODE_WIDTH / 2 : forward ? NODE_WIDTH : 0),
+          y:
+            parent.position.y +
+            this.offsetY +
+            (vertical ? (forward ? parentHeight : 0) : parentHeight / 2),
+        };
+        const end = {
+          x:
+            thought.position.x +
+            this.offsetX +
+            (vertical ? NODE_WIDTH / 2 : forward ? 0 : NODE_WIDTH),
+          y:
+            thought.position.y +
+            this.offsetY +
+            (vertical ? (forward ? 0 : thoughtHeight) : thoughtHeight / 2),
+        };
+        const route = routeAroundObstacles(
+          start,
+          end,
+          obstacles.filter((obstacle) => obstacle.id !== parent.id && obstacle.id !== thought.id),
+        );
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', bestPath);
+        path.setAttribute('d', buildRoundedOrthogonalPath(route));
         path.classList.add('sprig-edge');
         this.svg.appendChild(path);
       }

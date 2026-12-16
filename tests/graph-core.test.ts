@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Graph } from '../src/graph/Graph';
+import { buildRoundedOrthogonalPath, routeAroundObstacles } from '../src/graph/EdgeRouting';
 import { GraphHistory } from '../src/graph/GraphHistory';
 import {
   calculateTreeLayout,
@@ -331,4 +332,59 @@ test('hybrid layout supports top-to-bottom Gardens with multiple parents', () =>
   );
 
   assert.ok(positions.get(combined.id)!.y >= parentEnd + 180);
+});
+
+
+test('A* edge routing detours around padded thought-card obstacles', () => {
+  const start = { x: 0, y: 60 };
+  const end = { x: 240, y: 60 };
+  const obstacle = { x: 90, y: 20, width: 60, height: 80 };
+  const route = routeAroundObstacles(start, end, [obstacle]);
+
+  assert.ok(route.length > 2, 'expected the route to detour around the obstacle');
+  for (let index = 1; index < route.length; index++) {
+    const from = route[index - 1];
+    const to = route[index];
+    const left = obstacle.x - 16;
+    const right = obstacle.x + obstacle.width + 16;
+    const top = obstacle.y - 16;
+    const bottom = obstacle.y + obstacle.height + 16;
+    if (from.y === to.y) {
+      assert.ok(
+        from.y <= top || from.y >= bottom ||
+          Math.max(Math.min(from.x, to.x), left) >= Math.min(Math.max(from.x, to.x), right),
+        'horizontal segment intersects the padded obstacle',
+      );
+    } else {
+      assert.ok(
+        from.x <= left || from.x >= right ||
+          Math.max(Math.min(from.y, to.y), top) >= Math.min(Math.max(from.y, to.y), bottom),
+        'vertical segment intersects the padded obstacle',
+      );
+    }
+  }
+});
+
+test('A* edge routing supports vertical and reversed connections', () => {
+  const route = routeAroundObstacles(
+    { x: 100, y: 220 },
+    { x: 100, y: 0 },
+    [{ x: 60, y: 70, width: 80, height: 80 }],
+  );
+
+  assert.ok(route.length > 2);
+  assert.deepEqual(route[0], { x: 100, y: 220 });
+  assert.deepEqual(route[route.length - 1], { x: 100, y: 0 });
+});
+
+test('rounded orthogonal SVG paths preserve endpoints and include corner curves', () => {
+  const path = buildRoundedOrthogonalPath([
+    { x: 0, y: 0 },
+    { x: 100, y: 0 },
+    { x: 100, y: 100 },
+  ]);
+
+  assert.ok(path.startsWith('M 0 0'));
+  assert.ok(path.includes('Q 100 0'));
+  assert.ok(path.endsWith('L 100 100'));
 });
