@@ -7,9 +7,15 @@ import { mock, test } from 'node:test';
 mock.module('obsidian', {
   namedExports: {
     getFrontMatterInfo(markdown: string) {
-      const match = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+      const match = markdown.match(
+        /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/,
+      );
       return match
-        ? { exists: true, frontmatter: match[1], contentStart: match[0].length }
+        ? {
+            exists: true,
+            frontmatter: match[1],
+            contentStart: match[0].length,
+          }
         : { exists: false, frontmatter: '', contentStart: 0 };
     },
     parseYaml(source: string) {
@@ -21,9 +27,12 @@ mock.module('obsidian', {
   },
 });
 
-const { getNoteBody, isSprigGardenFile, parseGraph, serializeGraph } = await import(
-  '../src/persistence/GraphFile'
-);
+const {
+  getNoteBody,
+  isSprigGardenFile,
+  parseGraph,
+  serializeGraph,
+} = await import('../src/persistence/GraphFile');
 import type { Graph } from '../src/graph/Graph';
 import type { Thought } from '../src/graph/Thought';
 
@@ -54,7 +63,14 @@ function createGraph(): Graph {
       -8,
       'teal',
     ),
-    thought('child', 'root', 'A child thought\nwith a second line.', 480, 24, 'rose'),
+    thought(
+      'child',
+      'root',
+      'A child thought\nwith a second line.',
+      480,
+      24,
+      'rose',
+    ),
   ];
   return {
     id: 'garden-123',
@@ -69,7 +85,9 @@ function frontmatter(markdown: string): Record<string, unknown> {
   return JSON.parse(match[1]) as Record<string, unknown>;
 }
 
-test('serializeGraph writes canonical Garden metadata and preserves existing frontmatter', () => {
+test(
+  'serializeGraph writes canonical Garden metadata and preserves existing frontmatter',
+  () => {
   const graph = createGraph();
   const markdown = serializeGraph(graph, {
     title: 'Planning notes',
@@ -88,15 +106,21 @@ test('serializeGraph writes canonical Garden metadata and preserves existing fro
   assert.equal(sprig.id, graph.id);
   assert.equal(sprig.orientation, 'top-to-bottom');
   assert.equal(sprig.customField, 'preserve me');
-});
+  },
+);
 
-test('serializeGraph and parseGraph round-trip graph structure and Markdown content', () => {
+test(
+  'serializeGraph and parseGraph round-trip graph structure and Markdown content',
+  () => {
   const original = createGraph();
   const parsed = parseGraph(serializeGraph(original));
 
   assert.equal(parsed.id, original.id);
   assert.equal(parsed.layoutOrientation, original.layoutOrientation);
-  assert.deepEqual([...parsed.nodes.entries()], [...original.nodes.entries()]);
+  assert.deepEqual(
+    [...parsed.nodes.entries()],
+    [...original.nodes.entries()],
+  );
 });
 
 test('parseGraph ignores thought markers inside fenced code blocks', () => {
@@ -108,7 +132,10 @@ test('parseGraph ignores thought markers inside fenced code blocks', () => {
 });
 
 test('parseGraph defaults an omitted orientation to left-to-right', () => {
-  const markdown = serializeGraph({ ...createGraph(), layoutOrientation: undefined });
+  const markdown = serializeGraph({
+    ...createGraph(),
+    layoutOrientation: undefined,
+  });
   const parsed = parseGraph(markdown);
 
   assert.equal(parsed.layoutOrientation, 'left-to-right');
@@ -116,13 +143,17 @@ test('parseGraph defaults an omitted orientation to left-to-right', () => {
 
 test('Garden detection requires the canonical discriminator', () => {
   assert.equal(isSprigGardenFile(serializeGraph(createGraph())), true);
-  assert.equal(isSprigGardenFile('---\n{"title":"ordinary note"}\n---\nBody'), false);
+  assert.equal(
+    isSprigGardenFile('---\n{"title":"ordinary note"}\n---\nBody'),
+    false,
+  );
   assert.equal(isSprigGardenFile('Ordinary note'), false);
 });
 
 test('parseGraph rejects files without the Garden discriminator', () => {
   assert.throws(
-    () => parseGraph('---\n{"sprig":{"version":1,"id":"garden"}}\n---\n'),
+    () =>
+      parseGraph('---\n{"sprig":{"version":1,"id":"garden"}}\n---\n'),
     /not identified as a Sprig Garden/,
   );
 });
@@ -132,16 +163,26 @@ test('parseGraph rejects missing and unsupported format versions', () => {
   for (const version of [undefined, 0, 2, '1']) {
     const metadata = {
       'sprig-plugin': 'garden',
-      sprig: { id: base.id, ...(version === undefined ? {} : { version }) },
+      sprig: {
+        id: base.id,
+        ...(version === undefined ? {} : { version }),
+      },
     };
     const markdown = `---\n${JSON.stringify(metadata)}\n---\n`;
-    assert.throws(() => parseGraph(markdown), /unsupported Sprig data format version/);
+    assert.throws(
+      () => parseGraph(markdown),
+      /unsupported Sprig data format version/,
+    );
   }
 });
 
 test('parseGraph rejects missing Garden identity metadata', () => {
-  const markdown = '---\n{"sprig-plugin":"garden","sprig":{"version":1}}\n---\n';
-  assert.throws(() => parseGraph(markdown), /valid Sprig Garden identity metadata/);
+  const markdown =
+    '---\n{"sprig-plugin":"garden","sprig":{"version":1}}\n---\n';
+  assert.throws(
+    () => parseGraph(markdown),
+    /valid Sprig Garden identity metadata/,
+  );
 });
 
 test('parseGraph rejects duplicate thought IDs', () => {
@@ -149,7 +190,10 @@ test('parseGraph rejects duplicate thought IDs', () => {
     /"id":"child"/,
     '"id":"root"',
   );
-  assert.throws(() => parseGraph(markdown), /Duplicate thought ID: root/);
+  assert.throws(
+    () => parseGraph(markdown),
+    /Duplicate thought ID: root/,
+  );
 });
 
 test('parseGraph rejects an end marker without a beginning', () => {
@@ -157,7 +201,10 @@ test('parseGraph rejects an end marker without a beginning', () => {
     '<!-- {"sprig:thought:end":{}} -->',
     '<!-- {"sprig:thought:end":{}} -->\n<!-- {"sprig:thought:end":{}} -->',
   );
-  assert.throws(() => parseGraph(markdown), /end marker without a beginning/);
+  assert.throws(
+    () => parseGraph(markdown),
+    /end marker without a beginning/,
+  );
 });
 
 test('parseGraph rejects a thought block with no end marker', () => {
@@ -165,7 +212,10 @@ test('parseGraph rejects a thought block with no end marker', () => {
     '<!-- {"sprig:thought:end":{}} -->',
     '<!-- {"sprig:thought:unfinished":{}} -->',
   );
-  assert.throws(() => parseGraph(markdown), /missing its end marker/);
+  assert.throws(
+    () => parseGraph(markdown),
+    /missing its end marker/,
+  );
 });
 
 test('getNoteBody removes frontmatter and surrounding blank lines', () => {
