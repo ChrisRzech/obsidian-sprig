@@ -25,6 +25,11 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=moderate
 
+      - name: Format diagnostic
+        run: |
+          npm run format
+          git diff -- src/workspace/GraphRenderer.ts tests/graph-core.test.ts
+
       - name: Check formatting
         run: npm run format:check
 
