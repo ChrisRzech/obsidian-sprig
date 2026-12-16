@@ -284,6 +284,161 @@ export function calculateTreeLayout(
 }
 
 /**
+ * Calculate a hybrid layout that preserves the existing tree arrangement for
+ * ordinary branches, while repositioning multi-parent subtrees relative to all
+ * of their parents. Only the affected primary subtree is translated.
+ */
+export function calculateHybridGraphLayout(
+  graph: Graph,
+  nodeHeights: ReadonlyMap<string, number>,
+  horizontalGap = 180,
+  verticalGap = 36,
+  rootId?: string,
+  orientation: LayoutOrientation = graph.layoutOrientation ?? 'left-to-right',
+): Map<string, { x: number; y: number }> {
+  const positions = calculateTreeLayout(
+    graph,
+    nodeHeights,
+    horizontalGap,
+    verticalGap,
+    rootId,
+    orientation,
+  );
+  if (positions.size === 0) return positions;
+
+  const getHeight = (id: string): number => Math.max(120, nodeHeights.get(id) ?? 180);
+  const getPosition = (id: string): { x: number; y: number } | undefined =>
+    positions.get(id) ?? graph.nodes.get(id)?.position;
+  const depthOf = (thought: Thought): number => {
+    let depth = 0;
+    let current: Thought | undefined = thought;
+    const visited = new Set<string>();
+    while (current?.parentId && !visited.has(current.id)) {
+      visited.add(current.id);
+      current = graph.nodes.get(current.parentId);
+      depth++;
+    }
+    return depth;
+  };
+
+  const sharedThoughts = [...graph.nodes.values()]
+    .filter((thought) => positions.has(thought.id) && getParentIds(thought).length > 1)
+    .sort((a, b) => depthOf(a) - depthOf(b) || a.id.localeCompare(b.id));
+
+  const nodeIds = [...graph.nodes.keys()];
+  const clearance = 36;
+  const step = Math.max(48, verticalGap + 12);
+
+  for (const thought of sharedThoughts) {
+    const parentIds = getParentIds(thought);
+    const parents = parentIds
+      .map((id) => {
+        const position = getPosition(id);
+        return position ? { id, position, height: getHeight(id) } : undefined;
+      })
+      .filter(
+        (parent): parent is { id: string; position: { x: number; y: number }; height: number } =>
+          parent !== undefined,
+      );
+    if (parents.length !== parentIds.length) continue;
+
+    const current = positions.get(thought.id)!;
+    const thoughtHeight = getHeight(thought.id);
+    const desired =
+      orientation === 'top-to-bottom'
+        ? {
+            x:
+              parents.reduce((sum, parent) => sum + parent.position.x + 150, 0) /
+                parents.length -
+              150,
+            y: Math.max(...parents.map((parent) => parent.position.y + parent.height)) +
+              horizontalGap,
+          }
+        : {
+            x: Math.max(...parents.map((parent) => parent.position.x + 300)) + horizontalGap,
+            y:
+              parents.reduce(
+                (sum, parent) => sum + parent.position.y + parent.height / 2,
+                0,
+              ) /
+                parents.length -
+              thoughtHeight / 2,
+          };
+
+    const subtreeIds = new Set([
+      thought.id,
+      ...getDescendants(graph, thought.id)
+        .filter((descendant) => positions.has(descendant.id))
+        .map((descendant) => descendant.id),
+    ]);
+    const subtree = [...subtreeIds].map((id) => ({
+      id,
+      position: positions.get(id)!,
+      height: getHeight(id),
+    }));
+    const mainDelta =
+      orientation === 'top-to-bottom' ? desired.y - current.y : desired.x - current.x;
+    const desiredCross = orientation === 'top-to-bottom' ? desired.x : desired.y;
+
+    const countCollisions = (crossDelta: number): number => {
+      let collisions = 0;
+      for (const item of subtree) {
+        const moved =
+          orientation === 'top-to-bottom'
+            ? { x: item.position.x + crossDelta, y: item.position.y + mainDelta }
+            : { x: item.position.x + mainDelta, y: item.position.y + crossDelta };
+        for (const otherId of nodeIds) {
+          if (subtreeIds.has(otherId)) continue;
+          const other = getPosition(otherId);
+          if (!other) continue;
+          const otherHeight = getHeight(otherId);
+          const overlaps =
+            moved.x < other.x + 300 + clearance &&
+            moved.x + 300 + clearance > other.x &&
+            moved.y < other.y + otherHeight + clearance &&
+            moved.y + item.height + clearance > other.y;
+          if (overlaps) collisions++;
+        }
+      }
+      return collisions;
+    };
+
+    const currentCross = orientation === 'top-to-bottom' ? current.x : current.y;
+    let bestCross = desiredCross - currentCross;
+    let bestCollisions = Number.POSITIVE_INFINITY;
+    for (let offsetIndex = 0; offsetIndex <= 80; offsetIndex++) {
+      const offsets = offsetIndex === 0 ? [0] : [offsetIndex * step, -offsetIndex * step];
+      let foundClear = false;
+      for (const offset of offsets) {
+        const crossDelta = desiredCross - currentCross + offset;
+        const collisions = countCollisions(crossDelta);
+        if (collisions < bestCollisions) {
+          bestCollisions = collisions;
+          bestCross = crossDelta;
+        }
+        if (collisions === 0) {
+          bestCross = crossDelta;
+          foundClear = true;
+          break;
+        }
+      }
+      if (foundClear) break;
+    }
+
+    const deltaX = orientation === 'top-to-bottom' ? bestCross : mainDelta;
+    const deltaY = orientation === 'top-to-bottom' ? mainDelta : bestCross;
+    for (const item of subtree) {
+      positions.set(item.id, {
+        x: item.position.x + deltaX,
+        y: item.position.y + deltaY,
+      });
+    }
+  }
+
+  return positions;
+}
+
+/**
  * Calculate a deterministic top-to-bottom tree layout.
  *
  * Each subtree receives a horizontal band wide enough for its descendants.

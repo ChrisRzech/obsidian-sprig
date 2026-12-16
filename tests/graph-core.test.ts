@@ -4,6 +4,7 @@ import type { Graph } from '../src/graph/Graph';
 import { GraphHistory } from '../src/graph/GraphHistory';
 import {
   calculateTreeLayout,
+  calculateHybridGraphLayout,
   createCombinedThought,
   getParentIds,
   deleteAllChildren,
@@ -268,4 +269,72 @@ test('GraphHistory preserves additional parent relationships', () => {
   combined.additionalParentIds = [];
   assert.equal(history.undo(graph), true);
   assert.deepEqual(graph.nodes.get(combined.id)?.additionalParentIds, ['child-b']);
+});
+
+test('hybrid layout preserves the existing tree layout when no thought has multiple parents', () => {
+  const graph = createGraph();
+  const heights = new Map([
+    ['root', 140],
+    ['child-a', 120],
+    ['child-b', 120],
+    ['grandchild', 120],
+  ]);
+  assert.deepEqual(
+    calculateHybridGraphLayout(graph, heights),
+    calculateTreeLayout(graph, heights),
+  );
+});
+
+test('hybrid layout places a multi-parent thought after all parents without overlapping other nodes', () => {
+  const graph = createGraph();
+  const combined = createCombinedThought(graph, ['child-a', 'child-b'])!;
+  const heights = new Map([...graph.nodes.keys()].map((id) => [id, 140]));
+  const positions = calculateHybridGraphLayout(graph, heights);
+  const combinedPosition = positions.get(combined.id)!;
+  const parentEnd = Math.max(
+    ...getParentIds(combined).map((id) => positions.get(id)!.x + 300),
+  );
+
+  assert.ok(combinedPosition.x >= parentEnd + 180);
+  for (const [id, position] of positions) {
+    if (id === combined.id) continue;
+    const otherHeight = heights.get(id) ?? 180;
+    const overlaps =
+      combinedPosition.x < position.x + 300 &&
+      combinedPosition.x + 300 > position.x &&
+      combinedPosition.y < position.y + otherHeight &&
+      combinedPosition.y + 140 > position.y;
+    assert.equal(overlaps, false, `combined thought overlaps ${id}`);
+  }
+});
+
+test('hybrid layout translates a multi-parent thought and its primary descendants together', () => {
+  const graph = createGraph();
+  const combined = createCombinedThought(graph, ['child-a', 'child-b'])!;
+  const descendant = thought('combined-child', combined.id, combined.position.x + 480, combined.position.y);
+  graph.nodes.set(descendant.id, descendant);
+  const heights = new Map([...graph.nodes.keys()].map((id) => [id, 140]));
+  const positions = calculateHybridGraphLayout(graph, heights);
+
+  assert.equal(
+    positions.get(descendant.id)!.x - positions.get(combined.id)!.x,
+    480,
+  );
+  assert.equal(
+    positions.get(descendant.id)!.y - positions.get(combined.id)!.y,
+    0,
+  );
+});
+
+test('hybrid layout supports top-to-bottom Gardens with multiple parents', () => {
+  const graph = createGraph();
+  graph.layoutOrientation = 'top-to-bottom';
+  const combined = createCombinedThought(graph, ['child-a', 'child-b'])!;
+  const heights = new Map([...graph.nodes.keys()].map((id) => [id, 140]));
+  const positions = calculateHybridGraphLayout(graph, heights);
+  const parentEnd = Math.max(
+    ...getParentIds(combined).map((id) => positions.get(id)!.y + (heights.get(id) ?? 180)),
+  );
+
+  assert.ok(positions.get(combined.id)!.y >= parentEnd + 180);
 });

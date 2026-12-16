@@ -14,7 +14,7 @@ import {
   reparentThought,
   getDescendants,
   deleteAllChildren,
-  calculateTreeLayout,
+  calculateHybridGraphLayout,
 } from '../graph/GraphOperations';
 
 const NODE_WIDTH = 300;
@@ -350,7 +350,7 @@ export class GraphRenderer {
       if (id) heights.set(id, node.offsetHeight);
     });
 
-    const positions = calculateTreeLayout(this.graph, heights);
+    const positions = calculateHybridGraphLayout(this.graph, heights);
     if (
       [...positions].some(([id, position]) => {
         const current = this.graph?.nodes.get(id)?.position;
@@ -388,7 +388,7 @@ export class GraphRenderer {
     });
     this.history.record(this.graph);
     this.graph.layoutOrientation = target;
-    const positions = calculateTreeLayout(this.graph, heights, 180, 36, undefined, target);
+    const positions = calculateHybridGraphLayout(this.graph, heights, 180, 36, undefined, target);
     for (const [id, position] of positions) {
       const thought = this.graph.nodes.get(id);
       if (thought) thought.position = position;
@@ -1061,7 +1061,7 @@ export class GraphRenderer {
 
     // The selected thought stays exactly where it is. Only its descendants
     // receive new positions, following the Garden's selected orientation.
-    const positions = calculateTreeLayout(
+    const positions = calculateHybridGraphLayout(
       this.graph,
       heights,
       180,
