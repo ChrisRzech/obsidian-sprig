@@ -351,7 +351,8 @@ export function calculateHybridGraphLayout(
               parents.reduce((sum, parent) => sum + parent.position.x + 150, 0) /
                 parents.length -
               150,
-            y: Math.max(...parents.map((parent) => parent.position.y + parent.height)) +
+            y:
+              Math.max(...parents.map((parent) => parent.position.y + parent.height)) +
               horizontalGap,
           }
         : {
@@ -407,7 +408,8 @@ export function calculateHybridGraphLayout(
     let bestCross = desiredCross - currentCross;
     let bestCollisions = Number.POSITIVE_INFINITY;
     for (let offsetIndex = 0; offsetIndex <= 80; offsetIndex++) {
-      const offsets = offsetIndex === 0 ? [0] : [offsetIndex * step, -offsetIndex * step];
+      const offsets =
+        offsetIndex === 0 ? [0] : [offsetIndex * step, -offsetIndex * step];
       let foundClear = false;
       for (const offset of offsets) {
         const crossDelta = desiredCross - currentCross + offset;
