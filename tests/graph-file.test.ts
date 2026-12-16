@@ -85,7 +85,7 @@ function frontmatter(markdown: string): Record<string, unknown> {
   return JSON.parse(match[1]) as Record<string, unknown>;
 }
 
-test('serializeGraph preserves canonical metadata and existing frontmatter', () => {
+test('serializeGraph preserves metadata', () => {
   const graph = createGraph();
   const markdown = serializeGraph(graph, {
     title: 'Planning notes',
@@ -112,10 +112,7 @@ test('serializeGraph and parseGraph preserve the graph on round-trip', () => {
 
   assert.equal(parsed.id, original.id);
   assert.equal(parsed.layoutOrientation, original.layoutOrientation);
-  assert.deepEqual(
-    [...parsed.nodes.entries()],
-    [...original.nodes.entries()],
-  );
+  assert.deepEqual([...parsed.nodes.entries()], [...original.nodes.entries()]);
 });
 
 test('parseGraph ignores thought markers inside fenced code blocks', () => {
