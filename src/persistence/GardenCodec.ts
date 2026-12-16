@@ -51,10 +51,7 @@ export function serializeThoughtBlocks(graph: Graph): string {
   return lines.join('\n');
 }
 
-export function parseGardenData(
-  markdown: string,
-  frontmatter: unknown,
-): Graph {
+export function parseGardenData(markdown: string, frontmatter: unknown): Graph {
   if (!isSprigGardenFrontmatter(frontmatter)) {
     throw new Error('This file is not identified as a Sprig Garden.');
   }
@@ -131,7 +128,6 @@ export function parseGardenData(
   }
 
   if (current) throw new Error('A thought block is missing its end marker.');
-  const orientation =
-    metadata.orientation === 'top-to-bottom' ? 'top-to-bottom' : 'left-to-right';
+  const orientation = metadata.orientation === 'top-to-bottom' ? 'top-to-bottom' : 'left-to-right';
   return { id: graphId, nodes, layoutOrientation: orientation };
 }
