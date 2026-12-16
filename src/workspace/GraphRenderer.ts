@@ -1072,7 +1072,9 @@ export class GraphRenderer {
     this.updateMoveTargetStyles();
     if (this.viewport && !this.viewport.querySelector('.sprig-move-prompt')) {
       const prompt = this.viewport.createDiv({ cls: 'sprig-move-prompt' });
-      prompt.createSpan({ text: 'Choose a highlighted thought as the new parent. Press Escape to cancel.' });
+      prompt.createSpan({
+        text: 'Choose a highlighted thought as the new parent. Press Escape to cancel.',
+      });
       const cancel = prompt.createEl('button', {
         text: 'Cancel',
         attr: { type: 'button', 'aria-label': 'Cancel moving thought' },
