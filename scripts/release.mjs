@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
@@ -24,7 +24,9 @@ function fail(message) {
 
 function parseVersion(value) {
   if (!VERSION_PATTERN.test(value)) {
-    fail(`"${value}" is not a supported release version. Use stable MAJOR.MINOR.PATCH (for example, 0.2.0).`);
+    fail(
+      `"${value}" is not a supported release version. Use stable MAJOR.MINOR.PATCH (for example, 0.2.0).`,
+    );
   }
   return value.split('.').map(Number);
 }
@@ -51,11 +53,16 @@ function serializeJson(value) {
 }
 
 function remoteTagExists(tag) {
-  try {
-    return Boolean(git(['ls-remote', '--exit-code', '--tags', 'origin', `refs/tags/${tag}`], { quiet: true }));
-  } catch {
-    return false;
-  }
+  const result = spawnSync(
+    'git',
+    ['ls-remote', '--exit-code', '--tags', 'origin', `refs/tags/${tag}`],
+    { cwd: ROOT, encoding: 'utf8' },
+  );
+
+  if (result.status === 0) return Boolean(result.stdout.trim());
+  if (result.status === 2) return false;
+
+  fail(`could not check remote tag availability: ${result.stderr.trim()}`);
 }
 
 async function confirm(message) {
@@ -87,7 +94,11 @@ const status = git(['status', '--porcelain', '--untracked-files=all'], { quiet: 
 if (status) fail('the working tree is not clean. Commit, stash, or remove all changes first.');
 
 const branch = git(['branch', '--show-current'], { quiet: true });
-if (branch !== 'trunk') fail(`the current branch is "${branch || '(detached HEAD)'}"; releases must be prepared from trunk.`);
+if (branch !== 'trunk') {
+  fail(
+    `the current branch is "${branch || '(detached HEAD)'}"; releases must be prepared from trunk.`,
+  );
+}
 
 console.log('Fetching remote refs and checking trunk synchronization...');
 git(['fetch']);
@@ -139,7 +150,10 @@ if (dryRun) {
   process.exit(0);
 }
 
-if (!assumeYes && !(await confirm('\nProceed with this release preparation?'))) {
+if (
+  !assumeYes &&
+  !(await confirm('\nProceed with this release preparation?'))
+) {
   console.log('Cancelled. No files or Git refs were changed.');
   process.exit(0);
 }
@@ -163,4 +177,6 @@ try {
 }
 
 console.log(`\nRelease ${version} was tagged and pushed successfully.`);
-console.log(`GitHub Actions: https://github.com/ChrisRzech/sprig/actions/workflows/release.yml`);
+console.log(
+  'GitHub Actions: https://github.com/ChrisRzech/sprig/actions/workflows/release.yml',
+);
