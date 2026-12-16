@@ -376,16 +376,19 @@ test('A* edge routing supports vertical and reversed connections', () => {
   assert.deepEqual(route[route.length - 1], { x: 100, y: 0 });
 });
 
-test('curved SVG routes preserve endpoints and use broad cubic bends', () => {
+test('curved SVG routes use continuous cubic transitions into both endpoints', () => {
   const path = buildCurvedRoutePath([
     { x: 0, y: 0 },
-    { x: 100, y: 0 },
-    { x: 100, y: 100 },
+    { x: 32, y: 0 },
+    { x: 120, y: 0 },
+    { x: 168, y: 0 },
+    { x: 200, y: 0 },
   ]);
 
   assert.ok(path.startsWith('M 0 0'));
-  assert.ok(path.includes(' C '));
-  assert.ok(path.endsWith('L 100 100'));
+  assert.equal((path.match(/ C /g) ?? []).length, 2);
+  assert.ok(path.endsWith('200 0'));
+  assert.equal(path.includes('L 200 0'), false);
 });
 
 

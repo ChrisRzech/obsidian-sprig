@@ -214,13 +214,51 @@ export function routeAroundObstacles(
   return simplified;
 }
 
-/** Convert an obstacle-aware route into a smooth SVG curve with broad, cubic bends. */
+/** Convert an obstacle-aware route into a smooth SVG curve with flowing endpoint transitions. */
 export function buildCurvedRoutePath(points: readonly EdgePoint[], radius = 44): string {
   if (points.length === 0) return '';
   let path = `M ${points[0].x} ${points[0].y}`;
   if (points.length === 1) return path;
+  if (points.length === 2) return `M ${points[0].x} ${points[0].y} L ${points[1].x} ${points[1].y}`;
 
-  for (let index = 1; index < points.length - 1; index++) {
+  const direction = (from: EdgePoint, to: EdgePoint): EdgePoint => {
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    return { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
+  };
+  const offset = (point: EdgePoint, vector: EdgePoint, distance: number): EdgePoint => ({
+    x: point.x + vector.x * distance,
+    y: point.y + vector.y * distance,
+  });
+
+  // Consume the source lead-in as the first half of a cubic transition. This
+  // avoids a short straight stub followed by a separately rounded corner.
+  if (points.length === 3) {
+    const startDirection = direction(points[0], points[1]);
+    const endDirection = direction(points[2], points[1]);
+    const handle = Math.min(radius, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y),
+      Math.hypot(points[2].x - points[1].x, points[2].y - points[1].y));
+    const control1 = offset(points[0], startDirection, handle);
+    const control2 = offset(points[2], endDirection, handle);
+    return `${path} C ${control1.x} ${control1.y}, ${control2.x} ${control2.y}, ${points[2].x} ${points[2].y}`;
+  }
+
+  const first = points[0];
+  const firstLead = points[1];
+  const firstNext = points[2];
+  const firstDirection = direction(first, firstLead);
+  const firstOutgoing = direction(firstLead, firstNext);
+  const firstLength = Math.hypot(firstLead.x - first.x, firstLead.y - first.y);
+  const firstNextLength = Math.hypot(firstNext.x - firstLead.x, firstNext.y - firstLead.y);
+  const firstRounding = Math.min(radius, firstLength, firstNextLength / 2);
+  const firstExit = offset(firstLead, firstOutgoing, firstRounding);
+  const firstHandle = Math.min(firstLength, firstRounding) * 0.9;
+  const firstControl1 = offset(first, firstDirection, firstHandle);
+  const firstControl2 = offset(firstExit, firstOutgoing, -firstHandle);
+  path += ` C ${firstControl1.x} ${firstControl1.y}, ${firstControl2.x} ${firstControl2.y}, ${firstExit.x} ${firstExit.y}`;
+
+  // Smooth only the interior obstacle-avoidance turns. The long spans between
+  // these transitions remain straight instead of accumulating tiny bends.
+  for (let index = 2; index < points.length - 2; index++) {
     const before = points[index - 1];
     const corner = points[index];
     const after = points[index + 1];
@@ -228,35 +266,31 @@ export function buildCurvedRoutePath(points: readonly EdgePoint[], radius = 44):
     const outgoingLength = Math.hypot(after.x - corner.x, after.y - corner.y);
     const rounding = Math.min(radius, incomingLength / 2, outgoingLength / 2);
     if (rounding <= 0) continue;
-    const incoming = {
-      x: corner.x - ((corner.x - before.x) / incomingLength) * rounding,
-      y: corner.y - ((corner.y - before.y) / incomingLength) * rounding,
-    };
-    const outgoing = {
-      x: corner.x + ((after.x - corner.x) / outgoingLength) * rounding,
-      y: corner.y + ((after.y - corner.y) / outgoingLength) * rounding,
-    };
-    const incomingDirection = {
-      x: (corner.x - before.x) / incomingLength,
-      y: (corner.y - before.y) / incomingLength,
-    };
-    const outgoingDirection = {
-      x: (after.x - corner.x) / outgoingLength,
-      y: (after.y - corner.y) / outgoingLength,
-    };
+    const incomingDirection = direction(before, corner);
+    const outgoingDirection = direction(corner, after);
+    const incoming = offset(corner, incomingDirection, -rounding);
+    const outgoing = offset(corner, outgoingDirection, rounding);
     const handle = rounding * 0.5522847498;
-    const control1 = {
-      x: incoming.x + incomingDirection.x * handle,
-      y: incoming.y + incomingDirection.y * handle,
-    };
-    const control2 = {
-      x: outgoing.x - outgoingDirection.x * handle,
-      y: outgoing.y - outgoingDirection.y * handle,
-    };
+    const control1 = offset(incoming, incomingDirection, handle);
+    const control2 = offset(outgoing, outgoingDirection, -handle);
     path += ` L ${incoming.x} ${incoming.y} C ${control1.x} ${control1.y}, ${control2.x} ${control2.y}, ${outgoing.x} ${outgoing.y}`;
   }
 
+  // Finish with a cubic that reaches the destination edge itself. Its final
+  // tangent follows the node's outward normal, so there is no rounded-corner
+  // artifact followed by a short straight segment into the node.
   const last = points[points.length - 1];
-  path += ` L ${last.x} ${last.y}`;
+  const endLead = points[points.length - 2];
+  const beforeEndLead = points[points.length - 3];
+  const endIncoming = direction(beforeEndLead, endLead);
+  const endDirection = direction(endLead, last);
+  const endIncomingLength = Math.hypot(endLead.x - beforeEndLead.x, endLead.y - beforeEndLead.y);
+  const endLength = Math.hypot(last.x - endLead.x, last.y - endLead.y);
+  const endRounding = Math.min(radius, endIncomingLength / 2, endLength);
+  const endEntry = offset(endLead, endIncoming, -endRounding);
+  const endHandle = Math.min(endLength, endRounding) * 0.9;
+  const endControl1 = offset(endEntry, endIncoming, endHandle);
+  const endControl2 = offset(last, endDirection, -endHandle);
+  path += ` L ${endEntry.x} ${endEntry.y} C ${endControl1.x} ${endControl1.y}, ${endControl2.x} ${endControl2.y}, ${last.x} ${last.y}`;
   return path;
 }
