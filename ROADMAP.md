@@ -187,7 +187,9 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 ## Active work
 
-No implementation items are currently scheduled. Deferred research remains listed below; new feature work should be prioritized with the user before implementation.
+- **Delete key for selected thoughts — In progress.** Pressing Delete while the Garden is active deletes selected non-root thoughts using the existing undoable multi-node deletion operation. Ignore the shortcut while focus is in an editor, search field, or other editable control; preserve root protection and selection-clearing behavior. Verify in Obsidian before marking complete.
+
+Deferred research remains listed below; prioritize any additional feature work with the user before implementation.
 
 ## Post-milestone completed enhancements
 
