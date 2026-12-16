@@ -4,7 +4,6 @@ import type { Graph, LayoutOrientation } from '../graph/Graph';
 import { THOUGHT_OUTLINE_COLORS, type ThoughtOutlineColor } from '../graph/Thought';
 import type { Thought } from '../graph/Thought';
 import { GraphHistory, type GraphSnapshot } from '../graph/GraphHistory';
-import { buildCurvedRoutePath, routeAroundObstacles } from '../graph/EdgeRouting';
 import {
   validateGraph,
   createChild,
@@ -1344,66 +1343,32 @@ export class GraphRenderer {
       const id = node.dataset.thoughtId;
       if (id) nodeHeights.set(id, node.offsetHeight);
     });
-    const obstacles = [...this.graph.nodes.values()].map((thought) => ({
-      id: thought.id,
-      x: thought.position.x + this.offsetX,
-      y: thought.position.y + this.offsetY,
-      width: NODE_WIDTH,
-      height: nodeHeights.get(thought.id) ?? 180,
-    }));
 
     for (const thought of this.graph.nodes.values()) {
       const thoughtHeight = nodeHeights.get(thought.id);
       if (thoughtHeight === undefined) continue;
+
       for (const parentId of getParentIds(thought)) {
         const parent = this.graph.nodes.get(parentId);
         if (!parent) continue;
+
         const parentHeight = nodeHeights.get(parent.id);
         if (parentHeight === undefined) continue;
 
         const vertical = this.graph.layoutOrientation === 'top-to-bottom';
-        const forward = vertical
-          ? thought.position.y + thoughtHeight / 2 >= parent.position.y + parentHeight / 2
-          : thought.position.x + NODE_WIDTH / 2 >= parent.position.x + NODE_WIDTH / 2;
-        const start = {
-          x:
-            parent.position.x +
-            this.offsetX +
-            (vertical ? NODE_WIDTH / 2 : forward ? NODE_WIDTH : 0),
-          y:
-            parent.position.y +
-            this.offsetY +
-            (vertical ? (forward ? parentHeight : 0) : parentHeight / 2),
-        };
-        const end = {
-          x:
-            thought.position.x +
-            this.offsetX +
-            (vertical ? NODE_WIDTH / 2 : forward ? 0 : NODE_WIDTH),
-          y:
-            thought.position.y +
-            this.offsetY +
-            (vertical ? (forward ? 0 : thoughtHeight) : thoughtHeight / 2),
-        };
-        const leadDistance = 32;
-        const startLead = {
-          x: start.x + (vertical ? 0 : forward ? leadDistance : -leadDistance),
-          y: start.y + (vertical ? (forward ? leadDistance : -leadDistance) : 0),
-        };
-        const endLead = {
-          x: end.x + (vertical ? 0 : forward ? -leadDistance : leadDistance),
-          y: end.y + (vertical ? (forward ? -leadDistance : leadDistance) : 0),
-        };
-        const routed = routeAroundObstacles(
-          startLead,
-          endLead,
-          obstacles.filter((obstacle) => obstacle.id !== parent.id && obstacle.id !== thought.id),
-          24,
-          44,
-        );
-        const route = [start, ...routed, end];
+        const x1 = parent.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : NODE_WIDTH);
+        const y1 = parent.position.y + this.offsetY + (vertical ? parentHeight : parentHeight / 2);
+        const x2 = thought.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : 0);
+        const y2 = thought.position.y + this.offsetY + (vertical ? 0 : thoughtHeight / 2);
+        const curve = Math.max(45, Math.abs(vertical ? y2 - y1 : x2 - x1) * 0.45);
+
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', buildCurvedRoutePath(route));
+        path.setAttribute(
+          'd',
+          vertical
+            ? `M ${x1} ${y1} C ${x1} ${y1 + curve}, ${x2} ${y2 - curve}, ${x2} ${y2}`
+            : `M ${x1} ${y1} C ${x1 + curve} ${y1}, ${x2 - curve} ${y2}, ${x2} ${y2}`,
+        );
         path.classList.add('sprig-edge');
         this.svg.appendChild(path);
       }
