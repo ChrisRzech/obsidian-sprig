@@ -9,6 +9,15 @@ export function getChildren(graph: Graph, parentId: string): Thought[] {
   return [...graph.nodes.values()].filter((t) => t.parentId === parentId);
 }
 
+export function getParentIds(thought: Thought): string[] {
+  return thought.parentId === null
+    ? []
+    : [
+        thought.parentId,
+        ...(thought.additionalParentIds ?? []).filter((id) => id !== thought.parentId),
+      ];
+}
+
 export function getDescendants(graph: Graph, parentId: string): Thought[] {
   const descendants: Thought[] = [];
   const visited = new Set<string>([parentId]);
@@ -37,23 +46,40 @@ export function validateGraph(graph: Graph): string[] {
   if (roots.length !== 1) errors.push(`Expected exactly one root thought; found ${roots.length}.`);
   for (const [key, t] of graph.nodes) {
     if (key !== t.id) errors.push(`Map key does not match thought ID ${t.id}.`);
-    if (t.parentId !== null && !graph.nodes.has(t.parentId))
-      errors.push(`Thought ${t.id} references missing parent ${t.parentId}.`);
+    for (const parentId of getParentIds(t)) {
+      if (!graph.nodes.has(parentId)) {
+        errors.push(`Thought ${t.id} references missing parent ${parentId}.`);
+      }
+      if (parentId === t.id) {
+        errors.push(`Thought ${t.id} cannot be its own parent.`);
+      }
+    }
+    if (
+      t.additionalParentIds &&
+      new Set(t.additionalParentIds).size !== t.additionalParentIds.length
+    ) {
+      errors.push(`Thought ${t.id} contains duplicate parent references.`);
+    }
     if (!Number.isFinite(t.position.x) || !Number.isFinite(t.position.y))
       errors.push(`Thought ${t.id} has an invalid position.`);
   }
-  for (const t of graph.nodes.values()) {
-    const seen = new Set<string>();
-    let current: Thought | undefined = t;
-    while (current) {
-      if (seen.has(current.id)) {
-        errors.push(`Cycle detected involving thought ${current.id}.`);
-        break;
-      }
-      seen.add(current.id);
-      current = current.parentId ? graph.nodes.get(current.parentId) : undefined;
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (thought: Thought): void => {
+    if (visiting.has(thought.id)) {
+      errors.push(`Cycle detected involving thought ${thought.id}.`);
+      return;
     }
-  }
+    if (visited.has(thought.id)) return;
+    visiting.add(thought.id);
+    for (const parentId of getParentIds(thought)) {
+      const parent = graph.nodes.get(parentId);
+      if (parent) visit(parent);
+    }
+    visiting.delete(thought.id);
+    visited.add(thought.id);
+  };
+  for (const thought of graph.nodes.values()) visit(thought);
   return [...new Set(errors)];
 }
 
@@ -77,8 +103,42 @@ export function createChild(graph: Graph, parent: Thought): Thought {
   return child;
 }
 
+export function createCombinedThought(graph: Graph, parentIds: string[]): Thought | undefined {
+  const uniqueIds = [...new Set(parentIds)].filter((id) => graph.nodes.has(id));
+  if (uniqueIds.length < 2) return undefined;
+  const parents = uniqueIds.map((id) => graph.nodes.get(id)!);
+  const primary = parents[0];
+  const averageY = parents.reduce((sum, parent) => sum + parent.position.y, 0) / parents.length;
+  const thought: Thought = {
+    id: crypto.randomUUID(),
+    parentId: primary.id,
+    additionalParentIds: uniqueIds.slice(1),
+    position:
+      graph.layoutOrientation === 'top-to-bottom'
+        ? {
+            x: parents.reduce((sum, parent) => sum + parent.position.x, 0) / parents.length,
+            y: Math.max(...parents.map((parent) => parent.position.y)) + 240,
+          }
+        : { x: Math.max(...parents.map((parent) => parent.position.x)) + 420, y: averageY },
+    content: '',
+  };
+  graph.nodes.set(thought.id, thought);
+  return thought;
+}
+
 export function deleteThought(graph: Graph, thought: Thought): void {
-  for (const child of getChildren(graph, thought.id)) child.parentId = thought.parentId;
+  for (const child of graph.nodes.values()) {
+    if (child.id === thought.id) continue;
+    if (child.parentId === thought.id) {
+      const replacement = (child.additionalParentIds ?? []).find((id) => id !== thought.id);
+      child.parentId = replacement ?? thought.parentId;
+      child.additionalParentIds = (child.additionalParentIds ?? []).filter(
+        (id) => id !== thought.id && id !== child.parentId,
+      );
+    } else if (child.additionalParentIds?.includes(thought.id)) {
+      child.additionalParentIds = child.additionalParentIds.filter((id) => id !== thought.id);
+    }
+  }
   graph.nodes.delete(thought.id);
 }
 
@@ -98,12 +158,15 @@ export function deleteThoughts(graph: Graph, thoughtIds: Iterable<string>): numb
 
   for (const thought of graph.nodes.values()) {
     if (idsToDelete.has(thought.id)) continue;
-
+    const additional = (thought.additionalParentIds ?? []).filter((id) => !idsToDelete.has(id));
     let parentId = thought.parentId;
     while (parentId !== null && idsToDelete.has(parentId)) {
       parentId = graph.nodes.get(parentId)?.parentId ?? null;
     }
-    if (thought.parentId !== parentId) thought.parentId = parentId;
+    if (parentId === null && additional.length) parentId = additional.shift()!;
+    thought.parentId = parentId;
+    thought.additionalParentIds = additional.filter((id) => id !== parentId);
+    if (!thought.additionalParentIds.length) delete thought.additionalParentIds;
   }
 
   for (const id of idsToDelete) graph.nodes.delete(id);
@@ -219,6 +282,159 @@ export function calculateTreeLayout(
   place(root, 0, 0);
   return positions;
 }
+
+/**
+ * Calculate a hybrid layout that preserves the existing tree arrangement for
+ * ordinary branches, while repositioning multi-parent subtrees relative to all
+ * of their parents. Only the affected primary subtree is translated.
+ */
+export const calculateHybridGraphLayout = (
+  graph: Graph,
+  nodeHeights: ReadonlyMap<string, number>,
+  horizontalGap = 180,
+  verticalGap = 36,
+  rootId?: string,
+  orientation: LayoutOrientation = graph.layoutOrientation ?? 'left-to-right',
+): Map<string, { x: number; y: number }> => {
+  const positions = calculateTreeLayout(
+    graph,
+    nodeHeights,
+    horizontalGap,
+    verticalGap,
+    rootId,
+    orientation,
+  );
+  if (positions.size === 0) return positions;
+
+  const getHeight = (id: string): number => Math.max(120, nodeHeights.get(id) ?? 180);
+  const getPosition = (id: string): { x: number; y: number } | undefined =>
+    positions.get(id) ?? graph.nodes.get(id)?.position;
+  const depthOf = (thought: Thought): number => {
+    let depth = 0;
+    let current: Thought | undefined = thought;
+    const visited = new Set<string>();
+    while (current?.parentId && !visited.has(current.id)) {
+      visited.add(current.id);
+      current = graph.nodes.get(current.parentId);
+      depth++;
+    }
+    return depth;
+  };
+
+  const sharedThoughts = [...graph.nodes.values()]
+    .filter((thought) => positions.has(thought.id) && getParentIds(thought).length > 1)
+    .sort((a, b) => depthOf(a) - depthOf(b) || a.id.localeCompare(b.id));
+
+  const nodeIds = [...graph.nodes.keys()];
+  const clearance = 36;
+  const step = Math.max(48, verticalGap + 12);
+
+  for (const thought of sharedThoughts) {
+    const parentIds = getParentIds(thought);
+    const parents = parentIds
+      .map((id) => {
+        const position = getPosition(id);
+        return position ? { id, position, height: getHeight(id) } : undefined;
+      })
+      .filter(
+        (parent): parent is { id: string; position: { x: number; y: number }; height: number } =>
+          parent !== undefined,
+      );
+    if (parents.length !== parentIds.length) continue;
+
+    const current = positions.get(thought.id)!;
+    const thoughtHeight = getHeight(thought.id);
+    // prettier-ignore
+    const desired =
+      orientation === 'top-to-bottom'
+        ? {
+            x:
+              parents.reduce((sum, parent) => sum + parent.position.x + 150, 0) / parents.length -
+                150,
+            y:
+              Math.max(...parents.map((parent) => parent.position.y + parent.height)) +
+              horizontalGap,
+          }
+        : {
+            x: Math.max(...parents.map((parent) => parent.position.x + 300)) + horizontalGap,
+            y:
+              parents.reduce((sum, parent) => sum + parent.position.y + parent.height / 2, 0) /
+                parents.length -
+                thoughtHeight / 2,
+          };
+
+    const subtreeIds = new Set([
+      thought.id,
+      ...getDescendants(graph, thought.id)
+        .filter((descendant) => positions.has(descendant.id))
+        .map((descendant) => descendant.id),
+    ]);
+    const subtree = [...subtreeIds].map((id) => ({
+      id,
+      position: positions.get(id)!,
+      height: getHeight(id),
+    }));
+    const mainDelta =
+      orientation === 'top-to-bottom' ? desired.y - current.y : desired.x - current.x;
+    const desiredCross = orientation === 'top-to-bottom' ? desired.x : desired.y;
+
+    const countCollisions = (crossDelta: number): number => {
+      let collisions = 0;
+      for (const item of subtree) {
+        const moved =
+          orientation === 'top-to-bottom'
+            ? { x: item.position.x + crossDelta, y: item.position.y + mainDelta }
+            : { x: item.position.x + mainDelta, y: item.position.y + crossDelta };
+        for (const otherId of nodeIds) {
+          if (subtreeIds.has(otherId)) continue;
+          const other = getPosition(otherId);
+          if (!other) continue;
+          const otherHeight = getHeight(otherId);
+          const overlaps =
+            moved.x < other.x + 300 + clearance &&
+            moved.x + 300 + clearance > other.x &&
+            moved.y < other.y + otherHeight + clearance &&
+            moved.y + item.height + clearance > other.y;
+          if (overlaps) collisions++;
+        }
+      }
+      return collisions;
+    };
+
+    const currentCross = orientation === 'top-to-bottom' ? current.x : current.y;
+    let bestCross = desiredCross - currentCross;
+    let bestCollisions = Number.POSITIVE_INFINITY;
+    for (let offsetIndex = 0; offsetIndex <= 80; offsetIndex++) {
+      const offsets = offsetIndex === 0 ? [0] : [offsetIndex * step, -offsetIndex * step];
+      let foundClear = false;
+      for (const offset of offsets) {
+        const crossDelta = desiredCross - currentCross + offset;
+        const collisions = countCollisions(crossDelta);
+        if (collisions < bestCollisions) {
+          bestCollisions = collisions;
+          bestCross = crossDelta;
+        }
+        if (collisions === 0) {
+          bestCross = crossDelta;
+          foundClear = true;
+          break;
+        }
+      }
+      if (foundClear) break;
+    }
+
+    const deltaX = orientation === 'top-to-bottom' ? bestCross : mainDelta;
+    const deltaY = orientation === 'top-to-bottom' ? mainDelta : bestCross;
+    for (const item of subtree) {
+      positions.set(item.id, {
+        x: item.position.x + deltaX,
+        y: item.position.y + deltaY,
+      });
+    }
+  }
+
+  return positions;
+};
 
 /**
  * Calculate a deterministic top-to-bottom tree layout.

@@ -18,6 +18,7 @@ function cloneThought(thought: Thought): Thought {
   return {
     id: thought.id,
     parentId: thought.parentId,
+    additionalParentIds: thought.additionalParentIds ? [...thought.additionalParentIds] : undefined,
     position: { x: thought.position.x, y: thought.position.y },
     content: thought.content,
     outlineColor: thought.outlineColor,

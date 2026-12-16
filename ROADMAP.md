@@ -17,7 +17,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Thought content is real selectable and editable text, not a rasterized image.
 - Existing thoughts can enter edit mode through the explicit Edit action or by double-clicking the thought card; a single click or drag over the body must not enter edit mode.
 - Existing thoughts support both the explicit Edit action and double-click-to-edit. Edits save automatically when the editor loses focus; Escape cancels the current uncommitted edit. New thoughts enter edit mode immediately.
-- Creating a child from a node-local plus button places it to the right of its parent, spaces siblings, and immediately enters editing mode as a direct capture action.
+- Creating a branch from a node-local plus button places it to the right of its parent, spaces siblings, and immediately enters editing mode. If multiple thoughts are selected and Create branch is invoked on one of those selected thoughts, the new thought uses the entire selection as equal parents; invoking it on an unselected thought creates a normal single-parent branch.
 - Nodes grow to accommodate content within reasonable layout limits.
 - Nodes can be freely repositioned; positions persist.
 - Automatic layout supports left-to-right (default) and top-to-bottom orientations, selected through a workspace toggle and persisted per Garden.
@@ -41,7 +41,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Garden metadata is standardized: `sprig-plugin: garden` is the required file discriminator; `sprig.version` is the required data-format version; `sprig.id` is the stable Garden identifier.
 - New Garden files use data-format version 1. Files must declare a supported version; unsupported or missing versions are rejected with a clear error instead of being interpreted as version 1.
 - Future format changes must preserve compatibility with version 1 where possible. If a future change cannot remain compatible, it must use an explicit, deliberate migration rather than silently reinterpret existing data.
-- Initial graph structure has exactly one root and one parent per non-root thought. Multiple-parent thoughts are deferred.
+- Gardens retain one root. Thoughts may have multiple incoming parent connections; the first parent remains the layout/branch parent for this initial prototype, while additional parents render as equivalent connections. Existing version-1 Garden files remain compatible.
 
 ## Milestones
 
@@ -203,7 +203,7 @@ No implementation items are currently scheduled. Deferred research remains liste
 ## Deferred backlog
 
 - **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
-- **Multiple-parent thoughts — Research / future.** Not part of the initial graph model.
+- **Multiple-parent thoughts — Initial prototype in progress.** Create a new thought connected to two or more selected thoughts. All incoming connections render identically. The node-local Create branch action is selection-aware: invoking it on a selected thought uses the full selection as equal parents, while invoking it on an unselected thought creates a normal child. There is no separate workspace toolbar action for combining thoughts. Automatic organization uses a hybrid layout: ordinary branches retain the existing tree arrangement, while a multiple-parent thought and its primary descendants are repositioned together relative to all parents, with collision avoidance against unrelated nodes. Connections use the original smooth cubic Bézier curves, with the same simple directional control-point calculation used before the routing experiment. The curve is drawn directly from the center of the source node edge to the center of the destination node edge; no obstacle routing, lead-in segments, waypoint rounding, or straight stubs are added. The primary-versus-remembered (dotted-line) distinction is deferred.
 
 ## Proposed enhancements
 
