@@ -274,13 +274,13 @@ test('GraphHistory preserves additional parent relationships', () => {
 test(
   'hybrid layout preserves the existing tree layout when no thought has multiple parents',
   () => {
-  const graph = createGraph();
-  const heights = new Map([
-    ['root', 140],
-    ['child-a', 120],
-    ['child-b', 120],
-    ['grandchild', 120],
-  ]);
+    const graph = createGraph();
+    const heights = new Map([
+      ['root', 140],
+      ['child-a', 120],
+      ['child-b', 120],
+      ['grandchild', 120],
+    ]);
     assert.deepEqual(
       calculateHybridGraphLayout(graph, heights),
       calculateTreeLayout(graph, heights),
