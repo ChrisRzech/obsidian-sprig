@@ -37,7 +37,7 @@ jobs:
           import { readFileSync } from 'node:fs';
 
           const tag = process.env.RELEASE_TAG;
-          if (!/^(0|[1-9]\d*)\\.(0|[1-9]\d*)\\.(0|[1-9]\d*)$/.test(tag)) {
+          if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag)) {
             throw new Error(`Unsupported release tag: ${tag}. Expected MAJOR.MINOR.PATCH.`);
           }
 
