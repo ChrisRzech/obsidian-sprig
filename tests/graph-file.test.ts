@@ -31,12 +31,12 @@ function createGraph(): Graph {
     thought(
       'root',
       null,
-      '# A root thought\\n\\nA paragraph with **Markdown** and a list:\\n- first\\n- second\\n\\n```ts\\nconst marker = "<!-- {"sprig:thought:end":{}} -->";\\n```',
+      '# A root thought\n\nA paragraph with **Markdown** and a list:\n- first\n- second\n\n```ts\nconst marker = "<!-- {"sprig:thought:end":{}} -->";\n```',
       12.5,
       -8,
       'teal',
     ),
-    thought('child', 'root', 'A child thought\\nwith a second line.', 480, 24, 'rose'),
+    thought('child', 'root', 'A child thought\nwith a second line.', 480, 24, 'rose'),
   ];
   return {
     id: 'garden-123',
@@ -146,7 +146,7 @@ test('parseGardenData rejects an end marker without a beginning', () => {
   const graph = createGraph();
   const markdown = serializeThoughtBlocks(graph).replace(
     '<!-- {"sprig:thought:end":{}} -->',
-    '<!-- {"sprig:thought:end":{}} -->\\n<!-- {"sprig:thought:end":{}} -->',
+    '<!-- {"sprig:thought:end":{}} -->\n<!-- {"sprig:thought:end":{}} -->',
   );
 
   assert.throws(
