@@ -117,19 +117,13 @@ test('parseGardenData rejects missing and unsupported format versions', () => {
       'sprig-plugin': 'garden',
       sprig: { id: graph.id, ...(version === undefined ? {} : { version }) },
     };
-    assert.throws(
-      () => parseGardenData('', metadata),
-      /unsupported Sprig data format version/,
-    );
+    assert.throws(() => parseGardenData('', metadata), /unsupported Sprig data format version/);
   }
 });
 
 test('parseGardenData rejects missing Garden identity metadata', () => {
   const metadata = { 'sprig-plugin': 'garden', sprig: { version: 1 } };
-  assert.throws(
-    () => parseGardenData('', metadata),
-    /valid Sprig Garden identity metadata/,
-  );
+  assert.throws(() => parseGardenData('', metadata), /valid Sprig Garden identity metadata/);
 });
 
 test('parseGardenData rejects duplicate thought IDs', () => {
@@ -145,8 +139,8 @@ test('parseGardenData rejects duplicate thought IDs', () => {
 test('parseGardenData rejects an end marker without a beginning', () => {
   const graph = createGraph();
   const markdown = serializeThoughtBlocks(graph).replace(
-    '<!-- {"sprig:thought:end":{}} -->',
-    '<!-- {"sprig:thought:end":{}} -->\n<!-- {"sprig:thought:end":{}} -->',
+    '\n\n<!-- {"sprig:thought:end":{}} -->',
+    '\n\n<!-- {"sprig:thought:end":{}} -->\n<!-- {"sprig:thought:end":{}} -->',
   );
 
   assert.throws(
@@ -158,14 +152,11 @@ test('parseGardenData rejects an end marker without a beginning', () => {
 test('parseGardenData rejects a thought block with no end marker', () => {
   const graph = createGraph();
   const markdown = serializeThoughtBlocks(graph).replace(
-    '<!-- {"sprig:thought:end":{}} -->',
-    '<!-- {"sprig:thought:unfinished":{}} -->',
+    '\n\n<!-- {"sprig:thought:end":{}} -->',
+    '\n\n<!-- {"sprig:thought:unfinished":{}} -->',
   );
 
-  assert.throws(
-    () => parseGardenData(markdown, gardenMetadata(graph)),
-    /missing its end marker/,
-  );
+  assert.throws(() => parseGardenData(markdown, gardenMetadata(graph)), /missing its end marker/);
 });
 
 test('parseGardenData rejects malformed thought metadata', () => {
@@ -175,8 +166,5 @@ test('parseGardenData rejects malformed thought metadata', () => {
     '"position":{"x":"invalid","y":-8}',
   );
 
-  assert.throws(
-    () => parseGardenData(markdown, gardenMetadata(graph)),
-    /Invalid thought metadata/,
-  );
+  assert.throws(() => parseGardenData(markdown, gardenMetadata(graph)), /Invalid thought metadata/);
 });
