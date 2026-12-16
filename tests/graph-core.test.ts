@@ -334,7 +334,6 @@ test('hybrid layout supports top-to-bottom Gardens with multiple parents', () =>
   assert.ok(positions.get(combined.id)!.y >= parentEnd + 180);
 });
 
-
 test('A* edge routing detours around padded thought-card obstacles', () => {
   const start = { x: 0, y: 60 };
   const end = { x: 240, y: 60 };

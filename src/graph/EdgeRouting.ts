@@ -63,7 +63,8 @@ export function routeAroundObstacles(
 
   const pointBlocked = (x: number, y: number): boolean =>
     expanded.some(
-      (rect) => x > rect.left && x < rect.right && y > rect.top && y < rect.bottom,
+      (rect) =>
+        x > rect.left && x < rect.right && y > rect.top && y < rect.bottom,
     );
 
   const segmentBlocked = (from: EdgePoint, to: EdgePoint): boolean =>
