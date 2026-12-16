@@ -283,12 +283,12 @@ export function calculateTreeLayout(
   return positions;
 }
 
+// prettier-ignore
 /**
  * Calculate a hybrid layout that preserves the existing tree arrangement for
  * ordinary branches, while repositioning multi-parent subtrees relative to all
  * of their parents. Only the affected primary subtree is translated.
  */
-// prettier-ignore
 export function calculateHybridGraphLayout(
   graph: Graph,
   nodeHeights: ReadonlyMap<string, number>,
