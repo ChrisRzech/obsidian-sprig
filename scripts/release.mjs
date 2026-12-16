@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const VERSION_PATTERN = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/;
+const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 function git(args, options = {}) {
   const output = execFileSync('git', args, {
@@ -51,7 +51,7 @@ function readJson(text, file) {
 }
 
 function serializeJson(value) {
-  return `${JSON.stringify(value, null, 2)}\\n`;
+  return `${JSON.stringify(value, null, 2)}\n`;
 }
 
 function remoteTagExists(tag) {
@@ -110,7 +110,7 @@ console.log('Fetching remote refs and checking trunk synchronization...');
 git(['fetch']);
 
 const divergence = git(['rev-list', '--left-right', '--count', 'HEAD...origin/trunk'], { quiet: true });
-if (divergence !== '0\\t0' && divergence !== '0 0') {
+if (divergence !== '0\t0' && divergence !== '0 0') {
   fail('local trunk is not exactly synchronized with origin/trunk. Synchronize it and retry.');
 }
 
@@ -146,19 +146,19 @@ const updates = [
   ['package-lock.json', serializeJson(lock)],
 ];
 
-console.log(`\\nRelease preview: ${currentVersion} → ${version}`);
+console.log(`\nRelease preview: ${currentVersion} → ${version}`);
 console.log('Files to update: manifest.json, package.json, package-lock.json');
 console.log(`Commit: chore: prepare release ${version}`);
 console.log(`Annotated tag: ${version}`);
 console.log('Push: trunk and the version tag to origin (atomic push)');
 if (dryRun) {
-  console.log('\\nDry run complete. No files, commits, tags, or remote refs were changed.');
+  console.log('\nDry run complete. No files, commits, tags, or remote refs were changed.');
   process.exit(0);
 }
 
 if (
   !assumeYes &&
-  !(await confirm('\\nProceed with this release preparation?'))
+  !(await confirm('\nProceed with this release preparation?'))
 ) {
   console.log('Cancelled. No files or Git refs were changed.');
   process.exit(0);
@@ -173,16 +173,16 @@ git(['add', 'manifest.json', 'package.json', 'package-lock.json']);
 git(['commit', '-m', `chore: prepare release ${version}`]);
 git(['tag', '-a', version, '-m', version]);
 
-console.log('\\nPushing the version commit and tag atomically...');
+console.log('\nPushing the version commit and tag atomically...');
 try {
   git(['push', '--atomic', 'origin', 'trunk', `refs/tags/${version}`]);
 } catch {
-  console.error('\\nThe commit and tag were created locally, but the push failed.');
+  console.error('\nThe commit and tag were created locally, but the push failed.');
   console.error('No remote release should have been triggered. Inspect the local branch and tag before retrying.');
   process.exit(1);
 }
 
-console.log(`\\nRelease ${version} was tagged and pushed successfully.`);
+console.log(`\nRelease ${version} was tagged and pushed successfully.`);
 console.log(
   'GitHub Actions: https://github.com/ChrisRzech/sprig/actions/workflows/release.yml',
 );
