@@ -271,7 +271,9 @@ test('GraphHistory preserves additional parent relationships', () => {
   assert.deepEqual(graph.nodes.get(combined.id)?.additionalParentIds, ['child-b']);
 });
 
-test('hybrid layout preserves the existing tree layout when no thought has multiple parents', () => {
+test(
+  'hybrid layout preserves the existing tree layout when no thought has multiple parents',
+  () => {
   const graph = createGraph();
   const heights = new Map([
     ['root', 140],
@@ -279,11 +281,12 @@ test('hybrid layout preserves the existing tree layout when no thought has multi
     ['child-b', 120],
     ['grandchild', 120],
   ]);
-  assert.deepEqual(
-    calculateHybridGraphLayout(graph, heights),
-    calculateTreeLayout(graph, heights),
-  );
-});
+    assert.deepEqual(
+      calculateHybridGraphLayout(graph, heights),
+      calculateTreeLayout(graph, heights),
+    );
+  },
+);
 
 test(
   'hybrid layout places a multi-parent thought after all parents without overlapping other nodes',
