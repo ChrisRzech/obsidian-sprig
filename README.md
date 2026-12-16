@@ -146,21 +146,57 @@ The build generates `main.js` in the repository root. Copy `main.js`, `manifest.
 
 ### Release
 
-Releases are created from an up-to-date, clean `trunk` checkout. Run:
+Sprig uses a tag-driven release process. Merging changes into `trunk` does not publish a release. A release is prepared locally, validated by GitHub Actions, and published manually after reviewing the generated draft.
+
+#### Before releasing
+
+1. Confirm that the changes intended for the release are merged into `trunk`.
+2. Decide that the current build is ready for distribution. Early public feedback releases should use a `0.x` version; they are opportunities to gather feedback, not a claim that the plugin is feature-complete.
+3. Choose a new stable Semantic Version (`MAJOR.MINOR.PATCH`) greater than the current plugin version. For example, use `0.2.0` when moving from `0.1.0`.
+
+#### Prepare the release
+
+Start from a clean, up-to-date `trunk` checkout:
+
+```bash
+git fetch
+git switch trunk
+git reset --hard origin/trunk
+```
+
+Preview the release first:
+
+```bash
+npm ci
+npm run release -- 0.2.0 --dry-run
+```
+
+The dry run fetches remote refs and checks that local `trunk` is synchronized. It validates the requested version and previews the files, commit, tag, and push without changing files or creating commits, tags, or remote refs.
+
+If the preview is correct and you are ready to create the release, run the command without `--dry-run`:
 
 ```bash
 npm run release -- 0.2.0
 ```
 
-The release script validates the requested stable Semantic Version, updates the versions in `manifest.json`, `package.json`, and `package-lock.json`, commits the changes, creates an annotated Git tag, and atomically pushes the commit and tag to GitHub. It asks for confirmation before making changes.
+The script requires a clean, synchronized `trunk` checkout and a version greater than the current version. It updates the versions in `manifest.json`, `package.json`, and `package-lock.json`, creates a release commit and annotated Git tag, and atomically pushes the `trunk` commit and tag to GitHub. It asks for confirmation before making these changes. Treat this as the release-creation step: do not reuse a version or tag that has already been pushed.
 
-Preview the proposed changes without modifying the working tree or creating a commit/tag. The script still fetches remote refs to verify that local `trunk` is current:
+#### Validate and publish the draft
 
-```bash
-npm run release -- 0.2.0 --dry-run
-```
+Pushing the tag starts the GitHub Actions release workflow. Monitor the workflow run in the repository's **Actions** tab. It validates that the tag matches the versions in the plugin files, runs the quality checks, builds the plugin, generates provenance attestations, and creates a **draft GitHub Release**.
 
-After the tag is pushed, GitHub Actions runs the quality checks and build, generates provenance attestations, and creates a draft GitHub Release with `main.js`, `manifest.json`, and `styles.css`. Review the generated release notes and assets, then publish the draft manually.
+Once the workflow succeeds:
+
+1. Open the draft release in the repository's **Releases** page.
+2. Review the generated release notes.
+3. Confirm that `main.js`, `manifest.json`, and `styles.css` are attached.
+4. Publish the draft when the notes and assets are correct.
+
+The workflow creates a draft; it does not publish the release automatically.
+
+#### Distribute and collect feedback
+
+After publishing, share the release with early testers. One option is to distribute it through [BRAT](https://github.com/TfTHacker/obsidian42-brat), using the Sprig repository as the beta plugin source. Invite testers to install it, report problems, and share feedback. Use that feedback to guide subsequent fixes and releases.
 
 ## License
 
