@@ -199,7 +199,11 @@ try {
     : ['push', '--atomic', 'origin', 'trunk', `refs/tags/${version}`];
   git(pushArgs);
 } catch {
-  console.error('\nThe commit and tag were created locally, but the push failed.');
+  console.error(
+    isCurrentVersion
+      ? '\nThe release tag was created locally, but the push failed.'
+      : '\nThe release commit and tag were created locally, but the push failed.',
+  );
   console.error('No remote release should have been triggered. Inspect the local branch and tag before retrying.');
   process.exit(1);
 }
