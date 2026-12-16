@@ -62,7 +62,8 @@ function remoteTagExists(tag) {
   if (result.status === 0) return Boolean(result.stdout.trim());
   if (result.status === 2) return false;
 
-  fail(`could not check remote tag availability: ${result.stderr.trim()}`);
+  const error = result.error?.message ?? result.stderr?.trim() ?? 'unknown error';
+  fail(`could not check remote tag availability: ${error}`);
 }
 
 async function confirm(message) {
