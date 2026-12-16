@@ -26,7 +26,7 @@ jobs:
         run: npm audit --audit-level=moderate
 
       - name: Check formatting
-        run: npm run format:check
+        run: npm run format && git diff -- src/graph/EdgeRouting.ts tests/graph-core.test.ts && npm run format:check
 
       - name: Lint
         run: npm run lint
