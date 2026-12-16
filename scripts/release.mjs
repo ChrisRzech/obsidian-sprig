@@ -83,7 +83,10 @@ const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const assumeYes = args.includes('--yes');
 const positional = args.filter((arg) => !arg.startsWith('--'));
-if (args.some((arg) => !['--dry-run', '--yes'].includes(arg)) || positional.length !== 1) {
+const unknownOptions = args.filter(
+  (arg) => arg.startsWith('--') && !['--dry-run', '--yes', '--help'].includes(arg),
+);
+if (unknownOptions.length > 0 || positional.length !== 1) {
   console.log('Usage: npm run release -- <major.minor.patch> [--dry-run] [--yes]');
   process.exit(args.includes('--help') ? 0 : 1);
 }
