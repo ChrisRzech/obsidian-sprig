@@ -337,10 +337,7 @@ export class GraphRenderer {
   }
 
   organizeGraph(): void {
-    if (!this.graph || !this.world || this.graph.nodes.size < 2) {
-      new Notice('Add more thoughts before organizing this Garden.');
-      return;
-    }
+    if (!this.graph || !this.world) return;
 
     const heights = new Map<string, number>();
     this.world.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
@@ -370,10 +367,7 @@ export class GraphRenderer {
   }
 
   private switchLayoutOrientation(): void {
-    if (!this.graph || !this.world || this.graph.nodes.size < 2) {
-      new Notice('Add more thoughts before changing the layout.');
-      return;
-    }
+    if (!this.graph || !this.world) return;
     const current = this.graph.layoutOrientation ?? 'left-to-right';
     const target: LayoutOrientation =
       current === 'left-to-right' ? 'top-to-bottom' : 'left-to-right';
