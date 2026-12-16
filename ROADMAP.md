@@ -31,6 +31,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 - Editing, text selection, node dragging, and canvas panning must have deliberate interaction boundaries. Do not globally disable text selection.
 - Deleting a non-root node reconnects its children to its parent. For multiple children, each is reparented to the deleted node's parent.
 - Root deletion requires separate behavior and is not part of the current prototype.
+- Notifications are reserved for errors and rejected or unavailable operations; successful actions remain silent. Guided interactions use inline instructions instead of transient notifications.
 - The “Move under…” action changes a node's parent while preserving its subtree.
 - A Garden is an independent thought graph stored in its own readable Markdown .md file. Sprig selectively routes files marked with `sprig-plugin: garden` frontmatter to its custom TextFileView.
 - Users create Gardens from Obsidian's Command Palette using Sprig: Create new garden. This is the only Command Palette action intended to remain. Each invocation creates a new, uniquely named .md file at the vault root; multiple Gardens may coexist.
@@ -187,7 +188,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 ## Active work
 
-- **Delete key for selected thoughts — In progress.** Pressing Delete while the Garden is active deletes selected non-root thoughts using the existing undoable multi-node deletion operation. Ignore the shortcut while focus is in an editor, search field, or other editable control; preserve root protection and selection-clearing behavior. Successful deletion is silent across single-thought, selected-thought, and delete-all-branches actions; blocked root deletion retains its explanatory notification. Verify in Obsidian before marking complete.
+- **Notification consistency — In progress.** Successful actions remain silent. Keep notifications for errors and rejected or unavailable operations; use inline guidance for guided interactions. Remove success notices from whole-Garden organization, layout switching, subtree organization, and thought moves. Verify the move prompt and remaining failure notices in Obsidian.
 
 Deferred research remains listed below; prioritize any additional feature work with the user before implementation.
 
