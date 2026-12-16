@@ -151,12 +151,12 @@ test('parseGardenData rejects an end marker without a beginning', () => {
 
 test('parseGardenData rejects a thought block with no end marker', () => {
   const graph = createGraph();
-  const markdown = serializeThoughtBlocks(graph).replace(
-    '\n\n<!-- {"sprig:thought:end":{}} -->',
-    '\n\n<!-- {"sprig:thought:unfinished":{}} -->',
-  );
+  const markdown = serializeThoughtBlocks(graph);
+  const endMarker = '\n\n<!-- {"sprig:thought:end":{}} -->\n';
+  const endMarkerIndex = markdown.lastIndexOf(endMarker);
+  const malformed = markdown.slice(0, endMarkerIndex) + '\n\n<!-- {"sprig:thought:unfinished":{}} -->\n';
 
-  assert.throws(() => parseGardenData(markdown, gardenMetadata(graph)), /missing its end marker/);
+  assert.throws(() => parseGardenData(malformed, gardenMetadata(graph)), /missing its end marker/);
 });
 
 test('parseGardenData rejects malformed thought metadata', () => {
