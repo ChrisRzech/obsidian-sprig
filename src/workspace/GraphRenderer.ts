@@ -1363,10 +1363,7 @@ export class GraphRenderer {
         const forward = vertical
           ? thought.position.y + thoughtHeight / 2 >= parent.position.y + parentHeight / 2
           : thought.position.x + NODE_WIDTH / 2 >= parent.position.x + NODE_WIDTH / 2;
-        const x1 =
-          parent.position.x +
-          this.offsetX +
-          (vertical ? NODE_WIDTH / 2 : forward ? NODE_WIDTH : 0);
+        const x1 = parent.position.x + this.offsetX + (vertical ? NODE_WIDTH / 2 : forward ? NODE_WIDTH : 0);
         const y1 =
           parent.position.y +
           this.offsetY +
