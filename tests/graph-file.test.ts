@@ -85,9 +85,7 @@ function frontmatter(markdown: string): Record<string, unknown> {
   return JSON.parse(match[1]) as Record<string, unknown>;
 }
 
-test(
-  'serializeGraph writes canonical Garden metadata and preserves existing frontmatter',
-  () => {
+test('serializeGraph preserves canonical metadata and existing frontmatter', () => {
   const graph = createGraph();
   const markdown = serializeGraph(graph, {
     title: 'Planning notes',
@@ -106,12 +104,9 @@ test(
   assert.equal(sprig.id, graph.id);
   assert.equal(sprig.orientation, 'top-to-bottom');
   assert.equal(sprig.customField, 'preserve me');
-  },
-);
+});
 
-test(
-  'serializeGraph and parseGraph round-trip graph structure and Markdown content',
-  () => {
+test('serializeGraph and parseGraph preserve the graph on round-trip', () => {
   const original = createGraph();
   const parsed = parseGraph(serializeGraph(original));
 
