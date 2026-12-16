@@ -209,6 +209,3 @@ try {
 }
 
 console.log(`\nRelease ${version} was tagged and pushed successfully.`);
-console.log(
-  'GitHub Actions: https://github.com/ChrisRzech/sprig/actions/workflows/release.yml',
-);
