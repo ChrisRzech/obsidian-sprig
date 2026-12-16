@@ -196,7 +196,7 @@ The workflow creates a draft; it does not publish the release automatically.
 
 #### Distribute and collect feedback
 
-After publishing, share the release with early testers. One option is to distribute it through [BRAT](https://github.com/TfTHacker/obsidian42-brat), using the Sprig repository as the beta plugin source. Invite testers to install it, report problems, and share feedback. Use that feedback to guide subsequent fixes and releases.
+After publishing, share the release with early testers. Invite them to try Sprig, report problems, and share feedback. Use that feedback to guide subsequent fixes and releases.
 
 ## License
 
