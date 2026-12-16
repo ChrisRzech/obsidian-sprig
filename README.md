@@ -178,7 +178,7 @@ If the preview is correct, run the command without `--dry-run`:
 npm run release -- 1.2.3
 ```
 
-The script requires a clean, synchronized `trunk` checkout and a version greater than the current version. It updates the versions in `manifest.json`, `package.json`, and `package-lock.json`, creates a release commit and annotated Git tag, and atomically pushes the `trunk` commit and tag to GitHub. It asks for confirmation before making these changes. Do not reuse a version or tag that has already been pushed.
+The script requires a clean, synchronized `trunk` checkout. You can release the version already recorded in the project files (for example, for the first release) or choose a greater version. When using the current version, it creates an annotated tag on the current `trunk` commit and pushes only that tag. When choosing a greater version, it updates `manifest.json`, `package.json`, and `package-lock.json`, creates a release commit and annotated tag, and atomically pushes the `trunk` commit and tag to GitHub. It asks for confirmation before making these changes. A version lower than the current version, or a version/tag that has already been pushed, is rejected.
 
 #### Validate and publish the draft
 
