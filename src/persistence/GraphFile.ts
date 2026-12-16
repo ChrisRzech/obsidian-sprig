@@ -33,7 +33,7 @@ export function serializeGraph(
   existingFrontmatter: Record<string, unknown> = {},
 ): string {
   const yaml = stringifyYaml(buildGardenFrontmatter(graph, existingFrontmatter)).trimEnd();
-  return ['---', yaml, '---', '', serializeThoughtBlocks(graph)].join('\\n');
+  return ['---', yaml, '---', '', serializeThoughtBlocks(graph)].join('\n');
 }
 
 export function parseGraph(markdown: string): Graph {
@@ -42,5 +42,5 @@ export function parseGraph(markdown: string): Graph {
 
 export function getNoteBody(markdown: string): string {
   const info = getFrontMatterInfo(markdown);
-  return markdown.slice(info.contentStart).replace(/^\\n+|\\n+$/g, '');
+  return markdown.slice(info.contentStart).replace(/^\n+|\n+$/g, '');
 }
