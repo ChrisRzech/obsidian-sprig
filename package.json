@@ -5,8 +5,8 @@
   "main": "main.js",
   "scripts": {
     "build": "tsc --noEmit -skipLibCheck && node esbuild.config.mjs production",
-    "test": "node --experimental-test-module-mocks --import tsx --test tests/*.test.ts",
-    "lint": "eslint . --ext .js,.mjs,.ts",
+    "test": "node --experimental-test-module-mocks --import tsx --test tests/*.test.ts tests/*.test.mts",
+    "lint": "eslint . --ext .js,.mjs,.ts,.mts",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"*.mjs\" \"styles.css\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"*.mjs\" \"styles.css\"",
     "package": "npm run build && bash scripts/package.sh"
