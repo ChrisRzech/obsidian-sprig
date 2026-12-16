@@ -154,7 +154,8 @@ test('parseGardenData rejects a thought block with no end marker', () => {
   const markdown = serializeThoughtBlocks(graph);
   const endMarker = '\n\n<!-- {"sprig:thought:end":{}} -->\n';
   const endMarkerIndex = markdown.lastIndexOf(endMarker);
-  const malformed = markdown.slice(0, endMarkerIndex) + '\n\n<!-- {"sprig:thought:unfinished":{}} -->\n';
+  const malformed =
+    markdown.slice(0, endMarkerIndex) + '\n\n<!-- {"sprig:thought:unfinished":{}} -->\n';
 
   assert.throws(() => parseGardenData(malformed, gardenMetadata(graph)), /missing its end marker/);
 });
