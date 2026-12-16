@@ -154,7 +154,7 @@ npm run release -- 0.2.0
 
 The release script validates the requested stable Semantic Version, updates the versions in `manifest.json`, `package.json`, and `package-lock.json`, commits the changes, creates an annotated Git tag, and atomically pushes the commit and tag to GitHub. It asks for confirmation before making changes.
 
-Preview without changing files or Git refs:
+Preview the proposed changes without modifying the working tree or creating a commit/tag. The script still fetches remote refs to verify that local `trunk` is current:
 
 ```bash
 npm run release -- 0.2.0 --dry-run
