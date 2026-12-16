@@ -1427,6 +1427,17 @@ export class GraphRenderer {
       );
     if (isEditable(target) || isEditable(activeElement)) return;
 
+    // Delete selected thoughts with the physical Delete key. Reuse the same
+    // undoable operation as the workspace toolbar action; never intercept
+    // deletion while the user is editing text or typing in search.
+    if (event.key === 'Delete') {
+      if (this.getDeletableSelectedThoughtIds().length === 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.handleDeleteSelectedThoughts();
+      return;
+    }
+
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
     const key = event.key.toLowerCase();
     const isUndo = key === 'z' && !event.shiftKey;
