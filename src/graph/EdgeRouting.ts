@@ -214,8 +214,8 @@ export function routeAroundObstacles(
   return simplified;
 }
 
-/** Convert an orthogonal route into an SVG path with rounded corners. */
-export function buildRoundedOrthogonalPath(points: readonly EdgePoint[], radius = 12): string {
+/** Convert an obstacle-aware route into a smooth SVG curve with broad, cubic bends. */
+export function buildCurvedRoutePath(points: readonly EdgePoint[], radius = 44): string {
   if (points.length === 0) return '';
   let path = `M ${points[0].x} ${points[0].y}`;
   if (points.length === 1) return path;
@@ -236,7 +236,24 @@ export function buildRoundedOrthogonalPath(points: readonly EdgePoint[], radius 
       x: corner.x + ((after.x - corner.x) / outgoingLength) * rounding,
       y: corner.y + ((after.y - corner.y) / outgoingLength) * rounding,
     };
-    path += ` L ${incoming.x} ${incoming.y} Q ${corner.x} ${corner.y} ${outgoing.x} ${outgoing.y}`;
+    const incomingDirection = {
+      x: (corner.x - before.x) / incomingLength,
+      y: (corner.y - before.y) / incomingLength,
+    };
+    const outgoingDirection = {
+      x: (after.x - corner.x) / outgoingLength,
+      y: (after.y - corner.y) / outgoingLength,
+    };
+    const handle = rounding * 0.5522847498;
+    const control1 = {
+      x: incoming.x + incomingDirection.x * handle,
+      y: incoming.y + incomingDirection.y * handle,
+    };
+    const control2 = {
+      x: outgoing.x - outgoingDirection.x * handle,
+      y: outgoing.y - outgoingDirection.y * handle,
+    };
+    path += ` L ${incoming.x} ${incoming.y} C ${control1.x} ${control1.y}, ${control2.x} ${control2.y}, ${outgoing.x} ${outgoing.y}`;
   }
 
   const last = points[points.length - 1];

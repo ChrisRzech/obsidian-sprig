@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Graph } from '../src/graph/Graph';
-import { buildRoundedOrthogonalPath, routeAroundObstacles } from '../src/graph/EdgeRouting';
+import { buildCurvedRoutePath, routeAroundObstacles } from '../src/graph/EdgeRouting';
 import { GraphHistory } from '../src/graph/GraphHistory';
 import {
   calculateTreeLayout,
@@ -376,15 +376,15 @@ test('A* edge routing supports vertical and reversed connections', () => {
   assert.deepEqual(route[route.length - 1], { x: 100, y: 0 });
 });
 
-test('rounded orthogonal SVG paths preserve endpoints and include corner curves', () => {
-  const path = buildRoundedOrthogonalPath([
+test('curved SVG routes preserve endpoints and use broad cubic bends', () => {
+  const path = buildCurvedRoutePath([
     { x: 0, y: 0 },
     { x: 100, y: 0 },
     { x: 100, y: 100 },
   ]);
 
   assert.ok(path.startsWith('M 0 0'));
-  assert.ok(path.includes('Q 100 0'));
+  assert.ok(path.includes(' C '));
   assert.ok(path.endsWith('L 100 100'));
 });
 

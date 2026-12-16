@@ -4,7 +4,7 @@ import type { Graph, LayoutOrientation } from '../graph/Graph';
 import { THOUGHT_OUTLINE_COLORS, type ThoughtOutlineColor } from '../graph/Thought';
 import type { Thought } from '../graph/Thought';
 import { GraphHistory, type GraphSnapshot } from '../graph/GraphHistory';
-import { buildRoundedOrthogonalPath, routeAroundObstacles } from '../graph/EdgeRouting';
+import { buildCurvedRoutePath, routeAroundObstacles } from '../graph/EdgeRouting';
 import {
   validateGraph,
   createChild,
@@ -1398,10 +1398,12 @@ export class GraphRenderer {
           startLead,
           endLead,
           obstacles.filter((obstacle) => obstacle.id !== parent.id && obstacle.id !== thought.id),
+          24,
+          44,
         );
         const route = [start, ...routed, end];
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', buildRoundedOrthogonalPath(route));
+        path.setAttribute('d', buildCurvedRoutePath(route));
         path.classList.add('sprig-edge');
         this.svg.appendChild(path);
       }
