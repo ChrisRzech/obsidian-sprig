@@ -48,7 +48,7 @@ export function serializeThoughtBlocks(graph: Graph): string {
     lines.push(`${BEGIN}${JSON.stringify(metadata)}} -->`, '', thought.content, '', END, '');
   }
 
-  return lines.join('\\n');
+  return lines.join('\n');
 }
 
 export function parseGardenData(
@@ -73,7 +73,7 @@ export function parseGardenData(
     );
   }
 
-  const lines = markdown.split(/\\r?\\n/);
+  const lines = markdown.split(/\r?\n/);
   const nodes = new Map<string, Thought>();
   let current: {
     id: string;
@@ -85,10 +85,10 @@ export function parseGardenData(
   let inFence = false;
 
   for (const line of lines) {
-    if (/^\\s*(```|~~~)/.test(line)) inFence = !inFence;
+    if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
     if (!inFence && line.startsWith(BEGIN)) {
       if (current) throw new Error('Nested thought blocks are not supported.');
-      const payload = line.slice(BEGIN.length).replace(/\\} -->\\s*$/, '');
+      const payload = line.slice(BEGIN.length).replace(/\} -->\s*$/, '');
       const meta = JSON.parse(payload) as {
         id: string;
         parent: string | null;
@@ -119,7 +119,7 @@ export function parseGardenData(
         id: current.id,
         parentId: current.parentId,
         position: current.position,
-        content: current.contentLines.join('\\n').replace(/^\\n+|\\n+$/g, ''),
+        content: current.contentLines.join('\n').replace(/^\n+|\n+$/g, ''),
         ...(isThoughtOutlineColor(current.outlineColor)
           ? { outlineColor: current.outlineColor }
           : {}),
