@@ -366,7 +366,6 @@ export class GraphRenderer {
     const container = this.viewport;
     void this.refresh().then(() => {
       if (container) this.fitGardenToViewportWhenReady(container);
-      new Notice('Garden organized.');
     });
   }
 
@@ -395,9 +394,6 @@ export class GraphRenderer {
     const container = this.viewport;
     void this.refresh().then(() => {
       if (container) this.fitGardenToViewportWhenReady(container);
-      new Notice(
-        `Switched to ${target === 'top-to-bottom' ? 'top-to-bottom' : 'left-to-right'} layout.`,
-      );
     });
   }
 
@@ -1055,7 +1051,6 @@ export class GraphRenderer {
 
     this.requestSave();
     void this.refresh().then(() => {
-      new Notice('Thoughts beneath this thought organized.');
     });
   }
 
@@ -1076,7 +1071,7 @@ export class GraphRenderer {
     this.updateMoveTargetStyles();
     if (this.viewport && !this.viewport.querySelector('.sprig-move-prompt')) {
       const prompt = this.viewport.createDiv({ cls: 'sprig-move-prompt' });
-      prompt.createSpan({ text: 'Select a new parent thought' });
+      prompt.createSpan({ text: 'Choose a highlighted thought as the new parent. Press Escape to cancel.' });
       const cancel = prompt.createEl('button', {
         text: 'Cancel',
         attr: { type: 'button', 'aria-label': 'Cancel moving thought' },
@@ -1088,7 +1083,6 @@ export class GraphRenderer {
       });
     }
     this.viewport?.addClass('is-moving-thought');
-    new Notice('Select a valid parent thought in the Garden. Press Escape to cancel.');
   }
 
   private updateMoveTargetStyles(): void {
@@ -1128,7 +1122,6 @@ export class GraphRenderer {
     this.history.recordSnapshot(beforeMove);
     this.requestSave();
     void this.refresh();
-    new Notice('Thought moved. Its content, descendants, and positions were preserved.');
   }
 
   private handleDeleteAllChildren(thought: Thought): void {
