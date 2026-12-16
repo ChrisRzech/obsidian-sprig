@@ -288,42 +288,43 @@ test('hybrid layout preserves the existing tree layout when no thought has multi
 test(
   'hybrid layout places a multi-parent thought after all parents without overlapping other nodes',
   () => {
-  const graph = createGraph();
-  const combined = createCombinedThought(graph, ['child-a', 'child-b'])!;
-  const heights = new Map([...graph.nodes.keys()].map((id) => [id, 140]));
-  const positions = calculateHybridGraphLayout(graph, heights);
-  const combinedPosition = positions.get(combined.id)!;
-  const parentEnd = Math.max(
-    ...getParentIds(combined).map((id) => positions.get(id)!.x + 300),
-  );
+    const graph = createGraph();
+    const combined = createCombinedThought(graph, ['child-a', 'child-b'])!;
+    const heights = new Map([...graph.nodes.keys()].map((id) => [id, 140]));
+    const positions = calculateHybridGraphLayout(graph, heights);
+    const combinedPosition = positions.get(combined.id)!;
+    const parentEnd = Math.max(
+      ...getParentIds(combined).map((id) => positions.get(id)!.x + 300),
+    );
 
-  assert.ok(combinedPosition.x >= parentEnd + 180);
-  for (const [id, position] of positions) {
-    if (id === combined.id) continue;
-    const otherHeight = heights.get(id) ?? 180;
-    const overlaps =
-      combinedPosition.x < position.x + 300 &&
-      combinedPosition.x + 300 > position.x &&
-      combinedPosition.y < position.y + otherHeight &&
-      combinedPosition.y + 140 > position.y;
-    assert.equal(overlaps, false, `combined thought overlaps ${id}`);
-  }
-});
+    assert.ok(combinedPosition.x >= parentEnd + 180);
+    for (const [id, position] of positions) {
+      if (id === combined.id) continue;
+      const otherHeight = heights.get(id) ?? 180;
+      const overlaps =
+        combinedPosition.x < position.x + 300 &&
+        combinedPosition.x + 300 > position.x &&
+        combinedPosition.y < position.y + otherHeight &&
+        combinedPosition.y + 140 > position.y;
+      assert.equal(overlaps, false, `combined thought overlaps ${id}`);
+    }
+  },
+);
 
 test(
   'hybrid layout translates a multi-parent thought and its primary descendants together',
   () => {
-  const graph = createGraph();
-  const combined = createCombinedThought(graph, ['child-a', 'child-b'])!;
-  const descendant = thought(
-    'combined-child',
-    combined.id,
-    combined.position.x + 480,
-    combined.position.y,
-  );
-  graph.nodes.set(descendant.id, descendant);
-  const heights = new Map([...graph.nodes.keys()].map((id) => [id, 140]));
-  const positions = calculateHybridGraphLayout(graph, heights);
+    const graph = createGraph();
+    const combined = createCombinedThought(graph, ['child-a', 'child-b'])!;
+    const descendant = thought(
+      'combined-child',
+      combined.id,
+      combined.position.x + 480,
+      combined.position.y,
+    );
+    graph.nodes.set(descendant.id, descendant);
+    const heights = new Map([...graph.nodes.keys()].map((id) => [id, 140]));
+    const positions = calculateHybridGraphLayout(graph, heights);
 
     assert.equal(
       positions.get(descendant.id)!.x - positions.get(combined.id)!.x,
@@ -333,7 +334,8 @@ test(
       positions.get(descendant.id)!.y - positions.get(combined.id)!.y,
       0,
     );
-});
+  },
+);
 
 test('hybrid layout supports top-to-bottom Gardens with multiple parents', () => {
   const graph = createGraph();
