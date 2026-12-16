@@ -275,12 +275,6 @@ export class GraphRenderer {
       'arrow-down-up',
       () => this.switchLayoutOrientation(),
     );
-    const combineSelectedButton = addAction(
-      'Create combined thought',
-      'git-merge',
-      () => void this.createCombinedThoughtFromSelection(),
-    );
-    combineSelectedButton.disabled = this.selectedThoughtIds.size < 2;
     const deleteSelectedButton = addAction('Delete Selected Thoughts', 'trash-2', () =>
       this.handleDeleteSelectedThoughts(),
     );
@@ -1267,10 +1261,6 @@ export class GraphRenderer {
     this.world?.querySelectorAll<HTMLElement>('.sprig-thought-node').forEach((node) => {
       node.toggleClass('is-selected', this.selectedThoughtIds.has(node.dataset.thoughtId ?? ''));
     });
-    const combineSelected = this.viewport?.querySelector<HTMLButtonElement>(
-      '.sprig-workspace-action[aria-label="Create combined thought"]',
-    );
-    if (combineSelected) combineSelected.disabled = this.selectedThoughtIds.size < 2;
     const deleteSelected = this.viewport?.querySelector<HTMLButtonElement>(
       '.sprig-workspace-action[aria-label="Delete Selected Thoughts"]',
     );

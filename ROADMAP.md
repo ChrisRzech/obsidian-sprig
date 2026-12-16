@@ -203,7 +203,7 @@ No implementation items are currently scheduled. Deferred research remains liste
 ## Deferred backlog
 
 - **Semantic thought search — Deferred / research.** Reconsider only if local substring and fuzzy matching prove insufficient. Any future approach should preserve offline operation and avoid a mandatory cloud service.
-- **Multiple-parent thoughts — Initial prototype in progress.** Create a new thought connected to two or more selected thoughts. All incoming connections render identically; the first selected parent remains the layout parent. The node-local Create branch action is selection-aware: invoking it on a selected thought uses the full selection as equal parents, while invoking it on an unselected thought creates a normal child. The primary-versus-remembered (dotted-line) distinction is deferred.
+- **Multiple-parent thoughts — Initial prototype in progress.** Create a new thought connected to two or more selected thoughts. All incoming connections render identically; the first selected parent remains the layout parent. The node-local Create branch action is selection-aware: invoking it on a selected thought uses the full selection as equal parents, while invoking it on an unselected thought creates a normal child. There is no separate workspace toolbar action for combining thoughts. The primary-versus-remembered (dotted-line) distinction is deferred.
 
 ## Proposed enhancements
 
