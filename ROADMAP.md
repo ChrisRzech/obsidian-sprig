@@ -188,7 +188,7 @@ Core principle: **think first, organize later**. Capturing a thought should be i
 
 ## Active work
 
-- **Persistence test coverage — In progress.** Add focused behavioral tests for Garden Markdown serialization, parsing, metadata validation, and round-trip preservation. Continue prioritizing tests for data integrity and core graph behavior; do not add render/DOM tests or code-coverage tooling.
+- **Persistence test coverage — Complete (PR #57, merged and user-tested).** The Garden data codec has focused behavioral tests for metadata, serialization/parsing, round-trip preservation, malformed data, and unsupported versions. Continue prioritizing meaningful tests for data integrity and core graph behavior; do not add render/DOM tests or code-coverage tooling.
 
 Notification consistency is complete (PR #54 merged). Successful actions remain silent; errors and rejected or unavailable operations retain notifications, while guided interactions use inline instructions. Root-only Gardens support whole-Garden organization and layout-orientation switching.
 
@@ -221,6 +221,13 @@ These items are newly captured from user feedback. They are proposals, not imple
 - **Organize Garden icon — Implemented and user-verified (PR #38).** Use Lucide's `workflow` icon for the Organize Garden action in both the workspace action strip and the Garden pane menu. This communicates arranging a connected graph rather than sorting a list.
 - **Thought outline color coding — Implemented and user-verified (PR #40).** Add an eight-color preset palette plus Default, opened by a palette icon in the thought action bar. Display the choices in a compact anchored pane directly above the thought rather than an Obsidian modal or ellipsis-menu item. Change only the outer border; preserve fill, text, and connection lines. Keep the chosen outline visible when selected by layering selection styling separately. Use theme-specific opaque palette values, stronger borders when increased contrast is requested, and system colors in forced-colors mode. Persist a palette identifier in each thought's existing metadata; this is an optional additive field compatible with Garden format version 1. Color changes participate in undo/redo, and the anchored palette keeps its active swatch synchronized with the selected thought color.
 
+## Release process
+
+- Releases are initiated explicitly from an up-to-date, clean `trunk` checkout using `npm run release -- <major.minor.patch>`; `--dry-run` previews the operation and `--yes` skips the interactive confirmation.
+- The release script updates all three project version records, commits the version bump, creates an annotated version tag, and pushes the branch and tag together using an atomic push.
+- GitHub Actions runs the complete quality gate and production build for the tagged commit, attests the three release assets, and creates a draft GitHub Release with generated notes. Publication remains a manual approval step.
+- Ordinary pushes and pull-request merges do not create releases.
+
 ## Development and verification policy
 
 - Use `trunk` as the default integration branch. Implement changes on focused feature branches and submit pull requests against `trunk`; do not commit directly to `trunk`.
@@ -228,6 +235,8 @@ These items are newly captured from user feedback. They are proposals, not imple
 - Source deliveries must include this `ROADMAP.md` whenever status, priorities, or design decisions change.
 - Run `npm run lint` for static code analysis, `npm run format:check` to verify formatting, and `npm test` for focused behavioral tests.
 - Keep testing pragmatic: use the existing Node.js test runner, prioritize persistence/data integrity, graph operations, undo/redo, and regression cases. Do not add render/DOM tests, code-coverage tooling, or coverage thresholds. Manual Obsidian testing remains necessary for workspace interactions.
-- Use `npm run package` to build and create a versioned deployable ZIP under `dist/`.
-- The packaging script validates required deployment files and creates an archive containing a top-level `sprig/` directory with `manifest.json`, `main.js`, and `styles.css`, ready to extract into `.obsidian/plugins/`.
+- Use `npm run build` to compile the plugin. For local Obsidian testing, copy `main.js`, `manifest.json`, and `styles.css` into `<vault>/.obsidian/plugins/sprig/`.
+- Prepare releases with `npm run release -- <major.minor.patch>`. The script validates the repository state, updates the versions in `manifest.json`, `package.json`, and `package-lock.json`, commits the version bump, creates an annotated tag, and atomically pushes the commit and tag to `origin`.
+- A pushed version tag triggers `.github/workflows/release.yml`, which validates versions, runs quality checks, builds the plugin, creates provenance attestations, and opens a draft GitHub Release with the individual plugin files. Review and publish the draft manually.
+- Releases use stable `MAJOR.MINOR.PATCH` tags matching all three version files. Creating a tag is the only release trigger; merging to `trunk` does not publish a release.
 - Do not mark work complete or claim tests/builds passed unless they were actually run and verified.
