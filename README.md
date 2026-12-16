@@ -156,7 +156,7 @@ Sprig uses a tag-driven release process. Merging changes into `trunk` does not p
 
 #### Prepare the release
 
-Start from a clean, up-to-date `trunk` checkout:
+Start from a clean, up-to-date `trunk` checkout. The reset command discards local changes to tracked files, so preserve any work you need before running it:
 
 ```bash
 git fetch
@@ -167,7 +167,6 @@ git reset --hard origin/trunk
 Preview the release first, replacing `1.2.3` with the version you intend to release:
 
 ```bash
-npm ci
 npm run release -- 1.2.3 --dry-run
 ```
 
